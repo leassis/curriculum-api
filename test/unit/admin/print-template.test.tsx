@@ -1,6 +1,7 @@
 /** @jsxImportSource hono/jsx */
 import { describe, expect, it, vi } from "vitest";
 import type { PrintData, PrintTemplate } from "../../../src/print/template";
+import { sampleDocumentV2 } from "../../support/career";
 import { resumeApp } from "../../support/resumes";
 
 const capture = () => {
@@ -11,6 +12,9 @@ const capture = () => {
       <html lang="en">
         <body>
           <main id="host">HOST {data.fullName}</main>
+          {data.items.map((i) => (
+            <h3 class="host-item">{i.title}</h3>
+          ))}
           {chrome}
         </body>
       </html>
@@ -28,11 +32,17 @@ async function setup(printTemplate: PrintTemplate) {
 describe("print template", () => {
   it("renders the host template on the resume print route", async () => {
     const { calls, template } = capture();
-    const { get, resumes, id } = await setup(template);
+    const { get, resumes, repo, id } = await setup(template);
+    const doc = sampleDocumentV2();
+    await repo.update(id, { structured: doc });
     const res = await get(`/admin/resumes/${id}/print`);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('<main id="host">HOST ');
+    expect(doc.items.length).toBeGreaterThan(0);
+    for (const item of doc.items) {
+      expect(html).toContain(`<h3 class="host-item">${item.title}</h3>`);
+    }
     expect(html).not.toContain("This resume is empty");
     expect(calls).toHaveLength(1);
     expect(calls[0]?.data).toEqual(await resumes.printData(id));
@@ -107,6 +117,7 @@ describe("print template", () => {
           const res = await get(path);
           expect(res.status).toBe(500);
           const body = await res.text();
+          expect(body).toContain("Something went wrong");
           expect(body).not.toContain("This resume is empty");
           expect(body).not.toContain("<h1>");
           expect(body).not.toContain("Print / Save as PDF");
