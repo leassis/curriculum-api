@@ -1,6 +1,6 @@
 # Tailor Rewrite Specification
 
-**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"
+**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"
 
 **Depends on**: `structured-resume`, `honest-assessment` (in `origin/main`). `tailor-length-budget` will not be merged. Touches: `src/llm/default-prompts.ts` (`DEFAULT_TAILOR_SYSTEM_PROMPT`), `src/services/tailor/rubric.ts` (`TAILOR_ASSESSMENT_RULES` rule 3), `src/services/tailor/{finish,output,assemble}.ts` (omission IDs, tech stack order), their tests. The model output schema (`TailorOutputSchema`) gains a per-item `skills` order; the stored Resume Document and assessment schemas do not change; no migration.
 
@@ -164,6 +164,24 @@ A Tailored Resume today reads almost like a copy of the Master CV. The tailor pr
 
 ---
 
+### P1: Resume voice and summary ⭐ MVP
+
+**User Story**: As the Owner, I want the resume written in standard resume voice and tense, with a short grounded summary, so that it reads like a resume and not like a description of me.
+
+**Why P1**: User asked whether a pasted ATS prompt fits the app; its voice, tense, summary and example rules were kept - user: "Sim, incorporar". Its marker names, Markdown section output and synonym-only mirroring were not (they do not match the JSON output or revert REWR-05/07).
+
+**Acceptance Criteria**:
+
+1. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model to write a current role's bullets in present tense and a past role's bullets in past tense, judged by today's date.  <!-- event-driven -->
+2. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model to write resume text in implied first person, never using "I", "my" or "the candidate", and that no longer contains "in the third person; never speak as them".  <!-- event-driven -->
+3. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model to write the summary in 2 to 3 sentences grounded only in the CV's years of experience, core domain and the strengths that match the job.  <!-- event-driven -->
+4. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that gives a weak and a strong bullet example whose strong bullet states no number absent from its weak bullet.  <!-- event-driven -->
+5. The system SHALL keep "Refer to the person as \"the candidate\", in the third person; never speak as them." in the public and recruiter chat prompts.  <!-- ubiquitous -->
+
+**Independent Test**: Read the tailor and chat default prompts.
+
+---
+
 ## Edge Cases
 
 - IF a role keeps zero bullets THEN the system SHALL send a tailor system prompt whose rewrite rule applies only to kept bullets (no bullet is added to reach the shape).
@@ -207,14 +225,20 @@ Remaining dimensions N/A for this scope: no persistence, auth, concurrency or ne
 | REWR-27 | P1: Results only from the CV (AC4) | Tasks | Pending |
 | REWR-28 | P1: Results only from the CV (AC5) | Tasks | Pending |
 | REWR-29 | P1: Results only from the CV (AC6) | Tasks | Pending |
+| REWR-30 | P1: Resume voice and summary (AC1) | Tasks | Pending |
+| REWR-31 | P1: Resume voice and summary (AC2) | Tasks | Pending |
+| REWR-32 | P1: Resume voice and summary (AC3) | Tasks | Pending |
+| REWR-33 | P1: Resume voice and summary (AC4) | Tasks | Pending |
+| REWR-34 | P1: Resume voice and summary (AC5) | Tasks | Pending |
 
-**Coverage:** 29 total, 29 mapped to tasks
+**Coverage:** 34 total, 34 mapped to tasks
 
 ---
 
 ## Sources
 
 - User request (2026-11-28): Resume Tailor template - settles rewrite shape, power verbs, quantification formula, ATS keyword and acronym tips.
+- User-pasted ATS resume prompt (2026-11-28) - settles voice, tense, summary length and the weak/strong example; its CV markers, Markdown section output and synonym-only mirroring are not adopted.
 - User: "nao podemos esquecer de inserir o tech stack" - settles the tech stack story.
 - User: "o formato do output atual é bom, mas o que esse prompt faz é melhorar o curriculum pra ter um resume mais proximo ao job description... hj era quase copia e cola" - settles scope (wording, not format).
 

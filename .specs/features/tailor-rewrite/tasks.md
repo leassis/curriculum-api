@@ -65,6 +65,12 @@ T5 → T6 → T7
 T8 → T9 → T10 → T11
 ```
 
+### Phase 5: Resume voice and summary
+
+```
+T12
+```
+
 ---
 
 ## Task Breakdown
@@ -280,6 +286,25 @@ T8 → T9 → T10 → T11
 
 ---
 
+### T12: Resume voice, tense, summary and bullet example
+
+**What**: Split the person-reference line out of `SHARED_RULES` so only the chat prompts keep the third-person rule; add to `DEFAULT_TAILOR_SYSTEM_PROMPT` the implied-first-person voice, present/past tense, 2-3 sentence summary and weak/strong example rules.
+**Where**: `src/llm/default-prompts.ts`
+**Depends on**: None
+**Requirement**: REWR-30, REWR-31, REWR-32, REWR-33, REWR-34
+
+**Done when**:
+
+- [ ] `test/unit/llm/default-prompts.test.ts` asserts C31-C35
+- [ ] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
+
+**Tests**: unit
+**Gate**: build
+
+**Commit**: `feat(tailor): write the resume in resume voice and tense`
+
+---
+
 ## Checks
 
 **C1** - The tailor prompt tells the model to rewrite every kept bullet and item text, never copy a CV sentence unchanged (REWR-01, AC 1)
@@ -374,11 +399,27 @@ Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemb
 **C30** - An item with CV text "Works on the payments platform." and returned text "" is stored with the CV text (REWR-29, Results AC 6)
 Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > keeps the CV text when the model returns none
 
+
+**C31** - The tailor prompt asks for present tense in a current role's bullets and past tense in a past role's, by today's date (REWR-30, Voice AC 1)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt sets bullet tense by today's date
+
+**C32** - The tailor prompt asks for implied first person without "I", "my" or "the candidate", and drops "in the third person; never speak as them" (REWR-31, Voice AC 2)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt writes in implied first person
+
+**C33** - The tailor prompt asks for a 2 to 3 sentence summary grounded only in the CV's years, domain and matching strengths (REWR-32, Voice AC 3)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt grounds a short summary in the CV
+
+**C34** - The tailor prompt gives a weak and a strong bullet, and the strong one adds no number (REWR-33, Voice AC 4)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt shows a weak and a strong bullet without a new number
+
+**C35** - The public and recruiter prompts keep the third-person "the candidate" rule (REWR-34, Voice AC 5)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > chat prompts keep the third-person candidate rule
+
 ---
 
 ## Handoff
 
-**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30
+**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35
 **Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures); Verifier round 1 returned FAIL (F1, closed 37420ae); same Verifier resumed for amendment checks C25..C30 at HEAD 4f9b70e
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
@@ -387,10 +428,11 @@ Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemb
 ## Phase Execution Map
 
 ```
-Phase 1 → Phase 2 → Phase 3 → Phase 4
+Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5
 
 Phase 1:  T1 ------→ T2
 Phase 2:  T3 ------→ T4
 Phase 3:  T5 ------→ T6 ------→ T7
 Phase 4:  T8 ------→ T9 ------→ T10 ------→ T11
+Phase 5:  T12
 ```
