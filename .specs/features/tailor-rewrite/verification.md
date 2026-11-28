@@ -1,0 +1,41 @@
+# Tailor Rewrite verification
+
+**Verdict**: FAIL
+**Proofs**: `proofs.md` at 465fcf5
+**Verifier**: independent sub-agent (author != verifier)
+
+## Checks
+
+| Check | Test | Holds |
+| --- | --- | --- |
+| C1 | `default-prompts.test.ts` `tailor prompt rewrites every kept bullet and item text` | yes |
+| C2 | `default-prompts.test.ts` `tailor prompt gives the bullet shape and verb families` | yes - exact shape phrase and three capitalised verbs per family |
+| C3 | `default-prompts.test.ts` `tailor prompt drops the accomplishment voice` | yes |
+| C4 | `default-prompts.test.ts` `tailor prompt varies the opening verb within a role` | yes |
+| C5 | `default-prompts.test.ts` `tailor prompt uses the job's terms for evidenced work` | yes |
+| C6 | `default-prompts.test.ts` `tailor prompt spells out acronyms once` | yes |
+| C7 | `default-prompts.test.ts` `tailor prompt forbids requirement wording as a claim only` | yes |
+| C8 | `rubric.test.ts` `rule 3 allows the job's term for the same activity only` | yes - whole rule asserted with `toBe` |
+| C9 | `default-prompts.test.ts` `tailor prompt keeps the no-invention rule` | yes |
+| C10 | `default-prompts.test.ts` `tailor prompt never adds a number` | yes |
+| C11 | `rubric.test.ts` `keeps rules 1, 2 and 4 to 7 word for word` | yes - matches the origin/main text of each rule |
+| C12 | `default-prompts.test.ts` `tailor prompt never adds a bullet to fit the shape` | yes |
+| C13 | `default-prompts.test.ts` `tailor prompt lets Custom Instructions keep the CV wording` | yes |
+| C14 | `finish.test.ts` `replaces this call's ids in omissions with item labels` | yes - `what` and `reason` asserted with `toEqual` |
+| C15 | `output.test.ts` `asks omissions to name items by title, never by id` | yes |
+| C16 | `finish.test.ts` `leaves an id this call did not issue unchanged` | yes - `c99` kept while `c1` in the same omission is replaced |
+| C17 | `assemble.test.ts` `keeps exactly the CV stack entries of every item` | no - CV stacks in the test have no repeated entry; a CV stack `["Go", "Go", "Java"]` is stored as `["Go", "Java"]` and no test fails |
+| C18 | `assemble.test.ts` `stores the stack in the model's order` | yes |
+| C19 | `assemble.test.ts` `appends left-out stack entries in CV order` | yes |
+| C20 | `assemble.test.ts` `drops a stack entry the CV item lacks` | yes - `Rust` dropped, `go` matched case-insensitively to CV spelling |
+| C21 | `assemble.test.ts` `keeps a repeated stack entry once` | yes |
+| C22 | `default-prompts.test.ts` `tailor prompt orders each stack by the job` | yes |
+| C23 | `markdown.test.ts` `writes the Stack line after the bullets in stored order` | yes - print and download render through `renderCareerBody` -> `renderItemsMarkdown` |
+
+## Findings
+
+| Finding | Evidence | Fix | Closed |
+| --- | --- | --- | --- |
+| A CV stack with a repeated entry loses entries, and a case variant takes the last CV spelling: REWR-17 says none removed. Before this feature the CV stack was copied unchanged, so this is a regression. The CV accepts repeats (`validateItem` in `src/services/career/item.ts` has no uniqueness rule; `splitList` does not dedupe) | `src/services/tailor/assemble.ts:25-33` - `byKey` keeps the last spelling per key and `seen` lets each key through once. Throwaway probe at 465fcf5: `orderStack(["Go","Go","Java"], [])` -> `["Go","Java"]`; `orderStack(["Go","GO"], ["go"])` -> `["GO"]` | Match returned entries to unused CV positions (multiset: each CV entry is used at most once, by position), then append unused CV entries in CV order. Or add a new criterion rejecting a repeated stack entry in a Career Item. Either way, add a test with a CV stack holding a repeat and a case variant | 37420ae - returned entries claim unused CV positions; test `keeps a CV stack entry repeated in the CV once per occurrence` (C24) |
+
+Probed without finding: the service sends `profile.tailorSystemPrompt` (`src/services/resume.service.ts:308`), which `seed` overwrites with `DEFAULT_TAILOR_SYSTEM_PROMPT` (`src/db/seed.ts:27,34`, covered by `test/integration/db/seed.test.ts:62`). `finish` is the only builder of a TailorOutput-derived document. Restored items keep their CV stack unchanged. Own omission example `"c1/c2 bullets; C1; c12"` gave `"Eng at Acme/Lead at Globex bullets; C1; c12"`, as REWR-14/16 require. `orderStack([], ["Rust"])` gives `[]`, and `" kafka "` matches CV `Kafka`.
