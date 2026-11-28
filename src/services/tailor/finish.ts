@@ -4,6 +4,7 @@ import {
   type Assessment,
   checkAssessment,
   collapseOldRoles,
+  describeItem,
   filterMissingSkills,
   restoreNote,
 } from "./assessment.js";
@@ -38,15 +39,20 @@ export function finish(
   if (!checkAssessment(out)) return { ok: false, reason: "assessment" };
   const { doc, notes: collapseNotes } = collapseOldRoles(assembled.doc, today.getUTCFullYear());
   const restoreNotes = assembled.restored.filter((i) => i.kind === "experience").map(restoreNote);
+  // The model sees items as per-call ids (c1, c2…); stored omissions name the item instead.
+  const labels = new Map(library.map((i) => [ids.get(i.id), describeItem(i)]));
+  const named = (s: string) => s.replace(/\bc\d+\b/g, (id) => labels.get(id) ?? id);
   const otherTitles = library
     .filter((i) => i.kind !== "experience")
     .map((i) => i.title.trim().toLowerCase())
     .filter((t) => t !== "");
   // What was left out lists experience only: drop model omissions that name a non-experience item.
-  const modelCuts = out.omissions.filter((o) => {
-    const what = o.what.toLowerCase();
-    return !otherTitles.some((t) => what.includes(t));
-  });
+  const modelCuts = out.omissions
+    .map((o) => ({ what: named(o.what), reason: named(o.reason) }))
+    .filter((o) => {
+      const what = o.what.toLowerCase();
+      return !otherTitles.some((t) => what.includes(t));
+    });
   return {
     ok: true,
     doc,

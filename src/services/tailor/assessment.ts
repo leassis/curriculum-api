@@ -58,7 +58,7 @@ export function filterMissingSkills(skills: string[], library: CareerItem[]): st
   return kept;
 }
 
-function describeItem(item: { title: string; organisation: string }): string {
+export function describeItem(item: { title: string; organisation: string }): string {
   return item.organisation ? `${item.title} at ${item.organisation}` : item.title;
 }
 
