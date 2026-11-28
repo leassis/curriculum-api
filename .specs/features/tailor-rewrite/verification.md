@@ -32,6 +32,12 @@
 | C22 | `default-prompts.test.ts` `tailor prompt orders each stack by the job` | yes |
 | C23 | `markdown.test.ts` `writes the Stack line after the bullets in stored order` | yes - print and download render through `renderCareerBody` -> `renderItemsMarkdown` |
 | C24 | `assemble.test.ts` `keeps a CV stack entry repeated in the CV once per occurrence` | yes - round 2 (author, after F1): the test uses F1's own failing input shape (a repeat and a case variant); it fails on the pre-fix `orderStack`, which returns `["Java", "Go"]` |
+| C25 | `default-prompts.test.ts` `tailor prompt writes a result only when the CV states it` | yes - both sentences of REWR-24 asserted by exact phrase |
+| C26 | `default-prompts.test.ts` `tailor prompt forbids restating the meta line in item text` | yes - title, employer, location and dates in one asserted phrase |
+| C27 | `assemble.test.ts` `keeps an item's text empty when the CV has none` | yes - `toBe("")` on a returned text that restates title and employer; fails on the pre-fix `cleanText(returned.text)` |
+| C28 | `default-prompts.test.ts` `tailor prompt keeps an empty CV text empty` | yes |
+| C29 | `assemble.test.ts` `never stores more bullets than the CV item has` | yes - `toEqual(["X", "Y"])` holds both the count and the first-returned order |
+| C30 | `assemble.test.ts` `keeps the CV text when the model returns none` | yes - `toBe` on the CV text; fails on the pre-fix code, which stored `""` |
 
 ## Findings
 
@@ -40,3 +46,5 @@
 | A CV stack with a repeated entry loses entries, and a case variant takes the last CV spelling: REWR-17 says none removed. Before this feature the CV stack was copied unchanged, so this is a regression. The CV accepts repeats (`validateItem` in `src/services/career/item.ts` has no uniqueness rule; `splitList` does not dedupe) | `src/services/tailor/assemble.ts:25-33` - `byKey` keeps the last spelling per key and `seen` lets each key through once. Throwaway probe at 465fcf5: `orderStack(["Go","Go","Java"], [])` -> `["Go","Java"]`; `orderStack(["Go","GO"], ["go"])` -> `["GO"]` | Match returned entries to unused CV positions (multiset: each CV entry is used at most once, by position), then append unused CV entries in CV order. Or add a new criterion rejecting a repeated stack entry in a Career Item. Either way, add a test with a CV stack holding a repeat and a case variant | 37420ae - returned entries claim unused CV positions; test `keeps a CV stack entry repeated in the CV once per occurrence` (C24) |
 
 Probed without finding: the service sends `profile.tailorSystemPrompt` (`src/services/resume.service.ts:308`), which `seed` overwrites with `DEFAULT_TAILOR_SYSTEM_PROMPT` (`src/db/seed.ts:27,34`, covered by `test/integration/db/seed.test.ts:62`). `finish` is the only builder of a TailorOutput-derived document. Restored items keep their CV stack unchanged. Own omission example `"c1/c2 bullets; C1; c12"` gave `"Eng at Acme/Lead at Globex bullets; C1; c12"`, as REWR-14/16 require. `orderStack([], ["Rust"])` gives `[]`, and `" kafka "` matches CV `Kafka`.
+
+Round 2 (C25-C30, code at 4f9b70e), probed without finding: throwaway probes at 4f9b70e all passed and were deleted. A whitespace-only returned text keeps the CV text, because `cleanText` trims it to `""` before `textOf` sees it. A CV with 0 bullets stores no bullets when the model returns some. An empty returned bullet is filtered before the cap, so `["", "X", "Y", "Z"]` gives `["X", "Y"]`. A project with an empty CV text stays empty. A skill group keeps its CV text and bullets. A restored item keeps its CV text and bullets.
