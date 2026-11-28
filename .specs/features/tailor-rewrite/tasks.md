@@ -59,6 +59,12 @@ T3 → T4
 T5 → T6 → T7
 ```
 
+### Phase 4: Results only from the CV (after the real-model run)
+
+```
+T8 → T9
+```
+
 ---
 
 ## Task Breakdown
@@ -198,6 +204,44 @@ T5 → T6 → T7
 
 ---
 
+### T8: No invented results, no restated meta, no text for empty items
+
+**What**: Add to `DEFAULT_TAILOR_SYSTEM_PROMPT` the result-only-from-CV rule, the no-restated-title/employer/location/dates rule, and the empty-text rule.
+**Where**: `src/llm/default-prompts.ts`
+**Depends on**: None
+**Requirement**: REWR-24, REWR-25, REWR-27
+
+**Done when**:
+
+- [ ] `test/unit/llm/default-prompts.test.ts` asserts the phrases of C25, C26, C28
+- [ ] Gate check passes: `pnpm test:unit`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(tailor): forbid invented results and restated headings in the rewrite`
+
+---
+
+### T9: Keep an empty CV text empty
+
+**What**: In `assemble`, store an empty text for an item whose CV text is empty, whatever the model returns.
+**Where**: `src/services/tailor/assemble.ts`
+**Depends on**: T8
+**Requirement**: REWR-26
+
+**Done when**:
+
+- [ ] `test/unit/services/tailor/assemble.test.ts` covers an experience with empty CV text and model text "Software Engineer at Contoso. Contributed to it."
+- [ ] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
+
+**Tests**: unit
+**Gate**: full
+
+**Commit**: `fix(tailor): keep an item's text empty when the CV has none`
+
+---
+
 ## Checks
 
 **C1** - The tailor prompt tells the model to rewrite every kept bullet and item text, never copy a CV sentence unchanged (REWR-01, AC 1)
@@ -272,11 +316,24 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 **C23** - The resume markdown writes "Stack: Go, Java" after the last bullet for stored skills ["Go", "Java"] (REWR-23, Tech stack AC 7)
 Proof: run unit | ✓ |unit| test/unit/services/career/markdown.test.ts > library markdown > writes the Stack line after the bullets in stored order
 
+
+**C25** - The tailor prompt allows a result only when the CV states it, ends the bullet at what + context otherwise, and forbids an outcome, benefit, purpose or detail the bullet does not state, even from the stack (REWR-24, Results AC 1)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt writes a result only when the CV states it
+
+**C26** - The tailor prompt forbids restating an item's title, employer, location or dates in its text (REWR-25, Results AC 2)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt forbids restating the meta line in item text
+
+**C27** - An item whose CV text is empty is stored with an empty text when the model returns "Software Engineer at Contoso. Contributed to it." (REWR-26, Results AC 3)
+Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > keeps an item's text empty when the CV has none
+
+**C28** - The tailor prompt says an item the CV gives no text keeps an empty text (REWR-27, Results AC 4)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt keeps an empty CV text empty
+
 ---
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28
 **Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures)
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
@@ -285,9 +342,10 @@ Proof: run unit | ✓ |unit| test/unit/services/career/markdown.test.ts > librar
 ## Phase Execution Map
 
 ```
-Phase 1 → Phase 2 → Phase 3
+Phase 1 → Phase 2 → Phase 3 → Phase 4
 
 Phase 1:  T1 ------→ T2
 Phase 2:  T3 ------→ T4
 Phase 3:  T5 ------→ T6 ------→ T7
+Phase 4:  T8 ------→ T9
 ```
