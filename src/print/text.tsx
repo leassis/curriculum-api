@@ -1,6 +1,7 @@
 import { Inline } from "./inline.js";
 
-const LIST_LINE = /^- /;
+/** A list line once trimmed: `- item`, or a bare `-` left by a trailing `- `. */
+const LIST_LINE = /^-(?: |$)/;
 
 /**
  * Renders multi-line text: blank lines split paragraphs, consecutive `- ` lines become a list,
@@ -21,11 +22,13 @@ function renderBlock(lines: string[]) {
     i = end;
     if (run.length === 0) continue;
     if (list) {
+      const entries = run.map((line) => line.slice(2).trim()).filter(Boolean);
+      if (entries.length === 0) continue;
       out.push(
         <ul>
-          {run.map((line) => (
+          {entries.map((entry) => (
             <li>
-              <Inline text={line.slice(2)} />
+              <Inline text={entry} />
             </li>
           ))}
         </ul>,
