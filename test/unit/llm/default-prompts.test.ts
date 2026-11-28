@@ -132,6 +132,44 @@ describe("default prompt rules", () => {
     );
   });
 
+  it("tailor prompt sets bullet tense by today's date", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Write the bullets of a current role in present tense and those of a past role in past tense, judging which is current by today's date.",
+    );
+  });
+
+  it("tailor prompt writes in implied first person", () => {
+    const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
+    expect(p).toContain(
+      'the resume itself speaks in implied first person, as resumes do: never write "I", "my" or "the candidate" in it.',
+    );
+    expect(p).not.toContain("in the third person; never speak as them");
+  });
+
+  it("tailor prompt grounds a short summary in the CV", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Write the summary in 2 to 3 sentences grounded only in the CV's years of experience, core domain and the strengths that match the job.",
+    );
+  });
+
+  it("tailor prompt shows a weak and a strong bullet without a new number", () => {
+    const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
+    const weak = p.match(/Weak: "([^"]+)"/)?.[1];
+    const strong = p.match(/Strong: "([^"]+)"/)?.[1];
+    expect(weak).toBe("Responsible for the payments API");
+    expect(strong).toBe("Owned the payments API behind card checkout");
+    const numbers = (t: string) => t.match(/\d+/g) ?? [];
+    for (const n of numbers(strong as string)) expect(numbers(weak as string)).toContain(n);
+  });
+
+  it("chat prompts keep the third-person candidate rule", () => {
+    for (const p of chat) {
+      expect(p).toContain(
+        'Refer to the person as "the candidate", in the third person; never speak as them.',
+      );
+    }
+  });
+
   it("tailor prompt orders each stack by the job", () => {
     expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
       "Order each item's stack with the technologies the job asks for first",
