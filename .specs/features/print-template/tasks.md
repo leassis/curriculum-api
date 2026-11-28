@@ -82,10 +82,11 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Fixture file generated once from the unchanged code and committed
-- [ ] Test passes on the unchanged code
-- [ ] Quick gate passes
+- [x] Fixture file generated once from the unchanged code and committed
+- [x] Test passes on the unchanged code
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `test(print): record the print view text as a baseline`
@@ -456,7 +457,7 @@ Proof: run unit | ✓ print package > defines Print Template and Print Chrome in
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0
 **Walked:** none - no new screen; the print page is covered by tests and no capture is cited.
 
 ---
