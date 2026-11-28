@@ -379,7 +379,7 @@ Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemb
 ## Handoff
 
 **Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30
-**Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures)
+**Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures); Verifier round 1 returned FAIL (F1, closed 37420ae); same Verifier resumed for amendment checks C25..C30 at HEAD 4f9b70e
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
 ---
