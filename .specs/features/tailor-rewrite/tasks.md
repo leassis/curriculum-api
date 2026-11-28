@@ -213,8 +213,8 @@ T8 → T9
 
 **Done when**:
 
-- [ ] `test/unit/llm/default-prompts.test.ts` asserts the phrases of C25, C26, C28
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `test/unit/llm/default-prompts.test.ts` asserts the phrases of C25, C26, C28
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
