@@ -17,10 +17,29 @@ const RESTORED_KINDS: readonly string[] = [
   "language",
 ];
 
+/**
+ * The CV stack in the model's order: returned entries that match a CV entry (case-insensitive,
+ * first occurrence, CV spelling), then the CV entries it left out, in CV order. Nothing is added.
+ */
+export function orderStack(cv: string[], returned: string[]): string[] {
+  const byKey = new Map(cv.map((s) => [s.trim().toLowerCase(), s]));
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  for (const entry of [...returned, ...cv]) {
+    const key = entry.trim().toLowerCase();
+    const spelled = byKey.get(key);
+    if (spelled === undefined || seen.has(key)) continue;
+    seen.add(key);
+    ordered.push(spelled);
+  }
+  return ordered;
+}
+
 function bodyOf(item: CareerItem, returned?: TailorOutput["items"][number]) {
   const meta = KIND_META[item.kind];
   if (!returned) return { text: item.text, bullets: item.bullets };
   return {
+    skills: orderStack(item.skills, returned.skills),
     text: meta.fields.includes("text") ? cleanText(returned.text) : item.text,
     bullets: meta.fields.includes("bullets")
       ? returned.bullets.map(cleanLine).filter((b) => b !== "")

@@ -169,8 +169,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/assemble.test.ts` covers reorder, missing entry, extra entry, duplicate entry, case difference, and the "never adds or removes" set equality
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `test/unit/services/tailor/assemble.test.ts` covers reorder, missing entry, extra entry, duplicate entry, case difference, and the "never adds or removes" set equality
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
