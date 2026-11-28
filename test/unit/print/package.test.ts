@@ -62,4 +62,10 @@ describe("print package", () => {
     const fence = readme.match(/```tsx\n([\s\S]*?)```/);
     expect(fence?.[1]?.startsWith("/** @jsxImportSource hono/jsx */")).toBe(true);
   });
+
+  it("defines Print Template and Print Chrome in the glossary", () => {
+    const glossary = read("GLOSSARY.md");
+    expect(glossary).toMatch(/^\*\*Print Template\*\*:\n\S/m);
+    expect(glossary).toMatch(/^\*\*Print Chrome\*\*:\n\S/m);
+  });
 });
