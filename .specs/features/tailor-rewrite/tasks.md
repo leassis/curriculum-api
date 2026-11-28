@@ -251,6 +251,9 @@ Proof: run unit | ✓ |unit| test/unit/services/tailor/finish.test.ts > finish >
 **C17** - Each stored experience, project and skill-group item has exactly its CV stack entries as a set (REWR-17, Tech stack AC 1)
 Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > keeps exactly the CV stack entries of every item
 
+**C24** - A CV stack ["Go", "GO", "Java", "Go"] with returned ["java", "go"] is stored as ["Java", "Go", "GO", "Go"]: each CV occurrence kept once (REWR-17, Tech stack AC 1; Verifier F1)
+Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > keeps a CV stack entry repeated in the CV once per occurrence
+
 **C18** - A returned stack order is stored in that order (REWR-18, Tech stack AC 2)
 Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > stores the stack in the model's order
 

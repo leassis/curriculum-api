@@ -18,21 +18,21 @@ const RESTORED_KINDS: readonly string[] = [
 ];
 
 /**
- * The CV stack in the model's order: returned entries that match a CV entry (case-insensitive,
- * first occurrence, CV spelling), then the CV entries it left out, in CV order. Nothing is added.
+ * The CV stack in the model's order: each returned entry takes the first unused CV entry it matches
+ * (case-insensitive, CV spelling), then the unused CV entries follow in CV order. Every CV entry is
+ * kept once per occurrence; nothing is added.
  */
 export function orderStack(cv: string[], returned: string[]): string[] {
-  const byKey = new Map(cv.map((s) => [s.trim().toLowerCase(), s]));
-  const seen = new Set<string>();
+  const key = (s: string) => s.trim().toLowerCase();
+  const used = cv.map(() => false);
   const ordered: string[] = [];
-  for (const entry of [...returned, ...cv]) {
-    const key = entry.trim().toLowerCase();
-    const spelled = byKey.get(key);
-    if (spelled === undefined || seen.has(key)) continue;
-    seen.add(key);
-    ordered.push(spelled);
+  for (const entry of returned) {
+    const index = cv.findIndex((s, i) => !used[i] && key(s) === key(entry));
+    if (index < 0) continue;
+    used[index] = true;
+    ordered.push(cv[index] as string);
   }
-  return ordered;
+  return [...ordered, ...cv.filter((_, i) => !used[i])];
 }
 
 function bodyOf(item: CareerItem, returned?: TailorOutput["items"][number]) {
