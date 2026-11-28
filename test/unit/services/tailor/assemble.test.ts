@@ -233,6 +233,22 @@ describe("assemble v2", () => {
     expect(r.doc.items[0]?.bullets).toEqual(["X", "Y"]);
   });
 
+  it("keeps the CV text when the model returns none", () => {
+    const role = item("experience", {
+      title: "Role",
+      organisation: "Acme",
+      startYear: 2020,
+      text: "Works on the payments platform.",
+    });
+    const r = assemble(
+      [role],
+      annotate([role]),
+      reply([{ source_id: "c1", text: "", bullets: [], skills: [] }]),
+    );
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.doc.items[0]?.text).toBe("Works on the payments platform.");
+  });
+
   it("stores the stack in the model's order", () => {
     expect(stackOf("experience", ["Kafka", "Java", "Go"])).toEqual(["Kafka", "Java", "Go"]);
   });

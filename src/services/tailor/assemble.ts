@@ -35,15 +35,18 @@ export function orderStack(cv: string[], returned: string[]): string[] {
   return [...ordered, ...cv.filter((_, i) => !used[i])];
 }
 
+/** The model's text, except an empty CV text stays empty and an emptied CV text is kept. */
+function textOf(cv: string, rewritten: string): string {
+  if (cv.trim() === "" || rewritten === "") return cv;
+  return rewritten;
+}
+
 function bodyOf(item: CareerItem, returned?: TailorOutput["items"][number]) {
   const meta = KIND_META[item.kind];
   if (!returned) return { text: item.text, bullets: item.bullets };
   return {
     skills: orderStack(item.skills, returned.skills),
-    text:
-      meta.fields.includes("text") && item.text.trim() !== ""
-        ? cleanText(returned.text)
-        : item.text,
+    text: meta.fields.includes("text") ? textOf(item.text, cleanText(returned.text)) : item.text,
     bullets: meta.fields.includes("bullets")
       ? returned.bullets
           .map(cleanLine)
