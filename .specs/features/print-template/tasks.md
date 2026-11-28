@@ -324,9 +324,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Test for PT-42 in `test/unit/print/package.test.ts`
-- [ ] Quick gate passes
+- [x] Test for PT-42 in `test/unit/print/package.test.ts`
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `docs(glossary): define Print Template and Print Chrome`

@@ -122,6 +122,14 @@ _Avoid_: Career goals, next steps, objective
 The server-rendered A4 page that joins a Personal Header with a Career Body for "Save as PDF".
 _Avoid_: PDF export
 
+**Print Template**:
+The Hono JSX component the host app passes as `printTemplate` to render the whole Print View page from a `PrintData`; without one, the built-in template renders it. A template that throws gives a 500, never the built-in page.
+_Avoid_: Print theme, CV layout, print skin
+
+**Print Chrome**:
+The ready element a Print Template receives as `chrome`: the print button, back link, headers tip, warnings banner and `print.js` script, all screen-only. The template places it or leaves it out.
+_Avoid_: Toolbar, print controls, header
+
 ## Chats
 
 **Public Chat**:
