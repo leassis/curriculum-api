@@ -475,7 +475,7 @@ Proof: run unit | ✓ config > treats a null printTemplate as unset
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** Verifier round 1 F3 and F5, user: "Yes, both" - PT-38 expects `<br/>` (AD-015); `printTemplate: null` means unset (AD-016). Otherwise none from the user. Batch 1 deviations (worker, no user decision needed): `refineItem` rejects `- ` lines in item `text`, so the baseline puts the list in `summary`; headline and summary render through `<Text>`; Hono serialises `<br>` as `<br/>` (PT-38 test asserts `<br/>`); `metaLine` loosened like `dateRange`; `printCss` moved to `src/print/style.ts`; `print.js` script moved into chrome; `JSX` type comes from `hono/jsx/jsx-runtime`.
-**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0 - returned (T1–T7 done, 616d862..133c47c); batch 2 (Phase 3, T8–T13, sonnet) at HEAD 133c47c - returned (T8–T13 done, 8414951..3f2c451); Verifier round 1 at HEAD 3f2c451
+**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0 - returned (T1–T7 done, 616d862..133c47c); batch 2 (Phase 3, T8–T13, sonnet) at HEAD 133c47c - returned (T8–T13 done, 8414951..3f2c451); Verifier round 1 at HEAD 3f2c451 - returned FAIL (6 findings); all closed 5d13169..ef8b0a5; round 2 = check_proofs only (no second Verifier)
 **Walked:** none - no new screen; the print page is covered by tests and no capture is cited.
 
 ---
