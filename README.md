@@ -66,6 +66,61 @@ Migration `0004` drops the generated markdown of every Tailored Resume (and clea
 - Public chat: `POST /api/public/session` then `POST /api/public/chat`, `GET /api/public/profile`
 - Recruiter link: `/r/:token` on the site origin; API at `/api/r/:token` (`GET`, `POST /session`, `POST /chat`)
 
+## Custom print templates
+
+The admin prints a resume (and the Profile) through a template. Without options it uses the built-in one; pass `printTemplate` to `createApp` to control the whole printed document, markup and CSS. The template is a Hono JSX component that receives `{ data, chrome }` and returns the full `<html>` page (sync or async):
+
+- `data` is a `PrintData`: `fullName`, `header`, `headline`, `summary`, `items` (typed Career Items, no ids), `pageSize`, `empty` and `warnings`. It holds no markdown of the body and no HTML, except that an item's `text` and `bullets` keep inline markdown.
+- `chrome` is the Print Chrome: the print button, back link, headers tip, warnings banner and `print.js` script, all hidden when printing. Put `{chrome}` where you want it (usually first in `<body>`), or leave it out and print from the browser menu.
+- The package exports helpers: `Inline` renders inline markdown (`**strong**`, `*em*`, `` `code` ``, `[label](url)`) as escaped JSX, `Text` renders a multi-line `text` (paragraphs and `- ` lists), `dateRange(item)` gives the period text (`Jan 2020 – Present`) and `groupByKind(items)` groups items under the standard section headings.
+
+Templates are Hono JSX, so `hono` is a peer dependency (`^4.13.21`) of the package and must be installed in your app. Set this in the app's `tsconfig.json`:
+
+```json
+{ "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "hono/jsx" } }
+```
+
+In a React app, keep React as the default and mark only the template file with the pragma below; the template cannot import React components.
+
+```tsx
+/** @jsxImportSource hono/jsx */
+import { dateRange, Inline, type PrintTemplate } from "curriculum-api";
+
+export const MyCv: PrintTemplate = ({ data, chrome }) => (
+  <html lang="en">
+    <head>
+      <title>{data.fullName}</title>
+      <style>{`@page { size: ${data.pageSize}; margin: 16mm } body { font-family: Georgia }`}</style>
+    </head>
+    <body>
+      {chrome}
+      <h1>{data.fullName}</h1>
+      <p>{data.headline}</p>
+      {data.items
+        .filter((i) => i.kind === "experience")
+        .map((i) => (
+          <section>
+            <h3>
+              {i.title} · {i.organisation} · {dateRange(i)}
+            </h3>
+            <ul>
+              {i.bullets.map((b) => (
+                <li>
+                  <Inline text={b} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+    </body>
+  </html>
+);
+
+// createApp({ ...config, printTemplate: MyCv });
+```
+
+The route sends `Cache-Control: no-store` and `X-Robots-Tag: noindex` whatever the template does. If the template throws (or its promise rejects), the response is the central 500 error; there is no fallback to the built-in template.
+
 ## Tests
 
 ```bash
