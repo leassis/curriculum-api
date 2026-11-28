@@ -130,9 +130,7 @@ describe("resume print data", () => {
     expect(
       await printed(doc({ items: [experience({ organisation: "Call +44 20 7946 0958" })] })),
     ).toEqual(["Phone"]);
-    expect(await printed(doc({ items: [experience({ location: "London" })] }))).toEqual([
-      "City",
-    ]);
+    expect(await printed(doc({ items: [experience({ location: "London" })] }))).toEqual(["City"]);
     const language = { ...item("language", { level: "ada.example.org" }), sourceId: null };
     expect(await printed(doc({ items: [language] }))).toEqual(["Website"]);
     expect(await printed(doc({ items: [experience({ skills: ["ada@example.com"] })] }))).toEqual([
