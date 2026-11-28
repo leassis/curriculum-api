@@ -313,14 +313,14 @@ T13
 
 ### T13: Bullet order, prose-only job terms and marker wording
 
-**What**: In `DEFAULT_TAILOR_SYSTEM_PROMPT`, add the matching-bullets-first rule (removed after run 5, user: "tira"), scope the job-term and acronym rules to bullets, item text and the summary, say the stack keeps the CV's spelling and name the `<cv>` tags; in `SHARED_RULES`, name the data markers by their `_START`/`_END` pattern.
+**What**: In `DEFAULT_TAILOR_SYSTEM_PROMPT`, add the matching-bullets-first rule (removed after run 5, user: "tira"), scope the job-term and acronym rules (and assessment rule 3 in `src/services/tailor/rubric.ts`) to bullets, item text and the summary, say the stack keeps the CV's spelling and name the `<cv>` tags; in `SHARED_RULES`, name the data markers by their `_START`/`_END` pattern.
 **Where**: `src/llm/default-prompts.ts`, `scripts/seed.sql` (regenerated)
 **Depends on**: None
-**Requirement**: REWR-35, REWR-36, REWR-37
+**Requirement**: REWR-35, REWR-36, REWR-37, REWR-38
 
 **Done when**:
 
-- [x] `test/unit/llm/default-prompts.test.ts` asserts C36-C38
+- [x] `test/unit/llm/default-prompts.test.ts` asserts C36-C38; `test/unit/services/tailor/rubric.test.ts` asserts C39
 - [x] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
@@ -354,7 +354,7 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt forbids requirement wording as a claim only
 
 **C8** - Rule 3 allows the job's term for the same activity and still forbids a sibling technology or an inferred skill (REWR-08, Job vocabulary AC 4)
-Proof: run unit | ✓ |unit| test/unit/services/tailor/rubric.test.ts > score rubric > rule 3 allows the job's term for the same activity only
+Proof: run unit | ✓ |unit| test/unit/services/tailor/rubric.test.ts > score rubric > rule 3 allows the job's term for the same activity, in prose only
 
 **C9** - The tailor prompt keeps "Never introduce a skill, tool, employer, job title, date, certification or metric that is absent from the CV" (REWR-09, No invention AC 1)
 Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt keeps the no-invention rule
@@ -451,9 +451,12 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 **C38** - No prompt names a literal <<<NAME_START>>>; each names the _START/_END marker pattern, and the tailor prompt names the <cv> tags (REWR-37, Clash AC 3)
 Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > treat delimited text as data in every prompt
 
+**C39** - Assessment rule 3 applies the job's terms to bullets, item text and the summary only, and keeps a stack entry in the career library's spelling (REWR-38, Clash AC 4)
+Proof: run unit | ✓ |unit| test/unit/services/tailor/rubric.test.ts > score rubric > rule 3 allows the job's term for the same activity, in prose only
+
 ## Handoff
 
-**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35; after run 4 the bullet example leaked into a payments-domain sample - user: "Sim, trocar"; example moved to monthly sales reports; pasted prompt critique - user: "ok"; added REWR-35..37, T13, C36..C38; run 5 showed the bullet-order rule brings copying back on gemini-3.5-flash-lite - user: "tira"; REWR-35 and C36 now assert the rule is absent
+**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35; after run 4 the bullet example leaked into a payments-domain sample - user: "Sim, trocar"; example moved to monthly sales reports; pasted prompt critique - user: "ok"; added REWR-35..37, T13, C36..C38; run 5 showed the bullet-order rule brings copying back on gemini-3.5-flash-lite - user: "tira"; REWR-35 and C36 now assert the rule is absent; Verifier round 4 found rule 3 renaming skills with no prose limit - added REWR-38, C39 under the same "ok"
 **Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures); Verifier round 1 returned FAIL (F1, closed 37420ae); same Verifier resumed for amendment checks C25..C30 at HEAD 4f9b70e
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 

@@ -1,6 +1,6 @@
 # Tailor Rewrite Specification
 
-**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"; amendment REWR-35..37 from a pasted prompt critique - user: "ok" (to doing 1, 3 and 4, leaving the "never copy" rule as it is); REWR-35 reversed after run 5 - user: "tira"
+**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"; amendment REWR-35..37 from a pasted prompt critique - user: "ok" (to doing 1, 3 and 4, leaving the "never copy" rule as it is); REWR-35 reversed after run 5 - user: "tira"; REWR-38 from Verifier round 4, under the same "ok" to keeping the stack in the CV's spelling
 
 **Depends on**: `structured-resume`, `honest-assessment` (in `origin/main`). `tailor-length-budget` will not be merged. Touches: `src/llm/default-prompts.ts` (`DEFAULT_TAILOR_SYSTEM_PROMPT`), `src/services/tailor/rubric.ts` (`TAILOR_ASSESSMENT_RULES` rule 3), `src/services/tailor/{finish,output,assemble}.ts` (omission IDs, tech stack order), their tests. The model output schema (`TailorOutputSchema`) gains a per-item `skills` order; the stored Resume Document and assessment schemas do not change; no migration.
 
@@ -193,6 +193,7 @@ A Tailored Resume today reads almost like a copy of the Master CV. The tailor pr
 1. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that holds no rule asking the model to reorder the bullets within a role.  <!-- event-driven -->
 2. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt whose job-term and acronym rules apply to bullets, item text and the summary only, and whose stack rule says each stack entry keeps the CV's spelling, never renamed to the job's term.  <!-- event-driven -->
 3. The system SHALL send public, recruiter and tailor prompts whose data rule names the markers by their `_START` and `_END` pattern instead of a literal `<<<NAME_START>>>`, and a tailor prompt that says the CV arrives inside `<cv>` tags.  <!-- ubiquitous -->
+4. WHEN a Tailored Resume is generated THEN the system SHALL send assessment rule 3 limited to bullets, item text and the summary, with a stack entry keeping the career library's spelling.  <!-- event-driven -->
 
 **Independent Test**: Read the three default prompts.
 
@@ -249,8 +250,9 @@ Remaining dimensions N/A for this scope: no persistence, auth, concurrency or ne
 | REWR-35 | P1: Prompt without clashing rules (AC1) | Tasks | Pending |
 | REWR-36 | P1: Prompt without clashing rules (AC2) | Tasks | Pending |
 | REWR-37 | P1: Prompt without clashing rules (AC3) | Tasks | Pending |
+| REWR-38 | P1: Prompt without clashing rules (AC4) | Tasks | Pending |
 
-**Coverage:** 37 total, 37 mapped to tasks
+**Coverage:** 38 total, 38 mapped to tasks
 
 ---
 
