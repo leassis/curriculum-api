@@ -143,9 +143,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] One test per PT-36 – PT-40 in `test/unit/print/text.test.tsx`
-- [ ] Quick gate passes
+- [x] One test per PT-36 – PT-40 in `test/unit/print/text.test.tsx`
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(print): add the Text component for multi-line text`
