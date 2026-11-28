@@ -14,6 +14,8 @@ describe("Text", () => {
   it("renders dash lines as one list", () => {
     expect(render("- one\n- two\n- three")).toBe("<ul><li>one</li><li>two</li><li>three</li></ul>");
     expect(render("intro\n\n- one\n- two")).toBe("<p>intro</p><ul><li>one</li><li>two</li></ul>");
+    expect(render("- a\n- ")).toBe("<ul><li>a</li></ul>");
+    expect(render("- ")).toBe("");
   });
 
   it("renders a single line break as br", () => {
