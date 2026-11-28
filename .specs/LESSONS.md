@@ -86,6 +86,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: 0ee33d1 / 012e094 (gates)
 - last seen: 2026-11-28T14:16:05Z
 
+### L-013 - When reordering a list that must keep every source entry, match by position (multiset), not by a deduped key map, and test with repeats and case variants in the source.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `src/services/tailor` · harmful: 0
+- features: tailor-rewrite
+- evidence: C17 / src/services/tailor/assemble.ts orderStack (src/services/tailor)
+- last seen: 2026-11-28T21:44:55Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
