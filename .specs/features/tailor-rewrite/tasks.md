@@ -62,7 +62,7 @@ T5 → T6 → T7
 ### Phase 4: Results only from the CV (after the real-model run)
 
 ```
-T8 → T9
+T8 → T9 → T10 → T11
 ```
 
 ---
@@ -242,6 +242,44 @@ T8 → T9
 
 ---
 
+### T10: Cap an item's bullets at its CV count
+
+**What**: In `assemble`, keep at most as many returned bullets as the CV item has, taking the first ones.
+**Where**: `src/services/tailor/assemble.ts`
+**Depends on**: T9
+**Requirement**: REWR-28
+
+**Done when**:
+
+- [ ] `test/unit/services/tailor/assemble.test.ts` covers a role with 2 CV bullets and 3 returned
+- [ ] Gate check passes: `pnpm test:unit`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(tailor): never store more bullets than the CV item has`
+
+---
+
+### T11: Keep the CV text when the model empties it
+
+**What**: In `assemble`, store the CV text when the CV item has text and the model returns an empty one.
+**Where**: `src/services/tailor/assemble.ts`
+**Depends on**: T10
+**Requirement**: REWR-29
+
+**Done when**:
+
+- [ ] `test/unit/services/tailor/assemble.test.ts` covers an item with CV text and an empty returned text
+- [ ] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
+
+**Tests**: unit
+**Gate**: full
+
+**Commit**: `fix(tailor): keep the CV text when the model returns none`
+
+---
+
 ## Checks
 
 **C1** - The tailor prompt tells the model to rewrite every kept bullet and item text, never copy a CV sentence unchanged (REWR-01, AC 1)
@@ -329,11 +367,18 @@ Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemb
 **C28** - The tailor prompt says an item the CV gives no text keeps an empty text (REWR-27, Results AC 4)
 Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt keeps an empty CV text empty
 
+
+**C29** - A role with CV bullets ["A", "B"] and returned ["X", "Y", "Z"] is stored with ["X", "Y"] (REWR-28, Results AC 5)
+Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > never stores more bullets than the CV item has
+
+**C30** - An item with CV text "Works on the payments platform." and returned text "" is stored with the CV text (REWR-29, Results AC 6)
+Proof: run unit | ✓ |unit| test/unit/services/tailor/assemble.test.ts > assemble v2 > keeps the CV text when the model returns none
+
 ---
 
 ## Handoff
 
-**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28
+**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30
 **Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures)
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
@@ -347,5 +392,5 @@ Phase 1 → Phase 2 → Phase 3 → Phase 4
 Phase 1:  T1 ------→ T2
 Phase 2:  T3 ------→ T4
 Phase 3:  T5 ------→ T6 ------→ T7
-Phase 4:  T8 ------→ T9
+Phase 4:  T8 ------→ T9 ------→ T10 ------→ T11
 ```
