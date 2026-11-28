@@ -383,3 +383,18 @@ New text:
 CV stack : 
 New stack: 
 ```
+
+## Run 5 - after T13 (bullet order, prose-only job terms, marker wording)
+
+Same sample CV and job description. Copies = kept bullets equal to their CV sentence.
+
+| Prompt | Model | Runs | Runs with copies | Matching bullets first |
+| --- | --- | --- | --- | --- |
+| Before T13 (af0dc9a) | gemini-3.5-flash-lite | 3 | 0 | no (CV order kept) |
+| T13 (6098807) | gemini-3.5-flash-lite | 3 | 2 (2 and 3 Contoso bullets) | yes |
+| Variant: order rule merged into the rewrite rule | gemini-3.5-flash-lite | 4 | 2 (1 and 2 bullets); one run dropped a bullet | yes |
+| T13 (6098807) | deepseek-v4-flash | 3 | 0 | 2 of 3 |
+
+- The bullet-order rule makes gemini-3.5-flash-lite copy again: it treats moving a bullet as the change. deepseek-v4-flash does not copy.
+- Stack: both models kept the CV spelling in every run; deepseek moved `SQL` before `Kotlin` once.
+- deepseek-v4-flash still invents with or without T13: an item text equal to the title, bullets built from the stack ("Built services using Java, MySQL, RabbitMQ, and Docker"), outcomes the CV does not state ("ensuring reliability").
