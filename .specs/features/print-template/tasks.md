@@ -163,9 +163,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Tests render the default template directly with a `PrintData` fixture for PT-26, PT-28, PT-41 in `test/unit/print/default-template.test.tsx`
-- [ ] Quick gate passes
+- [x] Tests render the default template directly with a `PrintData` fixture for PT-26, PT-28, PT-41 in `test/unit/print/default-template.test.tsx`
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(print): add print template types and the default template`

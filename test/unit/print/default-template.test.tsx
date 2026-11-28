@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { defaultTemplate } from "../../../src/print/default-template";
+import type { PrintData, PrintItem } from "../../../src/print/template";
+
+const printItem = (overrides: Partial<PrintItem>): PrintItem => ({
+  kind: "experience",
+  title: "",
+  organisation: "",
+  location: "",
+  startYear: null,
+  startMonth: null,
+  endYear: null,
+  endMonth: null,
+  current: false,
+  text: "",
+  bullets: [],
+  skills: [],
+  level: "",
+  ...overrides,
+});
+
+const printData = (overrides: Partial<PrintData> = {}): PrintData => ({
+  fullName: "Ada Lovelace",
+  header: [
+    { key: "EMAIL", label: "Email", value: "ada@example.com" },
+    { key: "CITY", label: "City", value: "London" },
+  ],
+  headline: "Backend engineer",
+  summary: "Ten years building payment systems.",
+  items: [],
+  pageSize: "A4",
+  empty: false,
+  warnings: [],
+  ...overrides,
+});
+
+const chrome = <div id="chrome">Chrome</div>;
+
+async function render(data: PrintData, faviconUrl?: string): Promise<string> {
+  return String(await defaultTemplate(faviconUrl)({ data, chrome }));
+}
+
+describe("default print template", () => {
+  it("keeps the stylesheet, favicon, header and chrome first", async () => {
+    const a4 = await render(printData(), "/favicon.ico");
+    expect(a4).toContain("@page { size: A4; margin: 16mm 18mm; }");
+    expect(a4).toMatch(/h1 \{ font-size: 22pt;/);
+    expect(a4).toContain('<link rel="icon" href="/favicon.ico"/>');
+    expect(a4).toContain("<h1>Ada Lovelace</h1>");
+    expect(a4).toContain(
+      '<ul class="contact"><li>Email: ada@example.com</li><li>City: London</li></ul>',
+    );
+    expect(a4).toMatch(/<body>\s*<div id="chrome">Chrome<\/div>\s*<header>/);
+    const letter = await render(printData({ pageSize: "Letter" }));
+    expect(letter).toContain("@page { size: Letter; margin: 16mm 18mm; }");
+    expect(letter).not.toContain('rel="icon"');
+  });
+
+  it("shows This resume is empty", async () => {
+    const html = await render(printData({ empty: true, headline: "", summary: "" }));
+    expect(html).toContain("<p>This resume is empty</p>");
+    expect(html).toContain("<h1>Ada Lovelace</h1>");
+    expect(html).not.toContain("<h2>");
+  });
+
+  it("groups items by kind with dates and text", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({
+            kind: "education",
+            title: "BSc",
+            organisation: "State University",
+            startYear: 2012,
+            endYear: 2016,
+          }),
+          printItem({
+            title: "Staff Engineer",
+            organisation: "Globex",
+            location: "Remote",
+            startYear: 2020,
+            startMonth: 1,
+            current: true,
+            text: "Led the team.\n\nShipped **fast**.",
+            bullets: ["Cut latency by 40%", "Mentored *six* engineers"],
+            skills: ["TypeScript", "Postgres"],
+          }),
+          printItem({ kind: "skill_group", title: "Backend", skills: ["Go", "Rust"] }),
+          printItem({ kind: "language", title: "English", level: "Fluent" }),
+        ],
+      }),
+    );
+    const order = ["Experience", "Education", "Skills", "Languages"].map((s) =>
+      html.indexOf(`<h2>${s}</h2>`),
+    );
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).not.toContain("<h2>Projects</h2>");
+    expect(html).not.toContain("<h2>Honours</h2>");
+    expect(html).toContain(
+      "<h3>Staff Engineer</h3><p><em>Globex · Remote · Jan 2020 – Present</em></p>",
+    );
+    expect(html).toContain("<h3>BSc</h3><p><em>State University · 2012 – 2016</em></p>");
+    expect(html).toContain("<p>Led the team.</p><p>Shipped <strong>fast</strong>.</p>");
+    expect(html).toContain(
+      "<ul><li>Cut latency by 40%</li><li>Mentored <em>six</em> engineers</li></ul>",
+    );
+    expect(html).toContain("<p>Stack: TypeScript, Postgres</p>");
+    expect(html).toContain("<h3>Backend</h3><p>Go, Rust</p>");
+    expect(html).toContain("<h3>English</h3><p><em>Fluent</em></p>");
+    expect(html.indexOf("Backend engineer")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
+    expect(html.indexOf("Ten years building")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
+  });
+});
