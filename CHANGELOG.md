@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.6.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.5.0...curriculum-api-v0.6.0) (2026-11-28)
+
+
+### Features
+
+* **config:** accept a printTemplate option ([21733bf](https://github.com/leassis/curriculum-api/commit/21733bff00161a0d4e89519c2727ab1dde38cf1e))
+* **print:** add print template types and the default template ([ff00f8e](https://github.com/leassis/curriculum-api/commit/ff00f8e472765aad0c5e0298787c2dc94f3ac6bb))
+* **print:** add the Inline component for inline markdown ([26cc599](https://github.com/leassis/curriculum-api/commit/26cc599b8e2c57e37f728e93a67abfe216801119))
+* **print:** add the Text component for multi-line text ([6e879fc](https://github.com/leassis/curriculum-api/commit/6e879fc50397cd078a9f463770c8bbb3b3328fd2))
+* **print:** build the print chrome as one element ([fc2c57a](https://github.com/leassis/curriculum-api/commit/fc2c57a4327c87f7697e0f838560dbcac7124490))
+* **print:** export the print template API ([87bed8f](https://github.com/leassis/curriculum-api/commit/87bed8f009ae815e018bb5883ce3cd1946c3b26f))
+* **print:** render the host print template ([4b51227](https://github.com/leassis/curriculum-api/commit/4b51227407a0583741b8f099c7f26ed21c9d0563))
+* **print:** show certifications and courses on one line ([1696a3e](https://github.com/leassis/curriculum-api/commit/1696a3ea923d70191f0401dba99219e7a9481c75))
+* **print:** show language and level on one line ([3e3bee1](https://github.com/leassis/curriculum-api/commit/3e3bee1677ec52a3ccb554845b31e1336335ad5f))
+
+
+### Bug Fixes
+
+* **config:** treat a null printTemplate as unset ([0698af0](https://github.com/leassis/curriculum-api/commit/0698af0dc3ba892c22dcd40924c4fe7e9b2cf10c))
+* **print:** drop empty list lines in Text ([ed9b8f4](https://github.com/leassis/curriculum-api/commit/ed9b8f453ba8e98ccdb827b7b70284b9b8ffdc9c))
+* **print:** warn about personal data in every printed field ([5f2dbfb](https://github.com/leassis/curriculum-api/commit/5f2dbfb0bfc22a28eb088cb4acea0ef6cc9aad9e))
+* **seed:** refresh default prompts on an existing profile ([af9eca9](https://github.com/leassis/curriculum-api/commit/af9eca943d7b08cb040ff957110df4d6dc44ccf8))
+
 ## [0.5.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.4.0...curriculum-api-v0.5.0) (2026-11-27)
 
 
