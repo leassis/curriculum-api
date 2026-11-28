@@ -284,9 +284,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Test for PT-33 in `test/unit/print/package.test.ts`
-- [ ] Full gate passes; `pnpm dev` still starts `examples/node/server.ts`
+- [x] Test for PT-33 in `test/unit/print/package.test.ts`
+- [x] Full gate passes; `pnpm dev` still starts `examples/node/server.ts`
 
+**Status**: done
 **Tests**: unit
 **Gate**: full
 **Commit**: `build(deps): make hono a peer dependency`
