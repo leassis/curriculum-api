@@ -217,6 +217,22 @@ describe("assemble v2", () => {
     expect(r.doc.items[0]?.bullets).toEqual(["Developed the order service"]);
   });
 
+  it("never stores more bullets than the CV item has", () => {
+    const role = item("experience", {
+      title: "Role",
+      organisation: "Acme",
+      startYear: 2020,
+      bullets: ["A", "B"],
+    });
+    const r = assemble(
+      [role],
+      annotate([role]),
+      reply([{ source_id: "c1", text: "", bullets: ["X", "Y", "Z"], skills: [] }]),
+    );
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.doc.items[0]?.bullets).toEqual(["X", "Y"]);
+  });
+
   it("stores the stack in the model's order", () => {
     expect(stackOf("experience", ["Kafka", "Java", "Go"])).toEqual(["Kafka", "Java", "Go"]);
   });
