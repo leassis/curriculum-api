@@ -16,7 +16,7 @@ function ItemView({ item }: { item: PrintItem }) {
   }
   if (item.kind === "language") {
     return (
-      <h3>
+      <h3 class="line">
         {item.title}
         {item.level ? (
           <>
@@ -28,6 +28,31 @@ function ItemView({ item }: { item: PrintItem }) {
     );
   }
   const meta = metaLine(item);
+  if (item.kind === "certification" || item.kind === "course") {
+    return (
+      <>
+        <h3 class="line">
+          {item.title}
+          {meta ? (
+            <>
+              {" "}
+              <span class="level">{meta}</span>
+            </>
+          ) : null}
+        </h3>
+        <Text text={item.text} />
+        {item.bullets.length > 0 ? (
+          <ul>
+            {item.bullets.map((bullet) => (
+              <li>
+                <Inline text={bullet} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </>
+    );
+  }
   return (
     <>
       <h3>{item.title}</h3>
