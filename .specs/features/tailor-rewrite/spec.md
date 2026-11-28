@@ -1,6 +1,6 @@
 # Tailor Rewrite Specification
 
-**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"; amendment REWR-35..37 from a pasted prompt critique - user: "ok" (to doing 1, 3 and 4, leaving the "never copy" rule as it is)
+**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"; amendment REWR-35..37 from a pasted prompt critique - user: "ok" (to doing 1, 3 and 4, leaving the "never copy" rule as it is); REWR-35 reversed after run 5 - user: "tira"
 
 **Depends on**: `structured-resume`, `honest-assessment` (in `origin/main`). `tailor-length-budget` will not be merged. Touches: `src/llm/default-prompts.ts` (`DEFAULT_TAILOR_SYSTEM_PROMPT`), `src/services/tailor/rubric.ts` (`TAILOR_ASSESSMENT_RULES` rule 3), `src/services/tailor/{finish,output,assemble}.ts` (omission IDs, tech stack order), their tests. The model output schema (`TailorOutputSchema`) gains a per-item `skills` order; the stored Resume Document and assessment schemas do not change; no migration.
 
@@ -186,11 +186,11 @@ A Tailored Resume today reads almost like a copy of the Master CV. The tailor pr
 
 **User Story**: As the Owner, I want the tailor prompt free of rules that pull opposite ways, so that the model follows each one instead of picking one at random.
 
-**Why P1**: A pasted critique of the prompt found that the job-term and acronym rules collide with the CV-spelled stack, that the data-marker rule names a literal `<<<NAME_START>>>` no input uses, and that nothing puts the matching bullets first in a role. User: "ok" to fixing those three; the "never copy a CV sentence unchanged" rule stays, since loosening it brings back the copying this feature removes.
+**Why P1**: A pasted critique of the prompt found that the job-term and acronym rules collide with the CV-spelled stack, that the data-marker rule names a literal `<<<NAME_START>>>` no input uses, and that nothing puts the matching bullets first in a role. User: "ok" to fixing those three; the "never copy a CV sentence unchanged" rule stays, since loosening it brings back the copying this feature removes. Run 5 showed the bullet-order rule makes gemini-3.5-flash-lite copy bullets again (2 of 3 runs, 0 before), so REWR-35 now keeps the prompt free of it - user: "tira". Ordering bullets by the job, if wanted later, belongs in code with a schema change, as the stack order does.
 
 **Acceptance Criteria**:
 
-1. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model to put, within each role, the bullets that match the job first.  <!-- event-driven -->
+1. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that holds no rule asking the model to reorder the bullets within a role.  <!-- event-driven -->
 2. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt whose job-term and acronym rules apply to bullets, item text and the summary only, and whose stack rule says each stack entry keeps the CV's spelling, never renamed to the job's term.  <!-- event-driven -->
 3. The system SHALL send public, recruiter and tailor prompts whose data rule names the markers by their `_START` and `_END` pattern instead of a literal `<<<NAME_START>>>`, and a tailor prompt that says the CV arrives inside `<cv>` tags.  <!-- ubiquitous -->
 

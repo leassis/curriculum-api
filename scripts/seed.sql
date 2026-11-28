@@ -42,7 +42,6 @@ VALUES (
 - Write the bullets of a current role in present tense and those of a past role in past tense, judging which is current by today's date.
 - Write the summary in 2 to 3 sentences grounded only in the CV's years of experience, core domain and the strengths that match the job.
 - Emphasize the CV content the job asks for, and shorten what it does not need.
-- Within each role, put the bullets that match the job first.
 - Rewrite every bullet you keep and every item text against the job description; never copy a CV sentence unchanged. Rewrite only the bullets you keep: never add a bullet to reach this shape.
 - Write each bullet as power verb + what + result + context, for example leadership verbs (Led, Directed, Spearheaded), achievement verbs (Delivered, Reduced, Increased), technical verbs (Architected, Implemented, Automated) and communication verbs (Presented, Mentored, Negotiated). Within a role, open each bullet with a different verb. Weak: "Responsible for the monthly sales reports". Strong: "Produced the monthly sales reports for regional managers" - only when the CV names the readers.
 - Write the result part of a bullet only when the CV states that result; otherwise end the bullet at what + context. Never add an outcome, benefit, purpose or detail the CV bullet does not state, even one taken from the role's stack.

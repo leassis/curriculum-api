@@ -313,7 +313,7 @@ T13
 
 ### T13: Bullet order, prose-only job terms and marker wording
 
-**What**: In `DEFAULT_TAILOR_SYSTEM_PROMPT`, add the matching-bullets-first rule, scope the job-term and acronym rules to bullets, item text and the summary, say the stack keeps the CV's spelling and name the `<cv>` tags; in `SHARED_RULES`, name the data markers by their `_START`/`_END` pattern.
+**What**: In `DEFAULT_TAILOR_SYSTEM_PROMPT`, add the matching-bullets-first rule (removed after run 5, user: "tira"), scope the job-term and acronym rules to bullets, item text and the summary, say the stack keeps the CV's spelling and name the `<cv>` tags; in `SHARED_RULES`, name the data markers by their `_START`/`_END` pattern.
 **Where**: `src/llm/default-prompts.ts`, `scripts/seed.sql` (regenerated)
 **Depends on**: None
 **Requirement**: REWR-35, REWR-36, REWR-37
@@ -442,8 +442,8 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 
 ---
 
-**C36** - The tailor prompt asks to put the bullets that match the job first within each role (REWR-35, Clash AC 1)
-Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt puts the matching bullets first in a role
+**C36** - The tailor prompt holds no rule asking to reorder the bullets within a role (REWR-35, Clash AC 1)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt sends no bullet-order rule
 
 **C37** - The tailor prompt applies job terms and acronyms to bullets, item text and the summary only, and keeps the CV's spelling in the stack (REWR-36, Clash AC 2)
 Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt mirrors job terms in prose only and keeps the CV stack spelling
@@ -453,7 +453,7 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 
 ## Handoff
 
-**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35; after run 4 the bullet example leaked into a payments-domain sample - user: "Sim, trocar"; example moved to monthly sales reports; pasted prompt critique - user: "ok"; added REWR-35..37, T13, C36..C38
+**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35; after run 4 the bullet example leaked into a payments-domain sample - user: "Sim, trocar"; example moved to monthly sales reports; pasted prompt critique - user: "ok"; added REWR-35..37, T13, C36..C38; run 5 showed the bullet-order rule brings copying back on gemini-3.5-flash-lite - user: "tira"; REWR-35 and C36 now assert the rule is absent
 **Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures); Verifier round 1 returned FAIL (F1, closed 37420ae); same Verifier resumed for amendment checks C25..C30 at HEAD 4f9b70e
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
