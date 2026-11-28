@@ -176,6 +176,22 @@ describe("assemble v2", () => {
     }
   });
 
+  it("keeps a CV stack entry repeated in the CV once per occurrence", () => {
+    const role = item("experience", {
+      title: "Role",
+      organisation: "Acme",
+      startYear: 2020,
+      skills: ["Go", "GO", "Java", "Go"],
+    });
+    const r = assemble(
+      [role],
+      annotate([role]),
+      reply([{ source_id: "c1", text: "", bullets: [], skills: ["java", "go"] }]),
+    );
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.doc.items[0]?.skills).toEqual(["Java", "Go", "GO", "Go"]);
+  });
+
   it("stores the stack in the model's order", () => {
     expect(stackOf("experience", ["Kafka", "Java", "Go"])).toEqual(["Kafka", "Java", "Go"]);
   });
