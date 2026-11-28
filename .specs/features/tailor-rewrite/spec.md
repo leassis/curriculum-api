@@ -1,6 +1,6 @@
 # Tailor Rewrite Specification
 
-**Approved**: 2026-11-28 - user: "Aprovo"
+**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"
 
 **Depends on**: `structured-resume`, `honest-assessment` (in `origin/main`). `tailor-length-budget` will not be merged. Touches: `src/llm/default-prompts.ts` (`DEFAULT_TAILOR_SYSTEM_PROMPT`), `src/services/tailor/rubric.ts` (`TAILOR_ASSESSMENT_RULES` rule 3), `src/services/tailor/{finish,output,assemble}.ts` (omission IDs, tech stack order), their tests. The model output schema (`TailorOutputSchema`) gains a per-item `skills` order; the stored Resume Document and assessment schemas do not change; no migration.
 
@@ -144,6 +144,23 @@ A Tailored Resume today reads almost like a copy of the Master CV. The tailor pr
 
 ---
 
+### P1: Results only from the CV ⭐ MVP
+
+**User Story**: As the Owner, I want the rewrite to claim no outcome the CV does not state so that every bullet stays true.
+
+**Why P1**: The real-model run (`real-model-run.md`) invented outcomes ("improving deployment speed and reliability"), restated title and employer in item text, and wrote text for a role with none. User: "Prompt + código (Recommended)".
+
+**Acceptance Criteria**:
+
+1. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model to write the result part of a bullet only when the CV states that result, to otherwise end the bullet at what + context, and never to add an outcome, benefit, purpose or detail the bullet does not state, even one from the role's stack.  <!-- event-driven -->
+2. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model never to restate an item's title, employer, location or dates in its text.  <!-- event-driven -->
+3. IF a CV item's text is empty THEN the system SHALL store that item's text empty, whatever text the model returns.  <!-- unwanted-behavior -->
+4. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model an item the CV gives no text keeps an empty text.  <!-- event-driven -->
+
+**Independent Test**: Mock model returning text for an item whose CV text is empty; the stored text is empty. Then one more real-model run on the same sample.
+
+---
+
 ## Edge Cases
 
 - IF a role keeps zero bullets THEN the system SHALL send a tailor system prompt whose rewrite rule applies only to kept bullets (no bullet is added to reach the shape).
@@ -181,7 +198,12 @@ Remaining dimensions N/A for this scope: no persistence, auth, concurrency or ne
 | REWR-22 | P1: Tech stack (AC6) | Tasks | Pending |
 | REWR-23 | P1: Tech stack (AC7) | Tasks | Pending |
 
-**Coverage:** 23 total, 0 mapped to tasks, 23 unmapped ⚠️
+| REWR-24 | P1: Results only from the CV (AC1) | Tasks | Pending |
+| REWR-25 | P1: Results only from the CV (AC2) | Tasks | Pending |
+| REWR-26 | P1: Results only from the CV (AC3) | Tasks | Pending |
+| REWR-27 | P1: Results only from the CV (AC4) | Tasks | Pending |
+
+**Coverage:** 27 total, 27 mapped to tasks
 
 ---
 
