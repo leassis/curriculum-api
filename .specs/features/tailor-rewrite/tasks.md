@@ -111,8 +111,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/output.test.ts` asserts the description phrase
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `test/unit/services/tailor/output.test.ts` asserts the description phrase
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

@@ -104,6 +104,12 @@ describe("tailor assessment schema", () => {
     expect(typeof fields.reason?.description).toBe("string");
   });
 
+  it("asks omissions to name items by title, never by id", () => {
+    const omission = (props.omissions as Node).items as Node;
+    const what = (omission.properties as Record<string, Node>).what?.description as string;
+    expect(what).toContain("Name the item by its title and organisation, never by its id");
+  });
+
   it("score rates the original career library", () => {
     const description = props.score?.description as string;
     expect(description).toContain("original career library");
