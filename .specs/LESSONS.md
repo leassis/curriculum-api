@@ -68,6 +68,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/services/resume.service.ts:155 (F5) (validation)
 - last seen: 2026-11-24T21:16:24Z
 
+### L-010 - When replacing a rendered body with structured data, the PII warning scan must cover every printed field, not just the prose fields.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `src/services/resume.service.ts` · harmful: 0
+- features: print-template
+- evidence: PT-13 / Verifier F1 (src/services/resume.service.ts)
+- last seen: 2026-11-28T14:16:05Z
+
+### L-011 - A route test that compares data to the service output must seed non-empty data, or equality proves nothing.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `test/unit/admin` · harmful: 0
+- features: print-template
+- evidence: C3 / Verifier F2 (test/unit/admin)
+- last seen: 2026-11-28T14:16:05Z
+
+### L-012 - Run each gate command and check its own exit code; a chained 'echo OK' after redirected commands hid a lint failure.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `gates` · harmful: 0
+- features: print-template
+- evidence: 0ee33d1 / 012e094 (gates)
+- last seen: 2026-11-28T14:16:05Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

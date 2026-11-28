@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 10,
+  "next_id": 13,
   "lessons": [
     {
       "id": "L-001",
@@ -166,6 +166,60 @@
       ],
       "created": "2026-11-24T21:16:24Z",
       "last_seen": "2026-11-24T21:16:24Z"
+    },
+    {
+      "id": "L-010",
+      "key": "ac_gap::when replacing a rendered body with structured data the pii warning scan must cover every printed field not just the prose fields",
+      "text": "When replacing a rendered body with structured data, the PII warning scan must cover every printed field, not just the prose fields.",
+      "signal": "ac_gap",
+      "scope": "src/services/resume.service.ts",
+      "status": "candidate",
+      "features": [
+        "print-template"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PT-13 / Verifier F1 (src/services/resume.service.ts)"
+      ],
+      "created": "2026-11-28T14:16:05Z",
+      "last_seen": "2026-11-28T14:16:05Z"
+    },
+    {
+      "id": "L-011",
+      "key": "weak_test::a route test that compares data to the service output must seed non empty data or equality proves nothing",
+      "text": "A route test that compares data to the service output must seed non-empty data, or equality proves nothing.",
+      "signal": "weak_test",
+      "scope": "test/unit/admin",
+      "status": "candidate",
+      "features": [
+        "print-template"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C3 / Verifier F2 (test/unit/admin)"
+      ],
+      "created": "2026-11-28T14:16:05Z",
+      "last_seen": "2026-11-28T14:16:05Z"
+    },
+    {
+      "id": "L-012",
+      "key": "gate_fail::run each gate command and check its own exit code a chained echo ok after redirected commands hid a lint failure",
+      "text": "Run each gate command and check its own exit code; a chained 'echo OK' after redirected commands hid a lint failure.",
+      "signal": "gate_fail",
+      "scope": "gates",
+      "status": "candidate",
+      "features": [
+        "print-template"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "0ee33d1 / 012e094 (gates)"
+      ],
+      "created": "2026-11-28T14:16:05Z",
+      "last_seen": "2026-11-28T14:16:05Z"
     }
   ]
 }
