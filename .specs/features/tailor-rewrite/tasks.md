@@ -71,6 +71,12 @@ T8 → T9 → T10 → T11
 T12
 ```
 
+### Phase 6: Prompt without clashing rules
+
+```
+T13
+```
+
 ---
 
 ## Task Breakdown
@@ -305,6 +311,25 @@ T12
 
 ---
 
+### T13: Bullet order, prose-only job terms and marker wording
+
+**What**: In `DEFAULT_TAILOR_SYSTEM_PROMPT`, add the matching-bullets-first rule, scope the job-term and acronym rules to bullets, item text and the summary, say the stack keeps the CV's spelling and name the `<cv>` tags; in `SHARED_RULES`, name the data markers by their `_START`/`_END` pattern.
+**Where**: `src/llm/default-prompts.ts`, `scripts/seed.sql` (regenerated)
+**Depends on**: None
+**Requirement**: REWR-35, REWR-36, REWR-37
+
+**Done when**:
+
+- [x] `test/unit/llm/default-prompts.test.ts` asserts C36-C38
+- [x] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
+
+**Tests**: unit
+**Gate**: build
+
+**Commit**: `fix(tailor): order bullets by the job and settle clashing prompt rules`
+
+---
+
 ## Checks
 
 **C1** - The tailor prompt tells the model to rewrite every kept bullet and item text, never copy a CV sentence unchanged (REWR-01, AC 1)
@@ -417,9 +442,18 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 
 ---
 
+**C36** - The tailor prompt asks to put the bullets that match the job first within each role (REWR-35, Clash AC 1)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt puts the matching bullets first in a role
+
+**C37** - The tailor prompt applies job terms and acronyms to bullets, item text and the summary only, and keeps the CV's spelling in the stack (REWR-36, Clash AC 2)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > tailor prompt mirrors job terms in prose only and keeps the CV stack spelling
+
+**C38** - No prompt names a literal <<<NAME_START>>>; each names the _START/_END marker pattern, and the tailor prompt names the <cv> tags (REWR-37, Clash AC 3)
+Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default prompt rules > treat delimited text as data in every prompt
+
 ## Handoff
 
-**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35; after run 4 the bullet example leaked into a payments-domain sample - user: "Sim, trocar"; example moved to monthly sales reports
+**Settled mid-build:** after the real-model run (invented results, restated meta, text for an empty item) - user: "Prompt + código (Recommended)"; added REWR-24..27, T8, T9, C25..C28; after run 3 (gemini-3.5-flash-lite added a bullet and emptied a CV text) - user: "Sim, bloquear"; added REWR-28..29, T10, T11, C29, C30; pasted ATS prompt - user: "Sim, incorporar"; added REWR-30..34, T12, C31..C35; after run 4 the bullet example leaked into a payments-domain sample - user: "Sim, trocar"; example moved to monthly sales reports; pasted prompt critique - user: "ok"; added REWR-35..37, T13, C36..C38
 **Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures); Verifier round 1 returned FAIL (F1, closed 37420ae); same Verifier resumed for amendment checks C25..C30 at HEAD 4f9b70e
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
@@ -428,11 +462,12 @@ Proof: run unit | ✓ |unit| test/unit/llm/default-prompts.test.ts > default pro
 ## Phase Execution Map
 
 ```
-Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5
+Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5 → Phase 6
 
 Phase 1:  T1 ------→ T2
 Phase 2:  T3 ------→ T4
 Phase 3:  T5 ------→ T6 ------→ T7
 Phase 4:  T8 ------→ T9 ------→ T10 ------→ T11
 Phase 5:  T12
+Phase 6:  T13
 ```

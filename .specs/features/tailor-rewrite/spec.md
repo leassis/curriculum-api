@@ -1,6 +1,6 @@
 # Tailor Rewrite Specification
 
-**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"
+**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"; amendment REWR-30..33 from the pasted ATS prompt - user: "Sim, incorporar"; amendment REWR-35..37 from a pasted prompt critique - user: "ok" (to doing 1, 3 and 4, leaving the "never copy" rule as it is)
 
 **Depends on**: `structured-resume`, `honest-assessment` (in `origin/main`). `tailor-length-budget` will not be merged. Touches: `src/llm/default-prompts.ts` (`DEFAULT_TAILOR_SYSTEM_PROMPT`), `src/services/tailor/rubric.ts` (`TAILOR_ASSESSMENT_RULES` rule 3), `src/services/tailor/{finish,output,assemble}.ts` (omission IDs, tech stack order), their tests. The model output schema (`TailorOutputSchema`) gains a per-item `skills` order; the stored Resume Document and assessment schemas do not change; no migration.
 
@@ -182,6 +182,22 @@ A Tailored Resume today reads almost like a copy of the Master CV. The tailor pr
 
 ---
 
+### P1: Prompt without clashing rules
+
+**User Story**: As the Owner, I want the tailor prompt free of rules that pull opposite ways, so that the model follows each one instead of picking one at random.
+
+**Why P1**: A pasted critique of the prompt found that the job-term and acronym rules collide with the CV-spelled stack, that the data-marker rule names a literal `<<<NAME_START>>>` no input uses, and that nothing puts the matching bullets first in a role. User: "ok" to fixing those three; the "never copy a CV sentence unchanged" rule stays, since loosening it brings back the copying this feature removes.
+
+**Acceptance Criteria**:
+
+1. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model to put, within each role, the bullets that match the job first.  <!-- event-driven -->
+2. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt whose job-term and acronym rules apply to bullets, item text and the summary only, and whose stack rule says each stack entry keeps the CV's spelling, never renamed to the job's term.  <!-- event-driven -->
+3. The system SHALL send public, recruiter and tailor prompts whose data rule names the markers by their `_START` and `_END` pattern instead of a literal `<<<NAME_START>>>`, and a tailor prompt that says the CV arrives inside `<cv>` tags.  <!-- ubiquitous -->
+
+**Independent Test**: Read the three default prompts.
+
+---
+
 ## Edge Cases
 
 - IF a role keeps zero bullets THEN the system SHALL send a tailor system prompt whose rewrite rule applies only to kept bullets (no bullet is added to reach the shape).
@@ -230,8 +246,11 @@ Remaining dimensions N/A for this scope: no persistence, auth, concurrency or ne
 | REWR-32 | P1: Resume voice and summary (AC3) | Tasks | Pending |
 | REWR-33 | P1: Resume voice and summary (AC4) | Tasks | Pending |
 | REWR-34 | P1: Resume voice and summary (AC5) | Tasks | Pending |
+| REWR-35 | P1: Prompt without clashing rules (AC1) | Tasks | Pending |
+| REWR-36 | P1: Prompt without clashing rules (AC2) | Tasks | Pending |
+| REWR-37 | P1: Prompt without clashing rules (AC3) | Tasks | Pending |
 
-**Coverage:** 34 total, 34 mapped to tasks
+**Coverage:** 37 total, 37 mapped to tasks
 
 ---
 
@@ -239,6 +258,7 @@ Remaining dimensions N/A for this scope: no persistence, auth, concurrency or ne
 
 - User request (2026-11-28): Resume Tailor template - settles rewrite shape, power verbs, quantification formula, ATS keyword and acronym tips.
 - User-pasted ATS resume prompt (2026-11-28) - settles voice, tense, summary length and the weak/strong example; its CV markers, Markdown section output and synonym-only mirroring are not adopted.
+- User-pasted critique of the tailor prompt (2026-11-29) - settles bullet order within a role, prose-only job terms, CV-spelled stack and the marker wording; its "do not leave weak phrasing unchanged" rewording is not adopted.
 - User: "nao podemos esquecer de inserir o tech stack" - settles the tech stack story.
 - User: "o formato do output atual é bom, mas o que esse prompt faz é melhorar o curriculum pra ter um resume mais proximo ao job description... hj era quase copia e cola" - settles scope (wording, not format).
 
