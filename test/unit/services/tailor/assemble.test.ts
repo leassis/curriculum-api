@@ -192,6 +192,31 @@ describe("assemble v2", () => {
     expect(r.doc.items[0]?.skills).toEqual(["Java", "Go", "GO", "Go"]);
   });
 
+  it("keeps an item's text empty when the CV has none", () => {
+    const role = item("experience", {
+      title: "Software Engineer",
+      organisation: "Contoso",
+      startYear: 2017,
+      text: "",
+      bullets: ["Worked on the order service"],
+    });
+    const r = assemble(
+      [role],
+      annotate([role]),
+      reply([
+        {
+          source_id: "c1",
+          text: "Software Engineer at Contoso. Contributed to it.",
+          bullets: ["Developed the order service"],
+          skills: [],
+        },
+      ]),
+    );
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.doc.items[0]?.text).toBe("");
+    expect(r.doc.items[0]?.bullets).toEqual(["Developed the order service"]);
+  });
+
   it("stores the stack in the model's order", () => {
     expect(stackOf("experience", ["Kafka", "Java", "Go"])).toEqual(["Kafka", "Java", "Go"]);
   });
