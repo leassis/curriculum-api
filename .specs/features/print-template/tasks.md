@@ -339,7 +339,7 @@ T8 → T9 → T10 → T11 → T12 → T13
 **C1** - `resolveConfig` keeps `printTemplate` and exposes it on the config (PT-01, AC 1)
 Proof: run unit | ✓ config > keeps printTemplate on the resolved config
 
-**C2** - A non-function, non-null `printTemplate` throws `TypeError` naming `printTemplate`; `null` is unset (PT-02, AC 2)
+**C2** - A non-function `printTemplate` throws `TypeError` naming `printTemplate` (PT-02, AC 2)
 Proof: run unit | ✓ config > rejects a printTemplate that is not a function
 
 **C3** - Resume print body is the host template's HTML with `data` equal to `printData(id)` (PT-03, AC 3)
@@ -372,7 +372,7 @@ Proof: run unit | ✓ resume print data > carries no body html or markdown
 **C12** - Header comes from `contactFor("print")`, filtered by header fields, entries with `key`, `label`, `value` (PT-12, AC 5)
 Proof: run unit | ✓ resume print data > builds the header with key, label and value from the print fields
 
-**C13** - A Personal Info value in any printed field (headline, summary, title, organisation, location, level, text, bullets, skills) adds its label to `warnings` (PT-13, AC 6)
+**C13** - A Personal Info value in headline, summary, text or a bullet adds its label to `warnings` (PT-13, AC 6)
 Proof: run unit | ✓ resume print data > warns about a personal info value in any printed field
 
 **C14** - `**b**` and `__c__` render as `<strong>` (PT-14, AC 1)
@@ -461,6 +461,12 @@ Proof: run unit | ✓ default print template > groups items by kind with dates a
 
 **C42** - GLOSSARY defines Print Template and Print Chrome (PT-42, AC 4)
 Proof: run unit | ✓ print package > defines Print Template and Print Chrome in the glossary
+
+**C43** - A Personal Info value in an item's title, organisation, location, level or skills adds its label to `warnings` (PT-43, AC 7)
+Proof: run unit | ✓ resume print data > warns about a personal info value in item meta and skills
+
+**C44** - `printTemplate: null` resolves to unset (PT-44, AC 8)
+Proof: run unit | ✓ config > treats a null printTemplate as unset
 
 ---
 

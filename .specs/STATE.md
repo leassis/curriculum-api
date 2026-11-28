@@ -126,7 +126,7 @@
 - **Decision**: `printTemplate: null` is treated as unset (default template); any other non-function value throws `TypeError` at `resolveConfig`.
 - **Reason**: Verifier round 1 F5. Question: "Should `null` mean the same as unset, giving the default template?" Option chosen: yes. User: "Yes, both".
 - **Trade-off**: none; JavaScript hosts passing `x ?? null` keep working.
-- **Scope**: `src/config.ts`, `test/unit/config.test.ts`, `print-template` PT-02.
+- **Scope**: `src/config.ts`, `test/unit/config.test.ts`, `print-template` PT-44 (appended; PT-02 unchanged).
 - **Date**: 2026-11-28
 - **Status**: active
 
