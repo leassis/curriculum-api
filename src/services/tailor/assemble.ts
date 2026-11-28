@@ -45,7 +45,10 @@ function bodyOf(item: CareerItem, returned?: TailorOutput["items"][number]) {
         ? cleanText(returned.text)
         : item.text,
     bullets: meta.fields.includes("bullets")
-      ? returned.bullets.map(cleanLine).filter((b) => b !== "")
+      ? returned.bullets
+          .map(cleanLine)
+          .filter((b) => b !== "")
+          .slice(0, item.bullets.length)
       : item.bullets,
   };
 }

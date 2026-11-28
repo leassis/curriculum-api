@@ -251,8 +251,8 @@ T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/assemble.test.ts` covers a role with 2 CV bullets and 3 returned
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `test/unit/services/tailor/assemble.test.ts` covers a role with 2 CV bullets and 3 returned
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
