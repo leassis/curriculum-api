@@ -295,8 +295,8 @@ T12
 
 **Done when**:
 
-- [ ] `test/unit/llm/default-prompts.test.ts` asserts C31-C35
-- [ ] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
+- [x] `test/unit/llm/default-prompts.test.ts` asserts C31-C35
+- [x] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
 **Gate**: build
