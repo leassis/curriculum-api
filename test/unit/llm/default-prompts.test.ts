@@ -110,6 +110,28 @@ describe("default prompt rules", () => {
     );
   });
 
+  it("tailor prompt writes a result only when the CV states it", () => {
+    const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
+    expect(p).toContain(
+      "Write the result part of a bullet only when the CV states that result; otherwise end the bullet at what + context.",
+    );
+    expect(p).toContain(
+      "Never add an outcome, benefit, purpose or detail the CV bullet does not state, even one taken from the role's stack.",
+    );
+  });
+
+  it("tailor prompt forbids restating the meta line in item text", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Never restate an item's title, employer, location or dates in its text",
+    );
+  });
+
+  it("tailor prompt keeps an empty CV text empty", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "An item the CV gives no text keeps an empty text.",
+    );
+  });
+
   it("tailor prompt orders each stack by the job", () => {
     expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
       "Order each item's stack with the technologies the job asks for first",

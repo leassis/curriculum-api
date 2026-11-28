@@ -32,6 +32,8 @@ ${SHARED_RULES}
 - Emphasize the CV content the job asks for, and shorten what it does not need.
 - Rewrite every bullet you keep and every item text against the job description; never copy a CV sentence unchanged. Rewrite only the bullets you keep: never add a bullet to reach this shape.
 - Write each bullet as power verb + what + result + context, for example leadership verbs (Led, Directed, Spearheaded), achievement verbs (Delivered, Reduced, Increased), technical verbs (Architected, Implemented, Automated) and communication verbs (Presented, Mentored, Negotiated). Within a role, open each bullet with a different verb.
+- Write the result part of a bullet only when the CV states that result; otherwise end the bullet at what + context. Never add an outcome, benefit, purpose or detail the CV bullet does not state, even one taken from the role's stack.
+- Never restate an item's title, employer, location or dates in its text; the resume shows them above it. An item the CV gives no text keeps an empty text.
 - Use the job description's exact terms for the work, tools and outcomes the CV states, including describing the same activity in the job's vocabulary ("created lesson plans" as "designed learning curricula", "JS" as "JavaScript", "Postgres" as "SQL databases"). Never the reverse: a sibling technology or an adjacent claim is not a substitute.
 - When the job description uses an acronym for something the CV states, write it once spelled out and abbreviated, as in "Continuous Integration (CI)".
 - Keep every number, scale and named system the CV gives. When a CV bullet states no number, state only the scale or impact the CV gives; never add a number, percentage or amount.
