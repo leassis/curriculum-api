@@ -1,0 +1,35 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { PrintData, PrintItem, PrintTemplate } from "../../../src/index";
+import * as entry from "../../../src/index";
+
+const root = join(__dirname, "../../..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+const sourceFiles = (dir: string): string[] =>
+  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? sourceFiles(join(dir, e.name)) : [join(dir, e.name)],
+  );
+
+const importsAdmin = (source: string) => /(?:from|import)\s*\(?\s*["'][^"']*\/admin\//.test(source);
+
+describe("print package", () => {
+  it("exports the print api without importing admin", () => {
+    expect(typeof entry.Inline).toBe("function");
+    expect(typeof entry.Text).toBe("function");
+    expect(typeof entry.dateRange).toBe("function");
+    expect(typeof entry.groupByKind).toBe("function");
+
+    // The types must be usable from the entry (checked by typecheck).
+    const item: PrintItem | undefined = undefined;
+    const data: PrintData | undefined = undefined;
+    const template: PrintTemplate | undefined = undefined;
+    expect([item, data, template]).toEqual([undefined, undefined, undefined]);
+
+    expect(importsAdmin(read("src/index.ts"))).toBe(false);
+    for (const file of sourceFiles("src/print")) {
+      expect(importsAdmin(read(file)), file).toBe(false);
+    }
+  });
+});
