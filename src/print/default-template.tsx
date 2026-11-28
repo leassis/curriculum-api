@@ -14,6 +14,19 @@ function ItemView({ item }: { item: PrintItem }) {
       </>
     );
   }
+  if (item.kind === "language") {
+    return (
+      <h3>
+        {item.title}
+        {item.level ? (
+          <>
+            {" "}
+            <span class="level">{item.level}</span>
+          </>
+        ) : null}
+      </h3>
+    );
+  }
   const meta = metaLine(item);
   return (
     <>

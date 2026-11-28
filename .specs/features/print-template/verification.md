@@ -52,6 +52,7 @@
 | C42 | `package.test.ts` `defines Print Template and Print Chrome in the glossary` | yes |
 | C43 | `resume.print-data.test.ts` `warns about a personal info value in item meta and skills` | yes - added in round 1 fix (ef8b0a5); fails without 0ee33d1 (title, organisation, location, level, skills each asserted) |
 | C44 | `config.test.ts` `treats a null printTemplate as unset` | yes - added in round 1 fix (ef8b0a5); fails without 546e97c |
+| C45 | `default-template.test.tsx` `shows a language and its level on one line` | yes - added after round 1 at the user's request (author-checked, not judged by the Verifier); fails without the template change |
 
 Own examples run at 3f2c451 (throwaway test, deleted): Inline `***x***`, `[a\]b](..)`, `[[a]](..)`, `MAILTO:`, `JAVASCRIPT:`, `\u0001javascript:`, `href` with `"` and `><script>` (escaped), unclosed backtick, `snake_case_name`, `__init__`, `[x](https://a.b/(c))`, 4000-char adversarial marker runs (max 121 ms) - all correct and safe. Text: CRLF paragraphs and breaks correct; trailing `- ` gives `<p>-</p>`. Route: sync throw and rejection both reach the admin `onError` fragment with `no-store`/`noindex` kept. Config: `printTemplate: undefined` accepted, `null` throws `TypeError`. CLAUDE.md invariants: no change to the LLM path or `pii-guard`; `src/index.ts` imports no `admin/`; lint passes.
 

@@ -468,6 +468,9 @@ Proof: run unit | ✓ resume print data > warns about a personal info value in i
 **C44** - `printTemplate: null` resolves to unset (PT-44, AC 8)
 Proof: run unit | ✓ config > treats a null printTemplate as unset
 
+**C45** - Default template shows a language and its level on one line in the `<h3>`, level italic grey, no level → title only (PT-45, AC 5)
+Proof: run unit | ✓ default print template > shows a language and its level on one line
+
 ---
 
 ## Handoff

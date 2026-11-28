@@ -14,6 +14,7 @@ ul.contact { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: 
 h2 { font-size: 12pt; font-weight: bold; line-height: 1.2; color: #2c3e50; text-align: left; text-transform: uppercase; margin: 14pt 0 5pt; }
 h3 { font-size: 12pt; font-weight: bold; line-height: 1.2; color: #000; text-align: left; margin: 12pt 0 0; }
 h3 + p { font-style: italic; color: #7f8c8d; text-align: left; margin: 1pt 0 5pt; }
+h3 .level { font-size: 10pt; font-weight: normal; font-style: italic; color: #7f8c8d; }
 p { margin: 0 0 6pt; orphans: 3; widows: 3; }
 ul, ol { margin: 0 0 6pt; padding-left: 28pt; }
 ul { list-style: disc; }
