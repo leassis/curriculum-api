@@ -114,5 +114,12 @@ describe("config", () => {
     const bad = validConfig({ printTemplate: "nope" as never });
     expect(() => resolveConfig(bad)).toThrow(TypeError);
     expect(() => resolveConfig(bad)).toThrow(/printTemplate/);
+    for (const value of [42, {}, true]) {
+      expect(() => resolveConfig(validConfig({ printTemplate: value as never }))).toThrow(
+        /printTemplate/,
+      );
+    }
+    const unset = resolveConfig(validConfig({ printTemplate: null as never }));
+    expect(unset.printTemplate).toBeUndefined();
   });
 });
