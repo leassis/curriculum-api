@@ -339,7 +339,7 @@ T8 → T9 → T10 → T11 → T12 → T13
 **C1** - `resolveConfig` keeps `printTemplate` and exposes it on the config (PT-01, AC 1)
 Proof: run unit | ✓ config > keeps printTemplate on the resolved config
 
-**C2** - A non-function `printTemplate` throws `TypeError` naming `printTemplate` (PT-02, AC 2)
+**C2** - A non-function, non-null `printTemplate` throws `TypeError` naming `printTemplate`; `null` is unset (PT-02, AC 2)
 Proof: run unit | ✓ config > rejects a printTemplate that is not a function
 
 **C3** - Resume print body is the host template's HTML with `data` equal to `printData(id)` (PT-03, AC 3)
@@ -372,7 +372,7 @@ Proof: run unit | ✓ resume print data > carries no body html or markdown
 **C12** - Header comes from `contactFor("print")`, filtered by header fields, entries with `key`, `label`, `value` (PT-12, AC 5)
 Proof: run unit | ✓ resume print data > builds the header with key, label and value from the print fields
 
-**C13** - A Personal Info value in headline, summary, text or a bullet adds its label to `warnings` (PT-13, AC 6)
+**C13** - A Personal Info value in any printed field (headline, summary, title, organisation, location, level, text, bullets, skills) adds its label to `warnings` (PT-13, AC 6)
 Proof: run unit | ✓ resume print data > warns about a personal info value in any printed field
 
 **C14** - `**b**` and `__c__` render as `<strong>` (PT-14, AC 1)
@@ -447,7 +447,7 @@ Proof: run unit | ✓ Text > splits blank lines into paragraphs
 **C37** - Consecutive `- ` lines render one `<ul>` with one `<li>` each, prefix removed (PT-37, AC 2)
 Proof: run unit | ✓ Text > renders dash lines as one list
 
-**C38** - A single line break renders `a<br>b` in one `<p>` (PT-38, AC 3)
+**C38** - A single line break renders `a<br/>b` in one `<p>` (PT-38, AC 3)
 Proof: run unit | ✓ Text > renders a single line break as br
 
 **C39** - Each paragraph or list line renders as `<Inline>` renders it (PT-39, AC 4)
@@ -468,8 +468,8 @@ Proof: run unit | ✓ print package > defines Print Template and Print Chrome in
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** none from the user. Batch 1 deviations (worker, no user decision needed): `refineItem` rejects `- ` lines in item `text`, so the baseline puts the list in `summary`; headline and summary render through `<Text>`; Hono serialises `<br>` as `<br/>` (PT-38 test asserts `<br/>`); `metaLine` loosened like `dateRange`; `printCss` moved to `src/print/style.ts`; `print.js` script moved into chrome; `JSX` type comes from `hono/jsx/jsx-runtime`.
-**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0 - returned (T1–T7 done, 616d862..133c47c); batch 2 (Phase 3, T8–T13, sonnet) at HEAD 133c47c
+**Settled mid-build:** Verifier round 1 F3 and F5, user: "Yes, both" - PT-38 expects `<br/>` (AD-015); `printTemplate: null` means unset (AD-016). Otherwise none from the user. Batch 1 deviations (worker, no user decision needed): `refineItem` rejects `- ` lines in item `text`, so the baseline puts the list in `summary`; headline and summary render through `<Text>`; Hono serialises `<br>` as `<br/>` (PT-38 test asserts `<br/>`); `metaLine` loosened like `dateRange`; `printCss` moved to `src/print/style.ts`; `print.js` script moved into chrome; `JSX` type comes from `hono/jsx/jsx-runtime`.
+**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0 - returned (T1–T7 done, 616d862..133c47c); batch 2 (Phase 3, T8–T13, sonnet) at HEAD 133c47c - returned (T8–T13 done, 8414951..3f2c451); Verifier round 1 at HEAD 3f2c451
 **Walked:** none - no new screen; the print page is covered by tests and no capture is cited.
 
 ---

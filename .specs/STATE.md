@@ -114,6 +114,22 @@
 - **Date**: 2026-11-25
 - **Status**: active
 
+### AD-015
+- **Decision**: `print-template` PT-38 expects `a<br/>b`: Hono JSX serialises void elements as `<br/>`, which browsers read as `<br>`.
+- **Reason**: Verifier round 1 F3. Question: "Should PT-38 be changed to expect `a<br/>b`?" Option chosen: yes. User: "Yes, both".
+- **Trade-off**: none; same DOM.
+- **Scope**: `.specs/features/print-template/spec.md` PT-38, `src/print/text.tsx` tests.
+- **Date**: 2026-11-28
+- **Status**: active
+
+### AD-016
+- **Decision**: `printTemplate: null` is treated as unset (default template); any other non-function value throws `TypeError` at `resolveConfig`.
+- **Reason**: Verifier round 1 F5. Question: "Should `null` mean the same as unset, giving the default template?" Option chosen: yes. User: "Yes, both".
+- **Trade-off**: none; JavaScript hosts passing `x ?? null` keep working.
+- **Scope**: `src/config.ts`, `test/unit/config.test.ts`, `print-template` PT-02.
+- **Date**: 2026-11-28
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: `owner-notes` on branch `feat/owner-notes` (local, not pushed): T1-T12 done and marked in tasks.md (2f560ca..c1ef0f6, migration `drizzle/0008_lazy_ben_urich.sql`). Verifier F1-F5 closed: b8444f6 (F2, F5), bdcbf85 (F3, F4; new checks C42-C44, C23 narrowed to the tailor), 685b625 (F1: OWN-22 narrowed, user: "Allow model wording (Recommended)"). Proofs 47/47 at 0ed1010. Commit 3ae7e12 on this branch is another session's chat-list UI work, not owner-notes.
