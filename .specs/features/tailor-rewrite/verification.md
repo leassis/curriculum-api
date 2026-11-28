@@ -31,7 +31,7 @@
 | C21 | `assemble.test.ts` `keeps a repeated stack entry once` | yes |
 | C22 | `default-prompts.test.ts` `tailor prompt orders each stack by the job` | yes |
 | C23 | `markdown.test.ts` `writes the Stack line after the bullets in stored order` | yes - print and download render through `renderCareerBody` -> `renderItemsMarkdown` |
-| C24 | `assemble.test.ts` `keeps a CV stack entry repeated in the CV once per occurrence` | yes - round 2 (author, after F1): the test uses F1's own failing input shape (a repeat and a case variant); it fails on the pre-fix `orderStack`, which returns `["Java", "GO"]` |
+| C24 | `assemble.test.ts` `keeps a CV stack entry repeated in the CV once per occurrence` | yes - round 2 (author, after F1): the test uses F1's own failing input shape (a repeat and a case variant); it fails on the pre-fix `orderStack`, which returns `["Java", "Go"]` |
 
 ## Findings
 
