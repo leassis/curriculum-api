@@ -32,7 +32,13 @@ export function formatDate(year: number, month?: number | null): string {
   return month ? `${MONTHS[month - 1]} ${year}` : `${year}`;
 }
 
-export function dateRange(item: CareerItem): string {
+/** The fields `dateRange` reads, so print items (which carry no `id`) work too. */
+export type Dated = Pick<
+  CareerItem,
+  "kind" | "startYear" | "startMonth" | "endYear" | "endMonth" | "current"
+>;
+
+export function dateRange(item: Dated): string {
   const start = item.startYear === null ? "" : formatDate(item.startYear, item.startMonth);
   let end = "";
   if (item.current) end = endLabel(item.kind) ?? "";
@@ -57,13 +63,13 @@ export function metaLine(item: CareerItem): string {
   }
 }
 
-export interface KindGroup {
+export interface KindGroup<T extends { kind: Kind } = CareerItem> {
   kind: Kind;
   section: string;
-  items: CareerItem[];
+  items: T[];
 }
 
-export function groupByKind(items: CareerItem[]): KindGroup[] {
+export function groupByKind<T extends { kind: Kind }>(items: T[]): KindGroup<T>[] {
   return KINDS.map((kind) => ({
     kind,
     section: KIND_META[kind].section,
