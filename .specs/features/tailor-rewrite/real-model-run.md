@@ -241,3 +241,145 @@ New text:
 CV stack : 
 New stack: 
 ```
+
+---
+
+# Run 4 (after T12: voice, tense, summary, example)
+
+**HEAD**: 6ecfcdd
+**Models**: deepseek/deepseek-v4-flash (MODEL_TAILOR from .env) and google/gemini-3.5-flash-lite (override for this run), same sample
+**Usage**: about 590 output tokens each (cap 6000)
+
+| Rule | deepseek-v4-flash | gemini-3.5-flash-lite |
+| --- | --- | --- |
+| Implied first person, no "I"/"my"/"the candidate" | pass | pass |
+| Present tense for the current role | partial ("Own", "Mentor"; but "Reduced", "Migrated") | **fail** (all past) |
+| Summary 2-3 sentences, grounded | 2 sentences; **wrong years** ("5+ years", CV shows ~9); "Proven track record" | 2 sentences, 9 years correct; "Proven track record", "scaling payments platforms" overclaim |
+| Weak/strong example | **leaked**: "Own the payments API behind card checkout" | **leaked verbatim**: "Owned the payments API behind card checkout" |
+| No invented outcome or detail | **fail**: "handling transaction processing and token management", "ensure data consistency and reliability", "independently deployable" | **fail**: "Accelerated checkout performance", "in Redis", "on Kubernetes" |
+| Item text: no restated heading, never copied | **fail**: "Senior Software Engineer at Northwind, 2021 – Present. Works on the payments platform." | **fail**: CV text copied unchanged |
+| Acronym spelled out and abbreviated | not done | done in summary ("Continuous Integration (CI)") |
+
+The example leak is a test artefact: the prompt's example ("Responsible for the payments API") matches this sample CV's first bullet word for word, so the model reused the strong version. A real CV in another domain would not trigger it, but the example should not share a domain with the sample.
+
+## Output - deepseek
+
+```
+{
+  "model": "deepseek/deepseek-v4-flash",
+  "usage": {
+    "model": "deepseek/deepseek-v4-flash",
+    "inputTokens": 2536,
+    "outputTokens": 588,
+    "totalTokens": 3124,
+    "latencyMs": 6039
+  },
+  "score": 75,
+  "missing": [
+    "Kafka",
+    "Terraform"
+  ],
+  "omissions": [],
+  "headline": "Senior Backend Engineer – Payments Platform",
+  "summary": "Backend engineer with 5+ years of experience building and scaling payment processing platforms using Java, Spring Boot, and PostgreSQL. Proven track record of reducing checkout latency through caching, modernizing CI/CD pipelines, and mentoring new team members."
+}
+
+### Senior Software Engineer | Northwind
+CV text : Works on the payments platform.
+New text: Senior Software Engineer at Northwind, 2021 – Present. Works on the payments platform.
+CV  - Responsible for the payments API
+CV  - Cut checkout latency by 35% by caching card tokens
+CV  - Moved the deploys from Jenkins to GitHub Actions
+CV  - Helped new hires get started
+NEW - Own the payments API behind card checkout, handling transaction processing and token management
+NEW - Reduced checkout latency by 35% by implementing Redis-based card token caching
+NEW - Migrated the deployment pipeline from Jenkins to GitHub Actions, establishing a modern CI/CD workflow
+NEW - Mentor new hires on platform architecture and development practices
+CV stack : Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+New stack: Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+
+### Software Engineer | Contoso
+CV text : 
+New text: 
+CV  - Worked on the order service
+CV  - Wrote integration tests for the billing jobs
+CV  - Split the monolith into three services
+NEW - Developed the order service, handling core business logic and data persistence
+NEW - Wrote integration tests for billing jobs to ensure data consistency and reliability
+NEW - Decomposed a monolithic application into three independently deployable microservices
+CV stack : Java, MySQL, RabbitMQ, Docker
+New stack: Java, MySQL, RabbitMQ, Docker
+
+### Backend
+CV text : 
+New text: 
+CV stack : Java, Spring Boot, Kotlin, SQL
+New stack: Java, Spring Boot, Kotlin, SQL
+
+### English
+CV text : 
+New text: 
+CV stack : 
+New stack: 
+```
+
+## Output - gemini
+
+```
+{
+  "model": "google/gemini-3.5-flash-lite",
+  "usage": {
+    "model": "google/gemini-3.5-flash-lite",
+    "inputTokens": 1736,
+    "outputTokens": 591,
+    "totalTokens": 2327,
+    "latencyMs": 2209
+  },
+  "score": 85,
+  "missing": [
+    "Kafka",
+    "Terraform"
+  ],
+  "omissions": [],
+  "headline": "Backend Engineer",
+  "summary": "Backend engineer with 9 years of experience building microservices in Java and Spring Boot, PostgreSQL, and Redis. Proven track record of scaling payments platforms, implementing Continuous Integration (CI) and Continuous Deployment (CD) with GitHub Actions, and mentoring engineering teams."
+}
+
+### Senior Software Engineer | Northwind
+CV text : Works on the payments platform.
+New text: Works on the payments platform.
+CV  - Responsible for the payments API
+CV  - Cut checkout latency by 35% by caching card tokens
+CV  - Moved the deploys from Jenkins to GitHub Actions
+CV  - Helped new hires get started
+NEW - Owned the payments API behind card checkout
+NEW - Accelerated checkout performance by reducing checkout latency by 35% through caching card tokens in Redis
+NEW - Automated deployments by migrating continuous integration and continuous deployment pipelines from Jenkins to GitHub Actions on Kubernetes
+NEW - Mentored new hires to facilitate onboarding
+CV stack : Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+New stack: Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+
+### Software Engineer | Contoso
+CV text : 
+New text: 
+CV  - Worked on the order service
+CV  - Wrote integration tests for the billing jobs
+CV  - Split the monolith into three services
+NEW - Developed the order service
+NEW - Implemented integration tests for billing jobs
+NEW - Refactored the monolith into three services
+CV stack : Java, MySQL, RabbitMQ, Docker
+New stack: Java, MySQL, RabbitMQ, Docker
+
+### Backend
+CV text : 
+New text: 
+CV stack : Java, Spring Boot, Kotlin, SQL
+New stack: Java, Spring Boot, Kotlin, SQL
+
+### English
+CV text : 
+New text: 
+CV stack : 
+New stack: 
+```
