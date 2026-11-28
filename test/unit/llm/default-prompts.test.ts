@@ -42,12 +42,85 @@ describe("default prompt rules", () => {
     expect(DEFAULT_PUBLIC_SYSTEM_PROMPT).toContain("say the CV does not mention it");
   });
 
-  it("tailor prompt forbids invented facts, copied phrasing, dropped roles and noise", () => {
+  it("tailor prompt rewrites every kept bullet and item text", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Rewrite every bullet you keep and every item text against the job description; never copy a CV sentence unchanged.",
+    );
+  });
+
+  it("tailor prompt gives the bullet shape and verb families", () => {
+    const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
+    expect(p).toContain("power verb + what + result + context");
+    for (const family of ["leadership", "achievement", "technical", "communication"]) {
+      expect(p).toMatch(new RegExp(`${family} verbs \\([A-Z][a-z]+, [A-Z][a-z]+, [A-Z][a-z]+\\)`));
+    }
+  });
+
+  it("tailor prompt drops the accomplishment voice", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).not.toContain("accomplishment voice");
+  });
+
+  it("tailor prompt varies the opening verb within a role", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Within a role, open each bullet with a different verb.",
+    );
+  });
+
+  it("tailor prompt uses the job's terms for evidenced work", () => {
+    const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
+    expect(p).toContain(
+      "Use the job description's exact terms for the work, tools and outcomes the CV states, including describing the same activity in the job's vocabulary",
+    );
+    expect(p).toContain("a sibling technology or an adjacent claim is not a substitute");
+  });
+
+  it("tailor prompt spells out acronyms once", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain("write it once spelled out and abbreviated");
+  });
+
+  it("tailor prompt forbids requirement wording as a claim only", () => {
+    const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
+    expect(p).not.toContain("Never copy the job description's phrasing");
+    expect(p).toContain(
+      'Never state the job description\'s requirement wording ("strong experience with", "hands-on...") as a claim',
+    );
+  });
+
+  it("tailor prompt keeps the no-invention rule", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Never introduce a skill, tool, employer, job title, date, certification or metric that is absent from the CV",
+    );
+  });
+
+  it("tailor prompt never adds a number", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "When a CV bullet states no number, state only the scale or impact the CV gives; never add a number, percentage or amount.",
+    );
+  });
+
+  it("tailor prompt never adds a bullet to fit the shape", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Rewrite only the bullets you keep: never add a bullet to reach this shape.",
+    );
+  });
+
+  it("tailor prompt lets Custom Instructions keep the CV wording", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "When the Custom Instructions ask to keep the CV's wording, keep the CV's wording.",
+    );
+  });
+
+  it("tailor prompt orders each stack by the job", () => {
+    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).toContain(
+      "Order each item's stack with the technologies the job asks for first",
+    );
+  });
+
+  it("tailor prompt forbids invented facts, dropped roles and noise", () => {
     const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
     for (const part of [
       "certification or metric that is absent from the CV",
       "stays out of the resume",
-      "Never copy the job description's phrasing",
       "Never drop or merge a role",
       "compress its bullets",
       "tables, emoji",
