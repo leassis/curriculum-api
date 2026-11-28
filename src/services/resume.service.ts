@@ -614,7 +614,19 @@ export class ResumeService {
     const profile = known === undefined ? await this.loadProfile() : known;
     const { headline, summary } = content;
     const items = content.items.map(toPrintItem);
-    const printed = [headline, summary, ...items.flatMap((i) => [i.text, ...i.bullets])];
+    const printed = [
+      headline,
+      summary,
+      ...items.flatMap((i) => [
+        i.title,
+        i.organisation,
+        i.location,
+        i.level,
+        i.text,
+        ...i.bullets,
+        ...i.skills,
+      ]),
+    ];
     return {
       fullName: profile?.fullName ?? "",
       header: header.map(({ key, label, value }) => ({ key, label, value })),
