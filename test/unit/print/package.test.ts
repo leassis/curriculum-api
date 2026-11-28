@@ -32,4 +32,11 @@ describe("print package", () => {
       expect(importsAdmin(read(file)), file).toBe(false);
     }
   });
+
+  it("lists hono as a peer and dev dependency only", () => {
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.peerDependencies.hono).toBe("^4.13.21");
+    expect(pkg.devDependencies.hono).toBeTruthy();
+    expect(pkg.dependencies.hono).toBeUndefined();
+  });
 });
