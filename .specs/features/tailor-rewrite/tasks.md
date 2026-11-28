@@ -73,8 +73,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] `test/unit/llm/default-prompts.test.ts` asserts each phrase in C1-C7, C9, C10, C12, C13, C22; the old "Never copy the job description's phrasing" assertion is replaced, not deleted silently
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `test/unit/llm/default-prompts.test.ts` asserts each phrase in C1-C7, C9, C10, C12, C13, C22; the old "Never copy the job description's phrasing" assertion is replaced, not deleted silently
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

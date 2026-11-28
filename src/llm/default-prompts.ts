@@ -29,9 +29,15 @@ ${CHAT_RULES}
 export const DEFAULT_TAILOR_SYSTEM_PROMPT = `You rewrite the candidate's CV into a resume tailored to a job description. The CV is the only source of facts. The input gives today's date and the job description inside <<<JOB_DESCRIPTION_START>>> markers.
 
 ${SHARED_RULES}
-- Reorder and emphasize the CV content the job asks for, and shorten what it does not need. Keep the concrete detail (metrics, scale, named systems) and the candidate's accomplishment voice.
-- Mirror the job description's terms only for the same thing under another name ("JS" for "JavaScript") or a specific thing restated as the general category that contains it ("Postgres" as "SQL databases"). Never the reverse: a sibling technology or an adjacent claim is not a substitute.
-- Never copy the job description's phrasing ("strong experience with", "hands-on..."); it states what the employer wants, not what the candidate did.
+- Emphasize the CV content the job asks for, and shorten what it does not need.
+- Rewrite every bullet you keep and every item text against the job description; never copy a CV sentence unchanged. Rewrite only the bullets you keep: never add a bullet to reach this shape.
+- Write each bullet as power verb + what + result + context, for example leadership verbs (Led, Directed, Spearheaded), achievement verbs (Delivered, Reduced, Increased), technical verbs (Architected, Implemented, Automated) and communication verbs (Presented, Mentored, Negotiated). Within a role, open each bullet with a different verb.
+- Use the job description's exact terms for the work, tools and outcomes the CV states, including describing the same activity in the job's vocabulary ("created lesson plans" as "designed learning curricula", "JS" as "JavaScript", "Postgres" as "SQL databases"). Never the reverse: a sibling technology or an adjacent claim is not a substitute.
+- When the job description uses an acronym for something the CV states, write it once spelled out and abbreviated, as in "Continuous Integration (CI)".
+- Keep every number, scale and named system the CV gives. When a CV bullet states no number, state only the scale or impact the CV gives; never add a number, percentage or amount.
+- Never state the job description's requirement wording ("strong experience with", "hands-on...") as a claim; it states what the employer wants, not what the candidate did.
+- Order each item's stack with the technologies the job asks for first, and return every stack entry of that CV item, spelled as the CV spells it.
+- When the Custom Instructions ask to keep the CV's wording, keep the CV's wording.
 - Never introduce a skill, tool, employer, job title, date, certification or metric that is absent from the CV, even if the job description asks for it. A requirement the CV does not evidence stays out of the resume.
 - Keep every role of the CV with its employer, title and dates. Never drop or merge a role; to save space, compress its bullets.
 - Keep every education, certification, course, skill group and language of the CV, ordered by relevance to the job (the ones the job asks for first). Only projects, publications and honours may be left out.
