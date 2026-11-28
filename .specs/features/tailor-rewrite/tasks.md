@@ -92,8 +92,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/rubric.test.ts` asserts the new rule 3 phrases and rules 1, 2, 4-7 equal to their current text
-- [ ] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
+- [x] `test/unit/services/tailor/rubric.test.ts` asserts the new rule 3 phrases and rules 1, 2, 4-7 equal to their current text
+- [x] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
 **Gate**: build
