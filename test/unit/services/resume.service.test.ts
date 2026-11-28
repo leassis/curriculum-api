@@ -1,6 +1,5 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "../../../src/lib/markdown";
 import { DEFAULT_TAILOR_SYSTEM_PROMPT } from "../../../src/llm/default-prompts";
 import { renderCareerBody } from "../../../src/services/career/body";
 import { LlmUnavailableError } from "../../../src/services/errors";
@@ -141,7 +140,7 @@ describe("resume service", () => {
     const data = await resumes.printData(id);
     expect(data.header.map((h) => h.key)).toEqual(["EMAIL", "CITY"]);
     expect(data.fullName).toBe(FULL_NAME);
-    expect(data.bodyHtml).toContain("<h2>Experience</h2>");
+    expect(data.items[0]?.kind).toBe("experience");
     expect(data.pageSize).toBe("A4");
   });
 
@@ -801,14 +800,15 @@ describe("resume service outputs", () => {
     expect(data.empty).toBe(false);
     expect(data.fullName).toBe(FULL_NAME);
     expect(data.header.map((h) => `${h.label}: ${h.value}`)).toEqual(["Email: ada@example.com"]);
-    const html = data.bodyHtml;
-    expect(html).toContain("<h2>Experience</h2>");
-    expect(html).toContain("<h3>Staff Engineer</h3>");
-    expect(html).toContain("<li>Cut p99 latency by 40%</li>");
-    const at = (s: string) => html.indexOf(s);
-    expect(at("<h2>Experience</h2>")).toBeLessThan(at("Globex"));
+    const titles = data.items.map((i) => i.title);
+    expect(titles[0]).toBe("Staff Engineer");
+    expect(data.items[0]?.bullets).toContain("Cut p99 latency by 40%");
+    const at = (organisation: string) =>
+      data.items.findIndex((i) => i.organisation === organisation);
     expect(at("Globex")).toBeLessThan(at("Initech"));
-    expect(at("Initech")).toBeLessThan(at("<h2>Education</h2>"));
+    expect(at("Initech")).toBeLessThan(at("State University"));
+    expect(data.items[at("Globex")]?.kind).toBe("experience");
+    expect(data.items[at("State University")]?.kind).toBe("education");
   });
 
   it("print and download show the empty state without a document", async () => {
@@ -816,7 +816,9 @@ describe("resume service outputs", () => {
       const { resumes, id } = await stored(structured);
       const data = await resumes.printData(id);
       expect(data.empty).toBe(true);
-      expect(data.bodyHtml).toBe("");
+      expect(data.items).toEqual([]);
+      expect(data.headline).toBe("");
+      expect(data.summary).toBe("");
       expect(data.warnings).toEqual([]);
       expect(data.header.map((h) => h.key)).toEqual(["EMAIL"]);
       expect((await resumes.download(id)).text).toBe(`# ${FULL_NAME}\nEmail: ada@example.com\n\n`);
@@ -1088,7 +1090,10 @@ describe("resume service v2 print", () => {
     const doc = sampleDocumentV2();
     await repo.update(id, { structured: doc });
     const body = `Backend engineer\n\nTen years building payment systems.\n\n${SAMPLE_MARKDOWN}`;
-    expect((await resumes.printData(id)).bodyHtml).toBe(renderMarkdown(body));
+    const data = await resumes.printData(id);
+    expect(data.headline).toBe(doc.headline);
+    expect(data.summary).toBe(doc.summary);
+    expect(data.items.map((i) => i.title)).toEqual(doc.items.map((i) => i.title));
     expect((await resumes.download(id)).text).toBe(
       `# ${FULL_NAME}\nEmail: ada@example.com\n\n${body}`,
     );

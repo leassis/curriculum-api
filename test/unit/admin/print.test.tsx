@@ -61,6 +61,18 @@ describe("admin print", () => {
     expect(html.indexOf("<h2>Experience")).toBeGreaterThan(html.indexOf("Phone: +44"));
   });
 
+  it("renders the default template on both routes when no template is set", async () => {
+    const { get, id } = await withResume();
+    for (const path of [`/admin/resumes/${id}/print`, "/admin/profile/print"]) {
+      const html = await (await get(path)).text();
+      expect(html).toContain("@page { size: A4; margin: 16mm 18mm; }");
+      expect(html).toMatch(/<body>\s*<p class="screen-only">\s*<button id="print-button"/);
+      expect(html).toMatch(/<header>\s*<h1>Ada Lovelace<\/h1>/);
+      expect(html).toContain('<ul class="contact">');
+      expect(html).toContain("<main>");
+    }
+  });
+
   it("prints all fields when header fields are null", async () => {
     const { get, id } = await withResume();
     const html = await (await get(`/admin/resumes/${id}/print`)).text();
