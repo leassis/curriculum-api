@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { printChrome } from "../../../src/admin/print/chrome";
+
+const back = { href: "/admin/resumes/1", label: "Back to resume" };
+const render = (warnings: string[] = [], basePath = "") =>
+  String(printChrome({ basePath, back, warnings }));
+
+describe("print chrome", () => {
+  it("holds the button, back link, tip and script", () => {
+    const html = render([], "/api");
+    expect(html).toMatch(
+      /<button id="print-button" type="button">\s*Print \/ Save as PDF\s*<\/button>/,
+    );
+    expect(html).toContain('<a id="print-back" href="/admin/resumes/1">Back to resume</a>');
+    expect(html).toContain(
+      "Tip: in the print dialog turn off Headers and footers so the browser adds no URL or date.",
+    );
+    expect(html).toMatch(/<script [^>]*src="\/api\/admin\/print\/print\.js"[^>]*>/);
+  });
+
+  it("shows the warnings banner only when there are warnings", () => {
+    expect(render()).not.toContain("banner");
+    expect(render()).not.toContain('role="alert"');
+    const html = render(["Email", "Phone"]);
+    expect(html).toMatch(/<div class="screen-only banner" role="alert">/);
+    expect(html).toContain("Warning: your Email, Phone appears in the body.");
+    expect(html.indexOf("banner")).toBeLessThan(html.indexOf("print-button"));
+  });
+
+  it("marks every element screen-only", () => {
+    for (const html of [render(), render(["Email"])]) {
+      const tags = [...html.matchAll(/<(div|p|button|a|script)\b([^>]*)>/g)];
+      const withClass = tags.filter(([, name]) => name !== "button" && name !== "a");
+      expect(withClass.length).toBeGreaterThanOrEqual(3);
+      for (const [, name, attrs] of withClass) {
+        expect(attrs, `<${name}>`).toMatch(/class="[^"]*\bscreen-only\b[^"]*"/);
+      }
+      // The button and the link sit inside a screen-only paragraph.
+      expect(html).toMatch(/<p class="screen-only">\s*<button/);
+      expect(html).toMatch(/<p class="screen-only">\s*<a id="print-back"/);
+    }
+  });
+});
