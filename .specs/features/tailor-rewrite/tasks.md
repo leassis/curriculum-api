@@ -270,8 +270,8 @@ T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/assemble.test.ts` covers an item with CV text and an empty returned text
-- [ ] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
+- [x] `test/unit/services/tailor/assemble.test.ts` covers an item with CV text and an empty returned text
+- [x] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
 **Gate**: full
