@@ -304,9 +304,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Tests for PT-34, PT-35 in `test/unit/print/package.test.ts`
-- [ ] Quick gate passes
+- [x] Tests for PT-34, PT-35 in `test/unit/print/package.test.ts`
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `docs(readme): document custom print templates`

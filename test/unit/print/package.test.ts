@@ -39,4 +39,27 @@ describe("print package", () => {
     expect(pkg.devDependencies.hono).toBeTruthy();
     expect(pkg.dependencies.hono).toBeUndefined();
   });
+
+  it("documents the print template api in the readme", () => {
+    const readme = read("README.md");
+    for (const term of [
+      "printTemplate",
+      'jsxImportSource": "hono/jsx"',
+      "Inline",
+      "Text",
+      "dateRange",
+      "groupByKind",
+      "chrome",
+      "async",
+      "500",
+    ]) {
+      expect(readme, term).toContain(term);
+    }
+  });
+
+  it("shows the jsx pragma for react apps in the readme", () => {
+    const readme = read("README.md");
+    const fence = readme.match(/```tsx\n([\s\S]*?)```/);
+    expect(fence?.[1]?.startsWith("/** @jsxImportSource hono/jsx */")).toBe(true);
+  });
 });
