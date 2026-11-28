@@ -131,8 +131,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/finish.test.ts` covers an id in `what`, an id in `reason`, and an unknown `c99`
-- [ ] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
+- [x] `test/unit/services/tailor/finish.test.ts` covers an id in `what`, an id in `reason`, and an unknown `c99`
+- [x] Gate check passes: `pnpm test:unit`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
 **Gate**: build

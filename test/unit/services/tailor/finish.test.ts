@@ -71,6 +71,38 @@ describe("finish", () => {
     });
   });
 
+  it("replaces this call's ids in omissions with item labels", () => {
+    const role = item("experience", {
+      title: "Engineer",
+      organisation: "Acme",
+      startYear: 2020,
+      bullets: ["A", "B"],
+    });
+    const result = ok(
+      run([role], keep([role]), {
+        omissions: [{ what: "Remaining 7 bullets from c1", reason: "c1 has more than the cap." }],
+      }),
+    );
+    expect(result.assessment.omissions).toEqual([
+      {
+        what: "Remaining 7 bullets from Engineer at Acme",
+        reason: "Engineer at Acme has more than the cap.",
+      },
+    ]);
+  });
+
+  it("leaves an id this call did not issue unchanged", () => {
+    const role = item("experience", { title: "Engineer", organisation: "Acme", startYear: 2020 });
+    const result = ok(
+      run([role], keep([role]), {
+        omissions: [{ what: "Bullet on the c99 chip", reason: "Not relevant to c1." }],
+      }),
+    );
+    expect(result.assessment.omissions).toEqual([
+      { what: "Bullet on the c99 chip", reason: "Not relevant to Engineer at Acme." },
+    ]);
+  });
+
   it("adds one restore note per restored item with a shared title", () => {
     const a = item("experience", { title: "Engineer", organisation: "Acme" });
     const b = item("experience", { title: "Engineer", organisation: "Globex" });
