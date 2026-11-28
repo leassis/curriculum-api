@@ -61,7 +61,9 @@ export const TailorOutputSchema = z.object({
       z.object({
         what: z
           .string()
-          .describe("What was cut: a bullet, a detail, or a whole project, publication or honour"),
+          .describe(
+            "What was cut: a bullet, a detail, or a whole project, publication or honour. Name the item by its title and organisation, never by its id",
+          ),
         reason: z.string().describe("Why it was cut, in one short sentence"),
       }),
     )
