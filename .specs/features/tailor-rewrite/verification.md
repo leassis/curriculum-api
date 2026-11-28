@@ -46,6 +46,7 @@
 | C36 | `default-prompts.test.ts` `tailor prompt sends no bullet-order rule` | no - the test only rejects two phrasings (`bullets that match the job first`, `order (the \|each role's )?bullets`); a rule such as "Put the most relevant bullets first" would pass. The response schema sent with the call still says "The bullets you keep for that item, most relevant first" (`src/services/tailor/output.ts:31`) |
 | C37 | `default-prompts.test.ts` `tailor prompt mirrors job terms in prose only and keeps the CV stack spelling` | yes for `DEFAULT_TAILOR_SYSTEM_PROMPT` - both scoped prefixes, the unscoped lines gone, and the never-renamed stack phrase. It reads only the profile prompt, not the system message sent with `TAILOR_ASSESSMENT_RULES`, whose rule 3 still allows unscoped renames (see findings) |
 | C38 | `default-prompts.test.ts` `treat delimited text as data in every prompt` | yes - each of the three prompts has the `{NAME}_START`/`{NAME}_END` sentence and no literal `<<<NAME_START>>>`, and the tailor prompt has the `<cv>` sentence. The tags are real: `src/services/llm.service.ts:135` wraps the body as `<cv>\n...\n</cv>`. `scripts/seed.sql` holds the new marker sentence and no bullet-order rule |
+| C39 | `rubric.test.ts` `rule 3 allows the job's term for the same activity, in prose only` | yes - the whole rule 3 is asserted with `toBe`, covering the prose-only scope and the clause that a stack entry keeps the career library's spelling. C8 now points to this test, and its claim still holds (job term allowed, sibling technology forbidden). Round 5 re-judge of C36: the new test checks every prompt line that mentions bullets against first/order/reorder/relevant/relevance, and asserts that at least one such line exists, so the check cannot pass vacuously. It now holds. A rule that never says "bullet" (for example "put the matching ones first within a role") would still pass, but that is phrasing-level residue, not a finding |
 
 ## Findings
 
@@ -64,3 +65,6 @@ Round 3 (C31-C35, f917f6d), probed without finding. No other test depends on the
 
 
 Round 4 (C36-C38, 56d2858): two findings, in the C36 and C37 rows. `<cv>` tags confirmed at `src/services/llm.service.ts:135`. `scripts/seed.sql` has no leftover "Within each role" line.
+
+
+Round 5 (10c51de): no new finding. The round-4 findings are fixed by 10c51de, which C36's new test and C39 prove.
