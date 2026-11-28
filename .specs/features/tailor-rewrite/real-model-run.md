@@ -81,3 +81,81 @@ New text:
 CV stack : 
 New stack: 
 ```
+
+---
+
+# Run 2 (after T8, T9)
+
+**HEAD**: 8582f84
+**Model**: deepseek/deepseek-v4-flash
+**Usage**: 2436 input, 1612 output tokens (cap 6000), 15.4 s
+
+| Problem from run 1 | Run 2 |
+| --- | --- |
+| Invented outcomes in the result slot | **still present** - "improving system modularity and scalability", "accelerating team integration", "ensuring reliability of order processing", "high-availability payment processing system" |
+| Detail inferred from the stack ("with Redis") | **still present** |
+| Item text restates employer | **still present** ("... at Northwind") and the text now repeats the bullets |
+| Text for a role with no CV text | fixed by code (T9) |
+
+No bullet copied word for word. The prompt rules alone (T8) do not hold this model to the CV.
+
+## Output
+
+```
+{
+  "model": "deepseek/deepseek-v4-flash",
+  "usage": {
+    "model": "deepseek/deepseek-v4-flash",
+    "inputTokens": 2436,
+    "outputTokens": 1612,
+    "totalTokens": 4048,
+    "latencyMs": 15403
+  },
+  "score": 88,
+  "missing": [
+    "Kafka",
+    "Terraform"
+  ],
+  "omissions": [],
+  "headline": "Senior Backend Engineer – Payment Processing Platform Expert",
+  "summary": "Senior Backend Engineer with over 9 years of experience building scalable microservices in Java and Spring Boot, specializing in payment processing platforms. Proven track record of reducing latency through caching strategies, migrating CI/CD pipelines to GitHub Actions, and mentoring junior engineers. Proficient in PostgreSQL, Redis, and Kubernetes."
+}
+
+### Senior Software Engineer | Northwind
+CV text : Works on the payments platform.
+New text: Develop and maintain the payments platform, including the payments API, at Northwind. Reduced checkout latency by 35% by implementing card token caching via Redis. Migrated deployment pipelines from Jenkins to GitHub Actions, enabling automated CI/CD. Onboarded and mentored new team members on codebase and development workflows.
+CV  - Responsible for the payments API
+CV  - Cut checkout latency by 35% by caching card tokens
+CV  - Moved the deploys from Jenkins to GitHub Actions
+CV  - Helped new hires get started
+NEW - Reduced checkout latency by 35% by caching card tokens with Redis on the payments API platform.
+NEW - Migrated deployment pipelines from Jenkins to GitHub Actions, improving CI/CD automation for the payments platform.
+NEW - Mentored new engineers on onboarding processes and codebase navigation, accelerating team integration.
+NEW - Developed and maintained the payments API for a high-availability payment processing system.
+CV stack : Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+New stack: Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+
+### Software Engineer | Contoso
+CV text : 
+New text: 
+CV  - Worked on the order service
+CV  - Wrote integration tests for the billing jobs
+CV  - Split the monolith into three services
+NEW - Decomposed the monolithic application into three microservices, improving system modularity and scalability.
+NEW - Automated integration testing for billing jobs, ensuring reliability of order processing.
+NEW - Developed features for the order service, handling core business logic.
+CV stack : Java, MySQL, RabbitMQ, Docker
+New stack: Java, MySQL, RabbitMQ, Docker
+
+### Backend
+CV text : 
+New text: 
+CV stack : Java, Spring Boot, Kotlin, SQL
+New stack: Java, Spring Boot, Kotlin, SQL
+
+### English
+CV text : 
+New text: 
+CV stack : 
+New stack: 
+```
