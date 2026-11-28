@@ -1,6 +1,6 @@
 # Tailor Rewrite Specification
 
-**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"
+**Approved**: 2026-11-28 - user: "Aprovo"; amendment REWR-24..27 after the real-model run - user: "Prompt + código (Recommended)"; amendment REWR-28..29 after run 3 - user: "Sim, bloquear"
 
 **Depends on**: `structured-resume`, `honest-assessment` (in `origin/main`). `tailor-length-budget` will not be merged. Touches: `src/llm/default-prompts.ts` (`DEFAULT_TAILOR_SYSTEM_PROMPT`), `src/services/tailor/rubric.ts` (`TAILOR_ASSESSMENT_RULES` rule 3), `src/services/tailor/{finish,output,assemble}.ts` (omission IDs, tech stack order), their tests. The model output schema (`TailorOutputSchema`) gains a per-item `skills` order; the stored Resume Document and assessment schemas do not change; no migration.
 
@@ -157,6 +157,9 @@ A Tailored Resume today reads almost like a copy of the Master CV. The tailor pr
 3. IF a CV item's text is empty THEN the system SHALL store that item's text empty, whatever text the model returns.  <!-- unwanted-behavior -->
 4. WHEN a Tailored Resume is generated THEN the system SHALL send a tailor system prompt that tells the model an item the CV gives no text keeps an empty text.  <!-- event-driven -->
 
+5. IF the model returns more bullets for an item than its CV item has THEN the system SHALL store only the first returned bullets, as many as the CV item has.  <!-- unwanted-behavior -->
+6. IF a CV item's text is not empty and the model returns an empty text for it THEN the system SHALL store the CV text.  <!-- unwanted-behavior -->
+
 **Independent Test**: Mock model returning text for an item whose CV text is empty; the stored text is empty. Then one more real-model run on the same sample.
 
 ---
@@ -202,8 +205,10 @@ Remaining dimensions N/A for this scope: no persistence, auth, concurrency or ne
 | REWR-25 | P1: Results only from the CV (AC2) | Tasks | Pending |
 | REWR-26 | P1: Results only from the CV (AC3) | Tasks | Pending |
 | REWR-27 | P1: Results only from the CV (AC4) | Tasks | Pending |
+| REWR-28 | P1: Results only from the CV (AC5) | Tasks | Pending |
+| REWR-29 | P1: Results only from the CV (AC6) | Tasks | Pending |
 
-**Coverage:** 27 total, 27 mapped to tasks
+**Coverage:** 29 total, 29 mapped to tasks
 
 ---
 
