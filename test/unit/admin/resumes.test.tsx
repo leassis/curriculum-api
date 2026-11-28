@@ -243,7 +243,7 @@ describe("admin resumes", () => {
   it("generate answers 503 after one retry when the model names an unknown id twice", async () => {
     const wrong = JSON.stringify({
       ...sampleReplyV2(),
-      items: [{ source_id: "c99", text: "Invented", bullets: [] }],
+      items: [{ source_id: "c99", text: "Invented", bullets: [], skills: [] }],
     });
     const s = await resumeApp({
       mock: { replies: [wrong, wrong, JSON.stringify(sampleReplyV2())] },

@@ -51,7 +51,7 @@ describe("tailor output schema", () => {
     const ok = {
       headline: "h",
       summary: "s",
-      items: [{ source_id: "c1", text: "", bullets: ["b"] }],
+      items: [{ source_id: "c1", text: "", bullets: ["b"], skills: ["Go"] }],
       score: 50,
       score_rationale: "r",
       missing_skills: [],
@@ -61,6 +61,12 @@ describe("tailor output schema", () => {
     expect(TailorOutputSchema.safeParse(ok).success).toBe(true);
     expect(
       TailorOutputSchema.safeParse({ ...ok, items: [{ source_id: "c1", text: "" }] }).success,
+    ).toBe(false);
+    expect(
+      TailorOutputSchema.safeParse({
+        ...ok,
+        items: [{ source_id: "c1", text: "", bullets: ["b"] }],
+      }).success,
     ).toBe(false);
     expect(TailorOutputSchema.safeParse({ ...ok, headline: undefined }).success).toBe(false);
     expect(TailorOutputSchema.safeParse({ ...ok, summary: undefined }).success).toBe(false);
@@ -77,8 +83,19 @@ describe("tailor output schema", () => {
   it("describes the id the model must return as the bracketed id after a title", () => {
     const items = (json.properties as Record<string, Node>).items as Node;
     const props = (items.items as Node).properties as Record<string, Node>;
-    expect(Object.keys(props)).toEqual(["source_id", "text", "bullets"]);
+    expect(Object.keys(props)).toEqual(["source_id", "text", "bullets", "skills"]);
     expect(props.source_id?.description).toContain("in brackets");
+  });
+
+  it("requires each item's stack ordered by the job", () => {
+    const items = (json.properties as Record<string, Node>).items as Node;
+    const entry = items.items as Node;
+    expect(entry.required).toContain("skills");
+    const skills = (entry.properties as Record<string, Node>).skills as Node;
+    expect(skills.type).toBe("array");
+    expect(skills.description).toContain("Every entry of that item's stack");
+    expect(skills.description).toContain("ordered with the technologies the job asks for first");
+    expect((skills.items as Node).description).toContain("spelled as the CV spells it");
   });
 });
 

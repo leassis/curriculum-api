@@ -9,7 +9,12 @@ function keep(library: ReturnType<typeof item>[], ids = new Set(library.map((i) 
   const tags = annotate(library);
   return library
     .filter((i) => ids.has(i.id))
-    .map((i) => ({ source_id: tags.get(i.id) as string, text: i.text, bullets: i.bullets }));
+    .map((i) => ({
+      source_id: tags.get(i.id) as string,
+      text: i.text,
+      bullets: i.bullets,
+      skills: i.skills,
+    }));
 }
 
 function run(
@@ -183,7 +188,7 @@ describe("finish", () => {
 
   it("passes an assemble failure through", () => {
     const library = [item("experience")];
-    const result = run(library, [{ source_id: "c99", text: "", bullets: [] }]);
+    const result = run(library, [{ source_id: "c99", text: "", bullets: [], skills: [] }]);
     expect(result).toEqual({ ok: false, reason: "unknown_id" });
   });
 });
