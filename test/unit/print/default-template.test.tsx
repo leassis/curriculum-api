@@ -107,7 +107,7 @@ describe("default print template", () => {
     );
     expect(html).toContain("<p>Stack: TypeScript, Postgres</p>");
     expect(html).toContain("<h3>Backend</h3><p>Go, Rust</p>");
-    expect(html).toContain('<h3>English <span class="level">Fluent</span></h3>');
+    expect(html).toContain('<h3 class="line">English <span class="level">Fluent</span></h3>');
     expect(html.indexOf("Backend engineer")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
     expect(html.indexOf("Ten years building")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
   });
@@ -122,13 +122,34 @@ describe("default print template", () => {
         ],
       }),
     );
-    expect(html).toContain('<h3>English <span class="level">C1</span></h3>');
-    expect(html).toContain('<h3>Portuguese <span class="level">Native</span></h3>');
-    expect(html).toContain("<h3>Spanish</h3>");
+    expect(html).toContain('<h3 class="line">English <span class="level">C1</span></h3>');
+    expect(html).toContain('<h3 class="line">Portuguese <span class="level">Native</span></h3>');
+    expect(html).toContain('<h3 class="line">Spanish</h3>');
     expect(html).not.toContain("<em>C1</em>");
     expect(html).not.toContain("<em>Native</em>");
     expect(html).toMatch(
       /h3 \.level \{[^}]*font-weight: normal;[^}]*font-style: italic;[^}]*color: #7f8c8d;/,
     );
+  });
+
+  it("shows a certification and a course with their meta on one line", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({
+            kind: "certification",
+            title: "AWS SAA",
+            organisation: "Amazon",
+            startYear: 2023,
+            current: true,
+          }),
+          printItem({ kind: "course", title: "Rust 101", organisation: "Udemy" }),
+        ],
+      }),
+    );
+    expect(html).toContain(
+      '<h3 class="line">AWS SAA <span class="level">Amazon · 2023 – No expiry</span></h3>',
+    );
+    expect(html).toContain('<h3 class="line">Rust 101 <span class="level">Udemy</span></h3>');
   });
 });
