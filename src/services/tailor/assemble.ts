@@ -40,7 +40,10 @@ function bodyOf(item: CareerItem, returned?: TailorOutput["items"][number]) {
   if (!returned) return { text: item.text, bullets: item.bullets };
   return {
     skills: orderStack(item.skills, returned.skills),
-    text: meta.fields.includes("text") ? cleanText(returned.text) : item.text,
+    text:
+      meta.fields.includes("text") && item.text.trim() !== ""
+        ? cleanText(returned.text)
+        : item.text,
     bullets: meta.fields.includes("bullets")
       ? returned.bullets.map(cleanLine).filter((b) => b !== "")
       : item.bullets,

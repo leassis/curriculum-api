@@ -232,8 +232,8 @@ T8 → T9
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/assemble.test.ts` covers an experience with empty CV text and model text "Software Engineer at Contoso. Contributed to it."
-- [ ] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
+- [x] `test/unit/services/tailor/assemble.test.ts` covers an experience with empty CV text and model text "Software Engineer at Contoso. Contributed to it."
+- [x] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
 **Gate**: full
