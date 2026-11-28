@@ -156,8 +156,8 @@ describe("default prompt rules", () => {
     const p = DEFAULT_TAILOR_SYSTEM_PROMPT;
     const weak = p.match(/Weak: "([^"]+)"/)?.[1];
     const strong = p.match(/Strong: "([^"]+)"/)?.[1];
-    expect(weak).toBe("Responsible for the payments API");
-    expect(strong).toBe("Owned the payments API behind card checkout");
+    expect(weak).toBe("Responsible for the monthly sales reports");
+    expect(strong).toBe("Produced the monthly sales reports for regional managers");
     const numbers = (t: string) => t.match(/\d+/g) ?? [];
     for (const n of numbers(strong as string)) expect(numbers(weak as string)).toContain(n);
   });
