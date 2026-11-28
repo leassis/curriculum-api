@@ -264,9 +264,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Test for PT-24 in `test/unit/print/package.test.ts` imports the entry, checks each runtime export, and asserts `src/index.ts` and `src/print/**` import nothing from `admin/`
-- [ ] Full gate passes
+- [x] Test for PT-24 in `test/unit/print/package.test.ts` imports the entry, checks each runtime export, and asserts `src/index.ts` and `src/print/**` import nothing from `admin/`
+- [x] Full gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: full
 **Commit**: `feat(print): export the print template API`
