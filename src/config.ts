@@ -146,7 +146,8 @@ const schema = z.object({
 
 /** Validates the config and applies defaults; throws a ConfigError naming every invalid field. */
 export function resolveConfig(input: CurriculumApiConfig): ResolvedConfig {
-  const printTemplate = input?.printTemplate;
+  // `null` means unset (AD-016): JavaScript hosts may pass `template ?? null`.
+  const printTemplate = input?.printTemplate ?? undefined;
   if (printTemplate !== undefined && typeof printTemplate !== "function") {
     throw new TypeError("printTemplate must be a function");
   }
