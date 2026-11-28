@@ -48,7 +48,10 @@ export function dateRange(item: Dated): string {
   return start;
 }
 
-export function metaLine(item: CareerItem): string {
+/** The fields `metaLine` reads, so print items (which carry no `id`) work too. */
+export type Metadata = Dated & Pick<CareerItem, "organisation" | "location" | "level">;
+
+export function metaLine(item: Metadata): string {
   switch (item.kind) {
     case "skill_group":
       return "";

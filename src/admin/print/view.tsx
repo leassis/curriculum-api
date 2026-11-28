@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { printCss } from "./style.js";
+import { printCss } from "../../print/style.js";
 
 /** Everything the Print View shows, already resolved and sanitized. */
 export interface PrintView {
