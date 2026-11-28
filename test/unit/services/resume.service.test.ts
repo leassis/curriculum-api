@@ -612,10 +612,10 @@ describe("resume service v2 generate", () => {
     return JSON.stringify(r);
   };
   const unknownId = reply((r) => {
-    r.items.push({ source_id: "c99", text: "Invented", bullets: [] });
+    r.items.push({ source_id: "c99", text: "Invented", bullets: [], skills: [] });
   });
   const duplicateId = reply((r) => {
-    r.items.push({ source_id: "c1", text: "Again", bullets: [] });
+    r.items.push({ source_id: "c1", text: "Again", bullets: [], skills: [] });
   });
   const overBounds = reply((r) => {
     const first = r.items[0];

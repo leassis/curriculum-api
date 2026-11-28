@@ -22,7 +22,12 @@ function reply(items: TailorOutput["items"], overrides: Partial<TailorOutput> = 
 }
 
 const all = (): TailorOutput["items"] =>
-  library.map((i) => ({ source_id: tag(i.id), text: i.text, bullets: i.bullets }));
+  library.map((i) => ({
+    source_id: tag(i.id),
+    text: i.text,
+    bullets: i.bullets,
+    skills: i.skills,
+  }));
 
 function built(out: TailorOutput) {
   const r = assemble(library, ids, out);
@@ -35,7 +40,7 @@ describe("assemble v2", () => {
     const out = reply(
       all().map((o) =>
         o.source_id === tag(SAMPLE_IDS.globex)
-          ? { source_id: o.source_id, text: "Reworded lead.", bullets: ["Reworded **bullet**", ""] }
+          ? { ...o, text: "Reworded lead.", bullets: ["Reworded **bullet**", ""] }
           : o,
       ),
     );
@@ -133,7 +138,7 @@ describe("assemble v2", () => {
   });
 
   it("rejects an unknown id", () => {
-    const out = reply([...all(), { source_id: "c99", text: "", bullets: [] }]);
+    const out = reply([...all(), { source_id: "c99", text: "", bullets: [], skills: [] }]);
     expect(assemble(library, ids, out)).toEqual({ ok: false, reason: "unknown_id" });
   });
 
@@ -155,7 +160,7 @@ describe("assemble v2", () => {
     const r = assemble(
       [skills],
       map,
-      reply([{ source_id: "c1", text: "invented", bullets: ["invented"] }]),
+      reply([{ source_id: "c1", text: "invented", bullets: ["invented"], skills: [] }]),
     );
     expect(r.ok && r.doc.items[0]).toMatchObject({ text: "", bullets: [], skills: ["Git"] });
   });

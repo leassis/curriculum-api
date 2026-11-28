@@ -29,6 +29,11 @@ export const TailorOutputSchema = z.object({
         bullets: z
           .array(z.string().describe("One rewritten bullet, without a leading dash or asterisk"))
           .describe("The bullets you keep for that item, most relevant first"),
+        skills: z
+          .array(z.string().describe("One entry of that item's stack, spelled as the CV spells it"))
+          .describe(
+            "Every entry of that item's stack or skill list in the CV (the Stack line, or the line under a skill group), ordered with the technologies the job asks for first; empty when the CV has none",
+          ),
       }),
     )
     .describe(

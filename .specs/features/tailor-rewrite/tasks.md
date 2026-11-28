@@ -150,8 +150,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] `test/unit/services/tailor/output.test.ts` asserts the field is required and its description phrase; the existing "requires every field" test still passes
-- [ ] Gate check passes: `pnpm test:unit`; `pnpm typecheck`
+- [x] `test/unit/services/tailor/output.test.ts` asserts the field is required and its description phrase; the existing "requires every field" test still passes
+- [x] Gate check passes: `pnpm test:unit`; `pnpm typecheck`
 
 **Tests**: unit
 **Gate**: quick

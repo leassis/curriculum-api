@@ -140,7 +140,12 @@ export function sampleReplyV2(library: CareerItem[] = sampleLibrary().items): Ta
   return {
     headline: "Backend engineer",
     summary: "Ten years building payment systems.",
-    items: library.map((i, n) => ({ source_id: `c${n + 1}`, text: i.text, bullets: i.bullets })),
+    items: library.map((i, n) => ({
+      source_id: `c${n + 1}`,
+      text: i.text,
+      bullets: i.bullets,
+      skills: i.skills,
+    })),
     score: 70,
     score_rationale: "Covers the core requirements.",
     missing_skills: [],

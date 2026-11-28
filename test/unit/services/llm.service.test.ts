@@ -177,7 +177,7 @@ describe("llm service generate object", () => {
   const reply = {
     headline: "Engineer",
     summary: "Lead",
-    items: [{ source_id: "c1", text: "Did things", bullets: ["One"] }],
+    items: [{ source_id: "c1", text: "Did things", bullets: ["One"], skills: [] }],
     score: 70,
     score_rationale: "Covers the core requirements.",
     missing_skills: ["Kubernetes"],
@@ -215,6 +215,7 @@ describe("llm service generate object", () => {
       "items[].source_id",
       "items[].text",
       "items[].bullets",
+      "items[].skills",
       "score",
       "score_rationale",
       "missing_skills",
