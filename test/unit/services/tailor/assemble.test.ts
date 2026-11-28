@@ -154,6 +154,48 @@ describe("assemble v2", () => {
     });
   });
 
+  const stackOf = (kind: "experience" | "project" | "skill_group", returned: string[]) => {
+    const fields =
+      kind === "skill_group"
+        ? { title: "Tools", skills: ["Java", "Go", "Kafka"] }
+        : { title: "Role", organisation: "Acme", startYear: 2020, skills: ["Java", "Go", "Kafka"] };
+    const source = item(kind, fields);
+    const r = assemble(
+      [source],
+      annotate([source]),
+      reply([{ source_id: "c1", text: "", bullets: [], skills: returned }]),
+    );
+    if (!r.ok) throw new Error(r.reason);
+    return r.doc.items[0]?.skills;
+  };
+
+  it("keeps exactly the CV stack entries of every item", () => {
+    for (const kind of ["experience", "project", "skill_group"] as const) {
+      const stack = stackOf(kind, ["Kafka", "Rust", "go", "Kafka"]) ?? [];
+      expect([...stack].sort(), kind).toEqual(["Go", "Java", "Kafka"]);
+    }
+  });
+
+  it("stores the stack in the model's order", () => {
+    expect(stackOf("experience", ["Kafka", "Java", "Go"])).toEqual(["Kafka", "Java", "Go"]);
+  });
+
+  it("appends left-out stack entries in CV order", () => {
+    expect(stackOf("experience", ["Kafka"])).toEqual(["Kafka", "Java", "Go"]);
+  });
+
+  it("drops a stack entry the CV item lacks", () => {
+    expect(stackOf("experience", ["Rust", "go", "Java", "Kafka"])).toEqual(["Go", "Java", "Kafka"]);
+  });
+
+  it("keeps a repeated stack entry once", () => {
+    expect(stackOf("experience", ["Go", "Kafka", "GO", "Java", "Kafka"])).toEqual([
+      "Go",
+      "Kafka",
+      "Java",
+    ]);
+  });
+
   it("keeps a skill group's library body whatever the model returns", () => {
     const skills = item("skill_group", { title: "Tools", skills: ["Git"] });
     const map = annotate([skills]);
