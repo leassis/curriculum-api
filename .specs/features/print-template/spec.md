@@ -84,7 +84,7 @@ Flow: click print → `GET /admin/resumes/:id/print` → `resumes.printData(id)`
 | Header `key` | `header` items are `{ key, label, value }` | Lets the template pick icons or order by field | y (grill round 1, Q6) |
 | Date text | The existing `dateRange(item)` is exported; the default template uses it | One source for period text (`Jan 2020 – Present`) | y (grill round 1, Q7) |
 | `<Inline>` grammar | `**x**` / `__x__`, `*x*` / `_x_`, `` `x` ``, `[label](url)`; strong and em nest in each other and in a link label; `\` escapes a marker; unmatched markers stay literal; no autolink, strikethrough or images | Covers what `text` and `bullets` use; everything else shows as escaped text | y (grill round 1, Q8) |
-| Bad config | `resolveConfig` throws `TypeError` when `printTemplate` is set and is not a function | Fail at startup, not on the first print | y (grill round 1, Q9) |
+| Bad config | `resolveConfig` throws `TypeError` when `printTemplate` is not a function, `undefined` or `null`; `null` means unset | Fail at startup, not on the first print; `x ?? null` hosts keep working | y (grill round 1, Q9; Verifier F5, user: "Yes, both" - AD-016) |
 | Extra template props | None beyond `{ data, chrome }`; the default gets `faviconUrl` through the route | Minimal contract; additions later are non-breaking | y (grill round 1, Q10) |
 | Section grouping | `groupByKind(items)` is exported, returning `{ kind, section, items }[]` in the fixed kind order; the default template uses it | Hosts get the same sections and headings as the default view | y (grill round 2, Q11) |
 | Multi-line `text` | Exported `<Text text=… />`: blank lines split `<p>`, consecutive `- ` lines become `<ul><li>`, each line rendered by `<Inline>`; the default template uses it for `text` | `text` holds paragraphs and lists today; `<Inline>` alone would print lists as literal dashes | y (grill round 2, Q12) |
@@ -154,7 +154,7 @@ export type PrintTemplate = (props: {
 **Acceptance Criteria**:
 
 1. PT-01: WHEN `createApp` receives `printTemplate` THEN `resolveConfig` SHALL keep it and expose it on `c.var.config.printTemplate`.
-2. PT-02: IF `printTemplate` is set and is not a function THEN `resolveConfig` SHALL throw a `TypeError` naming `printTemplate`.
+2. PT-02: IF `printTemplate` is neither a function, `undefined` nor `null` THEN `resolveConfig` SHALL throw a `TypeError` naming `printTemplate`; `null` SHALL be treated as unset (AD-016).
 3. PT-03: WHERE `printTemplate` is set, WHEN `GET /admin/resumes/:id/print` is requested THEN the response body SHALL be the HTML rendered from `printTemplate({ data, chrome })`, with `data` equal to `resumes.printData(id)`.
 4. PT-04: WHERE `printTemplate` is set, WHEN `GET /admin/profile/print` is requested THEN the response body SHALL be the HTML rendered from `printTemplate({ data, chrome })`, with `data` equal to `resumes.profilePrintData()`.
 5. PT-05: WHEN the template returns a `Promise<JSX.Element>` THEN the route SHALL respond with the HTML of the resolved element.
@@ -176,7 +176,7 @@ export type PrintTemplate = (props: {
 3. PT-10: WHEN a resume has no headline, no summary and no items THEN `empty` SHALL be `true`.
 4. PT-11: The `PrintData` object SHALL NOT contain a `bodyHtml` field or the rendered markdown of the body.
 5. PT-12: WHEN the Personal Header is built THEN it SHALL come from `personalInfo.contactFor("print")`, filtered by the resume's header fields as today, and each entry SHALL carry `key`, `label` and `value`.
-6. PT-13: WHEN a Personal Info Field value appears in the headline, summary, an item `text` or a bullet THEN `warnings` SHALL contain that field's label.
+6. PT-13: WHEN a Personal Info Field value appears in any printed field (headline, summary, or an item's title, organisation, location, level, text, bullets or skills) THEN `warnings` SHALL contain that field's label.
 
 **Independent Test**: unit tests on `buildPrint` for a resume, a profile, an empty case and a PII-in-bullet case.
 
@@ -212,7 +212,7 @@ export type PrintTemplate = (props: {
 
 1. PT-36: WHEN `<Text text="a\n\nb" />` renders THEN the output SHALL be `<p>a</p><p>b</p>`.
 2. PT-37: WHEN consecutive lines start with `- ` THEN they SHALL render as one `<ul>` with one `<li>` per line, without the `- ` prefix.
-3. PT-38: WHEN a paragraph has a single line break (`a\nb`) THEN it SHALL render `a<br>b` inside one `<p>`.
+3. PT-38: WHEN a paragraph has a single line break (`a\nb`) THEN it SHALL render `a<br/>b` inside one `<p>` (Hono's serialisation, AD-015).
 4. PT-39: WHEN a paragraph or list line contains inline markdown THEN it SHALL be rendered exactly as `<Inline>` renders that line (PT-14 – PT-23).
 5. PT-40: IF `text` is empty or only whitespace THEN `<Text>` SHALL render nothing.
 
