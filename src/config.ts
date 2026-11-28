@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PrintTemplate } from "./print/template.js";
 import { ConfigError } from "./services/errors.js";
 
 export interface CurriculumApiConfig {
@@ -22,6 +23,8 @@ export interface CurriculumApiConfig {
    * other origins). Unset: no icon link is added.
    */
   faviconUrl?: string;
+  /** Host component that renders the print page; unset uses the built-in template. */
+  printTemplate?: PrintTemplate;
   /** OpenRouter model IDs; the settings table overrides them. */
   models?: { public?: string; tailor?: string; recruiter?: string; import?: string };
   limits?: Partial<Limits>;
@@ -59,6 +62,7 @@ export interface ResolvedConfig {
   basePath: string;
   secureCookies: boolean;
   faviconUrl?: string;
+  printTemplate?: PrintTemplate;
   models: { public?: string; tailor?: string; recruiter?: string; import?: string };
   limits: Limits;
   temperatures: Temperatures;
@@ -142,6 +146,10 @@ const schema = z.object({
 
 /** Validates the config and applies defaults; throws a ConfigError naming every invalid field. */
 export function resolveConfig(input: CurriculumApiConfig): ResolvedConfig {
+  const printTemplate = input?.printTemplate;
+  if (printTemplate !== undefined && typeof printTemplate !== "function") {
+    throw new TypeError("printTemplate must be a function");
+  }
   const parsed = schema.safeParse(input ?? {});
   if (!parsed.success) {
     const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".") || "config"))];
@@ -167,6 +175,7 @@ export function resolveConfig(input: CurriculumApiConfig): ResolvedConfig {
     basePath: c.basePath ?? "",
     secureCookies: c.secureCookies ?? true,
     faviconUrl: c.faviconUrl,
+    printTemplate,
     models: { ...c.models },
     limits,
     temperatures,

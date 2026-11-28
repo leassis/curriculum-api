@@ -224,9 +224,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Tests for PT-01, PT-02 in `test/unit/config.test.ts`
-- [ ] Full gate passes
+- [x] Tests for PT-01, PT-02 in `test/unit/config.test.ts`
+- [x] Full gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: full
 **Commit**: `feat(config): accept a printTemplate option`
@@ -462,8 +463,8 @@ Proof: run unit | ✓ print package > defines Print Template and Print Chrome in
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** none
-**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0
+**Settled mid-build:** none from the user. Batch 1 deviations (worker, no user decision needed): `refineItem` rejects `- ` lines in item `text`, so the baseline puts the list in `summary`; headline and summary render through `<Text>`; Hono serialises `<br>` as `<br/>` (PT-38 test asserts `<br/>`); `metaLine` loosened like `dateRange`; `printCss` moved to `src/print/style.ts`; `print.js` script moved into chrome; `JSX` type comes from `hono/jsx/jsx-runtime`.
+**Dispatched:** batch 1 (Phases 1–2, T1–T7, sonnet) at HEAD b203ba0 - returned (T1–T7 done, 616d862..133c47c); batch 2 (Phase 3, T8–T13, sonnet) at HEAD 133c47c
 **Walked:** none - no new screen; the print page is covered by tests and no capture is cited.
 
 ---

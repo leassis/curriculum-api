@@ -104,4 +104,15 @@ describe("config", () => {
       expect(failure(validConfig({ faviconUrl: bad })).fields).toEqual(["faviconUrl"]);
     }
   });
+
+  it("keeps printTemplate on the resolved config", () => {
+    const printTemplate = () => "" as never;
+    expect(resolveConfig(validConfig({ printTemplate })).printTemplate).toBe(printTemplate);
+  });
+
+  it("rejects a printTemplate that is not a function", () => {
+    const bad = validConfig({ printTemplate: "nope" as never });
+    expect(() => resolveConfig(bad)).toThrow(TypeError);
+    expect(() => resolveConfig(bad)).toThrow(/printTemplate/);
+  });
 });
