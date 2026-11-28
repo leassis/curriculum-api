@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { renderMarkdown } from "../lib/markdown.js";
 import { dataBlock, sanitizeMarkers } from "../llm/data-block.js";
 import { findPii, type PiiField } from "../llm/pii-guard.js";
+import type { PrintData, PrintItem } from "../print/template.js";
 import type { ResumeRepo, ResumeRow } from "../repositories/resume.repository.js";
 import { appendSections, PROFILE_SECTIONS, renderCareerBody } from "./career/body.js";
 import { itemFromForm } from "./career/form.js";
-import { type Kind, normalizeItem } from "./career/item.js";
+import { type CareerItem, type Kind, normalizeItem } from "./career/item.js";
 import {
   addItem,
   type Direction,
@@ -30,7 +30,6 @@ import type {
 } from "./personal-info.service.js";
 import type { Profile, ProfileService } from "./profile.service.js";
 import type { SettingsService } from "./settings.service.js";
-import type { PageSize } from "./settings-keys.js";
 import type { Assessment } from "./tailor/assessment.js";
 import {
   parseDocument,
@@ -162,15 +161,25 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-/** Everything a Print View needs, already resolved and sanitized. */
-export interface PrintData {
-  fullName: string;
-  header: ContactItem[];
-  bodyHtml: string;
-  empty: boolean;
-  /** Labels of Personal Info Fields found inside the body. */
-  warnings: string[];
-  pageSize: PageSize;
+export type { PrintData, PrintItem } from "../print/template.js";
+
+/** A Career Item without its internal references (`id`, `sourceId`), as the print template gets it. */
+function toPrintItem(item: CareerItem): PrintItem {
+  return {
+    kind: item.kind,
+    title: item.title,
+    organisation: item.organisation,
+    location: item.location,
+    startYear: item.startYear,
+    startMonth: item.startMonth,
+    endYear: item.endYear,
+    endMonth: item.endMonth,
+    current: item.current,
+    text: item.text,
+    bullets: [...item.bullets],
+    skills: [...item.skills],
+    level: item.level,
+  };
 }
 
 export interface Download {
@@ -482,15 +491,20 @@ export class ResumeService {
     const items = await this.personalInfo.contactFor("print");
     const selected = resume.headerFields;
     const header = selected === null ? items : items.filter((i) => selected.includes(i.key));
-    return this.buildPrint(header, markdownOf(resume), items);
+    const { headline = "", summary = "", items: career = [] } = resume.document ?? {};
+    return this.buildPrint(header, { headline, summary, items: career }, items);
   }
 
   async profilePrintData(): Promise<PrintData> {
     const profile = await this.loadProfile();
     const items = await this.personalInfo.contactFor("print");
     const { items: career } = await this.career.library();
-    const body = profile ? renderCareerBody(profile, career) : "";
-    return this.buildPrint(items, body, items, profile);
+    const content = {
+      headline: profile?.headline ?? "",
+      summary: profile?.summary ?? "",
+      items: career,
+    };
+    return this.buildPrint(items, content, items, profile);
   }
 
   async download(id: string): Promise<Download> {
@@ -593,18 +607,23 @@ export class ResumeService {
 
   private async buildPrint(
     header: ContactItem[],
-    body: string,
+    content: { headline: string; summary: string; items: CareerItem[] },
     allFields: ContactItem[],
     known?: Profile | null,
   ): Promise<PrintData> {
     const profile = known === undefined ? await this.loadProfile() : known;
+    const { headline, summary } = content;
+    const items = content.items.map(toPrintItem);
+    const printed = [headline, summary, ...items.flatMap((i) => [i.text, ...i.bullets])];
     return {
       fullName: profile?.fullName ?? "",
-      header,
-      bodyHtml: renderMarkdown(body),
-      empty: body.trim() === "",
-      warnings: findPii(body, allFields).map((m) => m.label),
+      header: header.map(({ key, label, value }) => ({ key, label, value })),
+      headline,
+      summary,
+      items,
       pageSize: await this.settings.pageSize(),
+      empty: headline.trim() === "" && summary.trim() === "" && items.length === 0,
+      warnings: findPii(printed.join("\n"), allFields).map((m) => m.label),
     };
   }
 }

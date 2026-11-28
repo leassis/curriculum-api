@@ -203,10 +203,11 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Tests for PT-08 – PT-13 in `test/unit/services/resume.print-data.test.ts`, PT-25 in `test/unit/admin/print.test.tsx`
-- [ ] T1 baseline test passes unchanged (PT-27)
-- [ ] Full gate passes, including `test/integration/routes/resumes.test.ts`
+- [x] Tests for PT-08 – PT-13 in `test/unit/services/resume.print-data.test.ts`, PT-25 in `test/unit/admin/print.test.tsx`
+- [x] T1 baseline test passes unchanged (PT-27)
+- [x] Full gate passes, including `test/integration/routes/resumes.test.ts`
 
+**Status**: done
 **Tests**: unit
 **Gate**: full
 **Commit**: `refactor(print): render the print view from structured print data`

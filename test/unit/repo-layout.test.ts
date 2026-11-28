@@ -71,7 +71,7 @@ const FILES = [
   "src/admin/resumes/routes.ts",
   "src/admin/resumes/view.tsx",
   "src/admin/print/routes.ts",
-  "src/admin/print/view.tsx",
+  "src/admin/print/chrome.tsx",
   "drizzle/0000_init.sql",
   "drizzle/0001_demonic_winter_soldier.sql",
   "drizzle/0002_crazy_lake.sql",
