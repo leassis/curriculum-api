@@ -123,9 +123,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] One test per PT-14 – PT-23 in `test/unit/print/inline.test.tsx`
-- [ ] Quick gate passes
+- [x] One test per PT-14 – PT-23 in `test/unit/print/inline.test.tsx`
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(print): add the Inline component for inline markdown`
