@@ -112,4 +112,32 @@ describe("display", () => {
     expect(groups[1]?.items).toEqual([]);
     expect(groups[6]?.items).toEqual([language]);
   });
+
+  it("formats the period of an item without an id", () => {
+    const { id: _id, ...noId } = item("experience", {
+      startYear: 2020,
+      startMonth: 1,
+      current: true,
+    });
+    expect(dateRange(noId)).toBe("Jan 2020 – Present");
+    expect(
+      dateRange({
+        kind: "education",
+        startYear: 2012,
+        startMonth: null,
+        endYear: 2016,
+        endMonth: null,
+        current: false,
+      }),
+    ).toBe("2012 – 2016");
+  });
+
+  it("groups items without an id and keeps their type", () => {
+    const { id: _a, ...first } = item("experience", { title: "A" });
+    const { id: _b, ...lang } = item("language", { title: "English" });
+    const groups = groupByKind([lang, first]);
+    expect(groups[0]?.items.map((i) => i.title)).toEqual(["A"]);
+    expect(groups[6]?.items.map((i) => i.level)).toEqual(["Fluent"]);
+    expect(groups[6]?.items.map((i) => i.title)).toEqual(["English"]);
+  });
 });

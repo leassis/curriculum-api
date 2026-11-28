@@ -103,9 +103,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] New tests call both with an item that has no `id`; existing display tests pass unchanged
-- [ ] Quick gate passes
+- [x] New tests call both with an item that has no `id`; existing display tests pass unchanged
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `refactor(career): accept print items in dateRange and groupByKind`
