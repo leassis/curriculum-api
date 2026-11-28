@@ -274,7 +274,7 @@ Proof: run unit | ✓ |unit| test/unit/services/career/markdown.test.ts > librar
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier round 1 at HEAD 465fcf5 (validate.md); no screens sub-agent (no captures)
 **Walked:** none - no screen changes; the real-model run is recorded in `real-model-run.md`
 
 ---
