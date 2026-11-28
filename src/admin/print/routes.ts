@@ -1,8 +1,12 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import type { Env } from "../../env.js";
 import { defaultTemplate } from "../../print/default-template.js";
+import type { PrintTemplate } from "../../print/template.js";
 import { PRINT_JS } from "../static/print-js.generated.js";
 import { printChrome } from "./chrome.js";
+
+const template = (c: Context<Env>): PrintTemplate =>
+  c.var.config.printTemplate ?? defaultTemplate(c.var.config.faviconUrl);
 
 const noindex = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
@@ -20,7 +24,7 @@ printRouter.get("/profile/print", async (c) => {
   const basePath = c.var.config.basePath;
   const back = { href: `${basePath}/admin/profile`, label: "Back to profile" };
   const chrome = printChrome({ basePath, back, warnings: data.warnings });
-  return c.html(await defaultTemplate(c.var.config.faviconUrl)({ data, chrome }));
+  return c.html(await template(c)({ data, chrome }));
 });
 
 printRouter.get("/resumes/:id/print", async (c) => {
@@ -31,7 +35,7 @@ printRouter.get("/resumes/:id/print", async (c) => {
   const basePath = c.var.config.basePath;
   const back = { href: `${basePath}/admin/resumes/${id}`, label: "Back to resume" };
   const chrome = printChrome({ basePath, back, warnings: data.warnings });
-  return c.html(await defaultTemplate(c.var.config.faviconUrl)({ data, chrome }));
+  return c.html(await template(c)({ data, chrome }));
 });
 
 printRouter.get("/resumes/:id/download.md", async (c) => {
