@@ -38,6 +38,11 @@
 | C28 | `default-prompts.test.ts` `tailor prompt keeps an empty CV text empty` | yes |
 | C29 | `assemble.test.ts` `never stores more bullets than the CV item has` | yes - `toEqual(["X", "Y"])` holds both the count and the first-returned order |
 | C30 | `assemble.test.ts` `keeps the CV text when the model returns none` | yes - `toBe` on the CV text; fails on the pre-fix code, which stored `""` |
+| C31 | `default-prompts.test.ts` `tailor prompt sets bullet tense by today's date` | yes - present/past tense and today's date in one asserted sentence |
+| C32 | `default-prompts.test.ts` `tailor prompt writes in implied first person` | yes - asserts the implied-first-person rule with "I", "my" and "the candidate", and `not.toContain` on the third-person phrase |
+| C33 | `default-prompts.test.ts` `tailor prompt grounds a short summary in the CV` | yes |
+| C34 | `default-prompts.test.ts` `tailor prompt shows a weak and a strong bullet without a new number` | yes - the `toBe` assertions pin both example strings exactly, so adding any number to the strong bullet fails them. The digit loop runs zero times on these strings, so it is vacuous on its own but redundant |
+| C35 | `default-prompts.test.ts` `chat prompts keep the third-person candidate rule` | yes - checks the full sentence in the public and the recruiter prompt |
 
 ## Findings
 
@@ -48,3 +53,6 @@
 Probed without finding: the service sends `profile.tailorSystemPrompt` (`src/services/resume.service.ts:308`), which `seed` overwrites with `DEFAULT_TAILOR_SYSTEM_PROMPT` (`src/db/seed.ts:27,34`, covered by `test/integration/db/seed.test.ts:62`). `finish` is the only builder of a TailorOutput-derived document. Restored items keep their CV stack unchanged. Own omission example `"c1/c2 bullets; C1; c12"` gave `"Eng at Acme/Lead at Globex bullets; C1; c12"`, as REWR-14/16 require. `orderStack([], ["Rust"])` gives `[]`, and `" kafka "` matches CV `Kafka`.
 
 Round 2 (C25-C30, code at 4f9b70e), probed without finding: throwaway probes at 4f9b70e all passed and were deleted. A whitespace-only returned text keeps the CV text, because `cleanText` trims it to `""` before `textOf` sees it. A CV with 0 bullets stores no bullets when the model returns some. An empty returned bullet is filtered before the cap, so `["", "X", "Y", "Z"]` gives `["X", "Y"]`. A project with an empty CV text stays empty. A skill group keeps its CV text and bullets. A restored item keeps its CV text and bullets.
+
+
+Round 3 (C31-C35, f917f6d), probed without finding. No other test depends on the tailor prompt keeping the third-person line: `test/unit/default-prompts-pii.test.ts` checks only that no PII appears, and `test/integration/db/seed.test.ts` compares with the constant itself. No other `src` text asks for third person. "What the candidate did" in the requirement-wording rule and "the candidate's CV" in the opening sentence are instruction wording, and the voice rule states that the instructions call the person "the candidate", so neither contradicts it. The strong example adds a detail ("card checkout") only under a stated CV condition, which is consistent with REWR-24.
