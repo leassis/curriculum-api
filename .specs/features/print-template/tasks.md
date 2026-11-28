@@ -183,9 +183,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Tests for PT-29 – PT-31 in `test/unit/admin/print-chrome.test.tsx`
-- [ ] Quick gate passes
+- [x] Tests for PT-29 – PT-31 in `test/unit/admin/print-chrome.test.tsx`
+- [x] Quick gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(print): build the print chrome as one element`
