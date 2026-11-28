@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 13,
+  "next_id": 14,
   "lessons": [
     {
       "id": "L-001",
@@ -220,6 +220,24 @@
       ],
       "created": "2026-11-28T14:16:05Z",
       "last_seen": "2026-11-28T14:16:05Z"
+    },
+    {
+      "id": "L-013",
+      "key": "weak_test::when reordering a list that must keep every source entry match by position multiset not by a deduped key map and test with repeats and case variants in the source",
+      "text": "When reordering a list that must keep every source entry, match by position (multiset), not by a deduped key map, and test with repeats and case variants in the source.",
+      "signal": "weak_test",
+      "scope": "src/services/tailor",
+      "status": "candidate",
+      "features": [
+        "tailor-rewrite"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C17 / src/services/tailor/assemble.ts orderStack (src/services/tailor)"
+      ],
+      "created": "2026-11-28T21:44:55Z",
+      "last_seen": "2026-11-28T21:44:55Z"
     }
   ]
 }
