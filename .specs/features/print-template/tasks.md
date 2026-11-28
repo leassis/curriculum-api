@@ -244,9 +244,10 @@ T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Tests for PT-03 – PT-07, PT-32 in `test/unit/admin/print-template.test.tsx`
-- [ ] Full gate passes
+- [x] Tests for PT-03 – PT-07, PT-32 in `test/unit/admin/print-template.test.tsx`
+- [x] Full gate passes
 
+**Status**: done
 **Tests**: unit
 **Gate**: full
 **Commit**: `feat(print): render the host print template`
