@@ -231,7 +231,8 @@ export type PrintTemplate = (props: {
 2. PT-26: WHEN the default template renders THEN it SHALL use the current `printCss` with `@page` size from `pageSize`, the favicon from `faviconUrl`, the header block and `chrome` first in `<body>`.
 3. PT-27: WHEN the default template renders a resume THEN its normalized visible text SHALL equal the normalized visible text of today's print view for the same resume (same sections, order, headings, meta lines, dates, bullets and `Stack:` lines).
 4. PT-41: WHEN the default template renders items THEN it SHALL group them with `groupByKind`, skip empty groups, and use `dateRange` for periods and `<Text>` for `text`.
-5. PT-28: WHEN the resume is empty THEN the default template SHALL show "This resume is empty".
+5. PT-45: WHEN the default template renders a language item THEN it SHALL show the title and the level on one line inside the item's `<h3>`, the level in a `level` span styled italic, normal weight, `#7f8c8d`; IF the level is empty THEN only the title SHALL show (user, 2026-11-28: "at default template put language and level at the same line").
+6. PT-28: WHEN the resume is empty THEN the default template SHALL show "This resume is empty".
 
 **Independent Test**: capture today's print view text for a fixture resume before the change; compare after.
 
@@ -332,6 +333,7 @@ export type PrintTemplate = (props: {
 | PT-27 | P2: Default template | Tasks | Pending |
 | PT-28 | P2: Default template | Tasks | Pending |
 | PT-41 | P2: Default template | Tasks | Pending |
+| PT-45 | P2: Default template | Tasks | Pending |
 | PT-29 | P2: Chrome | Tasks | Pending |
 | PT-30 | P2: Chrome | Tasks | Pending |
 | PT-31 | P2: Chrome | Tasks | Pending |
@@ -341,7 +343,7 @@ export type PrintTemplate = (props: {
 | PT-35 | P2: Hono peer dependency, and docs | Tasks | Pending |
 | PT-42 | P2: Hono peer dependency, and docs | Tasks | Pending |
 
-**Coverage:** 44 total, 0 mapped to tasks.
+**Coverage:** 45 total, 0 mapped to tasks.
 
 ## Success Criteria
 

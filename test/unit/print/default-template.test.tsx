@@ -107,8 +107,28 @@ describe("default print template", () => {
     );
     expect(html).toContain("<p>Stack: TypeScript, Postgres</p>");
     expect(html).toContain("<h3>Backend</h3><p>Go, Rust</p>");
-    expect(html).toContain("<h3>English</h3><p><em>Fluent</em></p>");
+    expect(html).toContain('<h3>English <span class="level">Fluent</span></h3>');
     expect(html.indexOf("Backend engineer")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
     expect(html.indexOf("Ten years building")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
+  });
+
+  it("shows a language and its level on one line", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({ kind: "language", title: "English", level: "C1" }),
+          printItem({ kind: "language", title: "Portuguese", level: "Native" }),
+          printItem({ kind: "language", title: "Spanish", level: "" }),
+        ],
+      }),
+    );
+    expect(html).toContain('<h3>English <span class="level">C1</span></h3>');
+    expect(html).toContain('<h3>Portuguese <span class="level">Native</span></h3>');
+    expect(html).toContain("<h3>Spanish</h3>");
+    expect(html).not.toContain("<em>C1</em>");
+    expect(html).not.toContain("<em>Native</em>");
+    expect(html).toMatch(
+      /h3 \.level \{[^}]*font-weight: normal;[^}]*font-style: italic;[^}]*color: #7f8c8d;/,
+    );
   });
 });
