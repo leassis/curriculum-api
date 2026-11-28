@@ -159,3 +159,85 @@ New text:
 CV stack : 
 New stack: 
 ```
+
+---
+
+# Run 3 (same HEAD, other model)
+
+**HEAD**: 8ca144a
+**Model**: google/gemini-3.5-flash-lite (MODEL_TAILOR overridden for this run only; .env unchanged) - user: "use google/gemini-3.5-flash-lite"
+**Usage**: 1620 input, 580 output tokens (cap 6000), 2.1 s
+
+| Problem | Run 3 |
+| --- | --- |
+| Invented outcomes in the result slot | mostly gone; one remains ("Increased performance by ...") and an overclaim ("Architected the payments API" from "Responsible for the payments API") |
+| Detail inferred from the stack | **still present** ("in Redis", "using Docker"; summary "containerizing services") |
+| Item text restates employer | fixed - no item text restates its heading |
+| Text for a role with no CV text | stays empty (code, T9) |
+| New: an added bullet | **present** - Northwind got a fifth bullet built from its stack ("Scaled the payments platform utilizing Java, Spring Boot, ...") although REWR-12 forbids adding a bullet |
+| New: CV item text dropped | Northwind's "Works on the payments platform." came back empty |
+| Acronym spelled out and abbreviated | not done ("continuous integration and continuous deployment" without "(CI/CD)") |
+
+No bullet copied word for word ("Wrote integration tests for billing jobs" is close).
+
+## Output
+
+```
+{
+  "model": "google/gemini-3.5-flash-lite",
+  "usage": {
+    "model": "google/gemini-3.5-flash-lite",
+    "inputTokens": 1620,
+    "outputTokens": 580,
+    "totalTokens": 2200,
+    "latencyMs": 2083
+  },
+  "score": 85,
+  "missing": [
+    "Kafka",
+    "Terraform"
+  ],
+  "omissions": [],
+  "headline": "Backend Engineer",
+  "summary": "Backend engineer specializing in Java and Spring Boot, with experience scaling payment platforms, implementing caching, and containerizing services."
+}
+
+### Senior Software Engineer | Northwind
+CV text : Works on the payments platform.
+New text: 
+CV  - Responsible for the payments API
+CV  - Cut checkout latency by 35% by caching card tokens
+CV  - Moved the deploys from Jenkins to GitHub Actions
+CV  - Helped new hires get started
+NEW - Architected the payments API for the payments platform
+NEW - Increased performance by reducing checkout latency by 35% through caching card tokens in Redis
+NEW - Migrated continuous integration and continuous deployment pipelines from Jenkins to GitHub Actions
+NEW - Mentored new hires to facilitate onboarding
+NEW - Scaled the payments platform utilizing Java, Spring Boot, PostgreSQL, Redis, Kubernetes, and GitHub Actions
+CV stack : Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+New stack: Java, Spring Boot, PostgreSQL, Redis, Kubernetes, GitHub Actions
+
+### Software Engineer | Contoso
+CV text : 
+New text: 
+CV  - Worked on the order service
+CV  - Wrote integration tests for the billing jobs
+CV  - Split the monolith into three services
+NEW - Engineered the order service
+NEW - Wrote integration tests for billing jobs
+NEW - Decomposed the monolith into three services using Docker
+CV stack : Java, MySQL, RabbitMQ, Docker
+New stack: Java, MySQL, RabbitMQ, Docker
+
+### Backend
+CV text : 
+New text: 
+CV stack : Java, Spring Boot, Kotlin, SQL
+New stack: Java, Spring Boot, Kotlin, SQL
+
+### English
+CV text : 
+New text: 
+CV stack : 
+New stack: 
+```
