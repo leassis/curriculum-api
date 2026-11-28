@@ -84,7 +84,7 @@ Flow: click print → `GET /admin/resumes/:id/print` → `resumes.printData(id)`
 | Header `key` | `header` items are `{ key, label, value }` | Lets the template pick icons or order by field | y (grill round 1, Q6) |
 | Date text | The existing `dateRange(item)` is exported; the default template uses it | One source for period text (`Jan 2020 – Present`) | y (grill round 1, Q7) |
 | `<Inline>` grammar | `**x**` / `__x__`, `*x*` / `_x_`, `` `x` ``, `[label](url)`; strong and em nest in each other and in a link label; `\` escapes a marker; unmatched markers stay literal; no autolink, strikethrough or images | Covers what `text` and `bullets` use; everything else shows as escaped text | y (grill round 1, Q8) |
-| Bad config | `resolveConfig` throws `TypeError` when `printTemplate` is not a function, `undefined` or `null`; `null` means unset | Fail at startup, not on the first print; `x ?? null` hosts keep working | y (grill round 1, Q9; Verifier F5, user: "Yes, both" - AD-016) |
+| Bad config | `resolveConfig` throws `TypeError` when `printTemplate` is not a function, `undefined` or `null`; `null` means unset | Fail at startup, not on the first print; `x ?? null` hosts keep working | y (grill round 1, Q9; Verifier F5, user: "Yes, both" - AD-016, PT-44) |
 | Extra template props | None beyond `{ data, chrome }`; the default gets `faviconUrl` through the route | Minimal contract; additions later are non-breaking | y (grill round 1, Q10) |
 | Section grouping | `groupByKind(items)` is exported, returning `{ kind, section, items }[]` in the fixed kind order; the default template uses it | Hosts get the same sections and headings as the default view | y (grill round 2, Q11) |
 | Multi-line `text` | Exported `<Text text=… />`: blank lines split `<p>`, consecutive `- ` lines become `<ul><li>`, each line rendered by `<Inline>`; the default template uses it for `text` | `text` holds paragraphs and lists today; `<Inline>` alone would print lists as literal dashes | y (grill round 2, Q12) |
@@ -154,12 +154,13 @@ export type PrintTemplate = (props: {
 **Acceptance Criteria**:
 
 1. PT-01: WHEN `createApp` receives `printTemplate` THEN `resolveConfig` SHALL keep it and expose it on `c.var.config.printTemplate`.
-2. PT-02: IF `printTemplate` is neither a function, `undefined` nor `null` THEN `resolveConfig` SHALL throw a `TypeError` naming `printTemplate`; `null` SHALL be treated as unset (AD-016).
+2. PT-02: IF `printTemplate` is set and is not a function THEN `resolveConfig` SHALL throw a `TypeError` naming `printTemplate`.
 3. PT-03: WHERE `printTemplate` is set, WHEN `GET /admin/resumes/:id/print` is requested THEN the response body SHALL be the HTML rendered from `printTemplate({ data, chrome })`, with `data` equal to `resumes.printData(id)`.
 4. PT-04: WHERE `printTemplate` is set, WHEN `GET /admin/profile/print` is requested THEN the response body SHALL be the HTML rendered from `printTemplate({ data, chrome })`, with `data` equal to `resumes.profilePrintData()`.
 5. PT-05: WHEN the template returns a `Promise<JSX.Element>` THEN the route SHALL respond with the HTML of the resolved element.
 6. PT-06: WHEN either print route responds THEN it SHALL send `Cache-Control: no-store` and `X-Robots-Tag: noindex`, with or without a custom template.
 7. PT-07: IF the template throws or its promise rejects THEN the response SHALL be the central error handler's 500, and the default template SHALL NOT be rendered.
+8. PT-44: WHEN `printTemplate` is `null` THEN `resolveConfig` SHALL treat it as unset (`printTemplate` undefined, default template used) (Verifier F5, AD-016).
 
 **Independent Test**: integration test with a test template that renders `data.fullName` and one bullet; an async one; a throwing one; a non-function config.
 
@@ -176,7 +177,9 @@ export type PrintTemplate = (props: {
 3. PT-10: WHEN a resume has no headline, no summary and no items THEN `empty` SHALL be `true`.
 4. PT-11: The `PrintData` object SHALL NOT contain a `bodyHtml` field or the rendered markdown of the body.
 5. PT-12: WHEN the Personal Header is built THEN it SHALL come from `personalInfo.contactFor("print")`, filtered by the resume's header fields as today, and each entry SHALL carry `key`, `label` and `value`.
-6. PT-13: WHEN a Personal Info Field value appears in any printed field (headline, summary, or an item's title, organisation, location, level, text, bullets or skills) THEN `warnings` SHALL contain that field's label.
+6. PT-13: WHEN a Personal Info Field value appears in the headline, summary, an item `text` or a bullet THEN `warnings` SHALL contain that field's label.
+
+7. PT-43: WHEN a Personal Info Field value appears in an item's title, organisation, location, level or skills THEN `warnings` SHALL contain that field's label (Verifier F1).
 
 **Independent Test**: unit tests on `buildPrint` for a resume, a profile, an empty case and a PII-in-bullet case.
 
@@ -300,12 +303,14 @@ export type PrintTemplate = (props: {
 | PT-05 | P1: Render the host's template | Tasks | Pending |
 | PT-06 | P1: Render the host's template | Tasks | Pending |
 | PT-07 | P1: Render the host's template | Tasks | Pending |
+| PT-44 | P1: Render the host's template | Tasks | Pending |
 | PT-08 | P1: Structured `PrintData` | Tasks | Pending |
 | PT-09 | P1: Structured `PrintData` | Tasks | Pending |
 | PT-10 | P1: Structured `PrintData` | Tasks | Pending |
 | PT-11 | P1: Structured `PrintData` | Tasks | Pending |
 | PT-12 | P1: Structured `PrintData` | Tasks | Pending |
 | PT-13 | P1: Structured `PrintData` | Tasks | Pending |
+| PT-43 | P1: Structured `PrintData` | Tasks | Pending |
 | PT-14 | P1: `<Inline>` | Tasks | Pending |
 | PT-15 | P1: `<Inline>` | Tasks | Pending |
 | PT-16 | P1: `<Inline>` | Tasks | Pending |
@@ -336,7 +341,7 @@ export type PrintTemplate = (props: {
 | PT-35 | P2: Hono peer dependency, and docs | Tasks | Pending |
 | PT-42 | P2: Hono peer dependency, and docs | Tasks | Pending |
 
-**Coverage:** 42 total, 0 mapped to tasks.
+**Coverage:** 44 total, 0 mapped to tasks.
 
 ## Success Criteria
 

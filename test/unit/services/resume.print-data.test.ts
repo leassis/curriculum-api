@@ -98,32 +98,20 @@ describe("resume print data", () => {
   });
 
   it("warns about a personal info value in any printed field", async () => {
-    const { resumes, addField, repo, id } = await resumeSetup().then(async (setup) => {
-      const created = await setup.resumes.create(draft);
-      return { ...setup, id: created.id };
-    });
-    await addField("EMAIL", "Email", "ada@example.com", 1);
-    await addField("PHONE", "Phone", "+44 20 7946 0958", 2);
-    await addField("CITY", "City", "London", 3);
-    await addField("SITE", "Website", "ada.example.org", 4);
-    const base = { version: 2, headline: "", summary: "", items: [] as unknown[] };
-    const doc = (overrides: Record<string, unknown>) => ({ ...base, ...overrides });
-    const printed = async (structured: unknown) => {
-      await repo.update(id, { structured });
-      return (await resumes.printData(id)).warnings;
-    };
+    const { printed, doc, experience } = await warnings();
     expect(await printed(doc({ headline: "Mail ada@example.com" }))).toEqual(["Email"]);
     expect(await printed(doc({ summary: "Call +44 20 7946 0958 now" }))).toEqual(["Phone"]);
-    const experience = (over: Partial<CareerItem>) => ({
-      ...item("experience", over),
-      sourceId: null,
-    });
     expect(await printed(doc({ items: [experience({ text: "Based in London" })] }))).toEqual([
       "City",
     ]);
     expect(
       await printed(doc({ items: [experience({ bullets: ["See ada.example.org"] })] })),
     ).toEqual(["Website"]);
+    expect(await printed(doc({ headline: "Clean", summary: "Clean too" }))).toEqual([]);
+  });
+
+  it("warns about a personal info value in item meta and skills", async () => {
+    const { printed, doc, experience } = await warnings();
     expect(await printed(doc({ items: [experience({ title: "ada@example.com" })] }))).toEqual([
       "Email",
     ]);
@@ -136,6 +124,25 @@ describe("resume print data", () => {
     expect(await printed(doc({ items: [experience({ skills: ["ada@example.com"] })] }))).toEqual([
       "Email",
     ]);
-    expect(await printed(doc({ headline: "Clean", summary: "Clean too" }))).toEqual([]);
   });
 });
+
+async function warnings() {
+  const setup = await resumeSetup();
+  const { id } = await setup.resumes.create(draft);
+  await setup.addField("EMAIL", "Email", "ada@example.com", 1);
+  await setup.addField("PHONE", "Phone", "+44 20 7946 0958", 2);
+  await setup.addField("CITY", "City", "London", 3);
+  await setup.addField("SITE", "Website", "ada.example.org", 4);
+  const base = { version: 2, headline: "", summary: "", items: [] as unknown[] };
+  const doc = (overrides: Record<string, unknown>) => ({ ...base, ...overrides });
+  const printed = async (structured: unknown) => {
+    await setup.repo.update(id, { structured });
+    return (await setup.resumes.printData(id)).warnings;
+  };
+  const experience = (over: Partial<CareerItem>) => ({
+    ...item("experience", over),
+    sourceId: null,
+  });
+  return { printed, doc, experience };
+}

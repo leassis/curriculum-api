@@ -119,6 +119,9 @@ describe("config", () => {
         /printTemplate/,
       );
     }
+  });
+
+  it("treats a null printTemplate as unset", () => {
     const unset = resolveConfig(validConfig({ printTemplate: null as never }));
     expect(unset.printTemplate).toBeUndefined();
   });
