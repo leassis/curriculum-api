@@ -54,9 +54,9 @@ describe("score rubric", () => {
 
   const rules = () => TAILOR_ASSESSMENT_RULES.split("\n").filter((l) => /^[1-7]\. /.test(l));
 
-  it("rule 3 allows the job's term for the same activity only", () => {
+  it("rule 3 allows the job's term for the same activity, in prose only", () => {
     expect(rules()[2]).toBe(
-      "3. Describe an activity the career library states in the job's terms for that same activity, and rename a skill only when the new name is a synonym or a more general term; never claim a sibling technology or an inferred skill.",
+      "3. In bullets, item text and the summary, describe an activity the career library states in the job's terms for that same activity, and rename a skill only when the new name is a synonym or a more general term; a stack entry keeps the career library's spelling; never claim a sibling technology or an inferred skill.",
     );
   });
 

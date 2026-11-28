@@ -22,8 +22,11 @@ describe("default prompt rules", () => {
   });
 
   it("tailor prompt sends no bullet-order rule", () => {
-    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).not.toMatch(/bullets that match the job first/i);
-    expect(DEFAULT_TAILOR_SYSTEM_PROMPT).not.toMatch(/order (the |each role's )?bullets/i);
+    const bulletLines = DEFAULT_TAILOR_SYSTEM_PROMPT.split("\n").filter((l) => /bullet/i.test(l));
+    expect(bulletLines.length).toBeGreaterThan(0);
+    for (const line of bulletLines) {
+      expect(line).not.toMatch(/\b(first|order|reorder|relevant|relevance)\b/i);
+    }
   });
 
   it("tailor prompt mirrors job terms in prose only and keeps the CV stack spelling", () => {
