@@ -188,8 +188,8 @@ T5 → T6 → T7
 
 **Done when**:
 
-- [ ] New test renders an item with `skills: ["Go", "Java"]` and asserts `Stack: Go, Java` after the last bullet
-- [ ] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
+- [x] New test renders an item with `skills: ["Go", "Java"]` and asserts `Stack: Go, Java` after the last bullet
+- [x] Gate check passes: `pnpm test`; then `pnpm build && pnpm typecheck && pnpm lint`
 
 **Tests**: unit
 **Gate**: full
