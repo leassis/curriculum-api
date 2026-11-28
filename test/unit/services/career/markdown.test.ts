@@ -31,6 +31,20 @@ describe("library markdown", () => {
     expect(md).toBe("## Skills\n\n### Backend\nGo, SQL\n\n## Languages\n\n### English\n*Fluent*");
   });
 
+  it("writes the Stack line after the bullets in stored order", () => {
+    for (const kind of ["experience", "project"] as const) {
+      const md = renderItemsMarkdown([
+        item(kind, {
+          title: "Role",
+          startYear: 2020,
+          bullets: ["One", "Two"],
+          skills: ["Go", "Java"],
+        }),
+      ]);
+      expect(md.endsWith("- One\n- Two\nStack: Go, Java"), kind).toBe(true);
+    }
+  });
+
   it("omits the meta line when a kind has no parts to show", () => {
     expect(renderItemsMarkdown([item("honour", { title: "Award", text: "Won it." })])).toBe(
       "## Honours\n\n### Award\nWon it.",
