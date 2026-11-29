@@ -341,8 +341,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C13, C13b, C48 pass
-- [ ] Gate check passes: `pnpm test:unit && pnpm test:int`
+- [x] Tests named in C13, C13b, C48 pass
+- [x] Gate check passes: `pnpm test:unit && pnpm test:int`
 
 **Tests**: unit + integration
 **Gate**: full

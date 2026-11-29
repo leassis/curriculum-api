@@ -214,6 +214,13 @@ function headerFieldsFor(keys: string[] | undefined, existing: string[]): string
   return existing.every((k) => kept.includes(k)) ? null : kept;
 }
 
+/** The form's "Early Career" checkbox; only experience items carry the mark. */
+function earlyCareerMark(kind: Kind, body: Record<string, unknown>): { earlyCareer?: boolean } {
+  if (kind !== "experience") return {};
+  const value = body.earlyCareer;
+  return { earlyCareer: typeof value === "string" && value !== "" };
+}
+
 export class ResumeService {
   constructor(
     protected readonly resumes: ResumeRepo,
@@ -401,6 +408,7 @@ export class ResumeService {
   async addItem(id: string, kind: Kind, body: Record<string, unknown>): Promise<Resume> {
     const item = {
       ...normalizeItem({ ...itemFromForm(kind, body), id: randomUUID() }),
+      ...earlyCareerMark(kind, body),
       sourceId: null,
     };
     return this.changeItems(id, (items) => addItem(items, item));
@@ -421,6 +429,7 @@ export class ResumeService {
       if (!existing) throw new NotFoundError(ITEM_NOT_FOUND);
       const edited = {
         ...normalizeItem({ ...itemFromForm(existing.kind, body), id: itemId, kind: existing.kind }),
+        ...earlyCareerMark(existing.kind, body),
         sourceId: existing.sourceId,
       };
       return replaceItem(items, itemId, edited) as ResumeItem[];
