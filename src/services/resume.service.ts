@@ -166,7 +166,7 @@ function isHttpUrl(value: string): boolean {
 export type { PrintData, PrintItem } from "../print/template.js";
 
 /** A Career Item without its internal references (`id`, `sourceId`), as the print template gets it. */
-function toPrintItem(item: CareerItem): PrintItem {
+function toPrintItem(item: CareerItem & { earlyCareer?: boolean }): PrintItem {
   return {
     kind: item.kind,
     title: item.title,
@@ -181,6 +181,7 @@ function toPrintItem(item: CareerItem): PrintItem {
     bullets: [...item.bullets],
     skills: [...item.skills],
     level: item.level,
+    earlyCareer: item.earlyCareer === true,
   };
 }
 
@@ -501,7 +502,7 @@ export class ResumeService {
     const selected = resume.headerFields;
     const header = selected === null ? items : items.filter((i) => selected.includes(i.key));
     const { headline = "", summary = "", items: career = [] } = resume.document ?? {};
-    return this.buildPrint(header, { headline, summary, items: career }, items);
+    return this.buildPrint("resume", header, { headline, summary, items: career }, items);
   }
 
   async profilePrintData(): Promise<PrintData> {
@@ -513,7 +514,7 @@ export class ResumeService {
       summary: profile?.summary ?? "",
       items: career,
     };
-    return this.buildPrint(items, content, items, profile);
+    return this.buildPrint("profile", items, content, items, profile);
   }
 
   async download(id: string): Promise<Download> {
@@ -615,8 +616,13 @@ export class ResumeService {
   }
 
   private async buildPrint(
+    document: PrintData["document"],
     header: ContactItem[],
-    content: { headline: string; summary: string; items: CareerItem[] },
+    content: {
+      headline: string;
+      summary: string;
+      items: (CareerItem & { earlyCareer?: boolean })[];
+    },
     allFields: ContactItem[],
     known?: Profile | null,
   ): Promise<PrintData> {
@@ -637,6 +643,7 @@ export class ResumeService {
       ]),
     ];
     return {
+      document,
       fullName: profile?.fullName ?? "",
       header: header.map(({ key, label, value }) => ({ key, label, value })),
       headline,

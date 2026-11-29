@@ -6,8 +6,13 @@ import { FULL_NAME, resumeSetup } from "../../support/resumes";
 
 const draft = { title: "Backend / Acme", jobDescription: "jd" };
 
-const withoutIds = (items: (CareerItem & { sourceId?: string | null })[]): PrintItem[] =>
-  items.map(({ id: _id, sourceId: _sourceId, ...rest }) => rest);
+const withoutIds = (
+  items: (CareerItem & { sourceId?: string | null; earlyCareer?: boolean })[],
+): PrintItem[] =>
+  items.map(({ id: _id, sourceId: _sourceId, earlyCareer, ...rest }) => ({
+    ...rest,
+    earlyCareer: earlyCareer === true,
+  }));
 
 async function stored(structured: unknown) {
   const setup = await resumeSetup();
@@ -31,6 +36,43 @@ describe("resume print data", () => {
     }
     expect(data.pageSize).toBe("A4");
     expect(data.fullName).toBe(FULL_NAME);
+  });
+
+  it("tells a resume from the profile and marks early career items", async () => {
+    const doc = sampleDocumentV2();
+    const [first, second] = doc.items;
+    if (!first || !second) throw new Error("sample changed");
+    first.earlyCareer = true;
+    const { resumes, id } = await stored(doc);
+    const data = await resumes.printData(id);
+    expect(data.document).toBe("resume");
+    expect(data.items.map((i) => i.earlyCareer)).toEqual(doc.items.map((i) => i === first));
+    // the existing fields are all still there
+    expect(data.items[1]).toStrictEqual(withoutIds([second])[0]);
+    const profile = await resumes.profilePrintData();
+    expect(profile.document).toBe("profile");
+    expect(profile.items.length).toBeGreaterThan(0);
+    expect(profile.items.every((i) => i.earlyCareer === false)).toBe(true);
+    for (const key of [
+      "fullName",
+      "header",
+      "headline",
+      "summary",
+      "pageSize",
+      "empty",
+      "warnings",
+    ]) {
+      expect(profile).toHaveProperty(key);
+      expect(data).toHaveProperty(key);
+    }
+  });
+
+  it("keeps courses as kind course", async () => {
+    const { resumes, id } = await stored(sampleDocumentV2());
+    const data = await resumes.printData(id);
+    expect(data.items.filter((i) => i.kind === "course").map((i) => i.title)).toEqual([
+      "Distributed Systems",
+    ]);
   });
 
   it("returns the profile headline, summary and library items", async () => {
