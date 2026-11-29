@@ -69,26 +69,10 @@ export function restoreNote(item: CareerItem): Omission {
   };
 }
 
-export const COLLAPSE_YEARS = 15;
-
-export function collapseOldRoles(
-  doc: ResumeDocument,
-  todayYear: number,
-): { doc: ResumeDocument; notes: Omission[] } {
-  const notes: Omission[] = [];
-  const items = doc.items.map((item) => {
-    const old =
-      item.kind === "experience" &&
-      !item.current &&
-      item.endYear !== null &&
-      item.endYear < todayYear - COLLAPSE_YEARS;
-    if (!old) return item;
-    if (item.bullets.length <= 1 && item.text === "") return item;
-    notes.push({
-      what: describeItem(item),
-      reason: `Ended more than ${COLLAPSE_YEARS} years ago; shortened to one bullet.`,
-    });
-    return { ...item, bullets: item.bullets.slice(0, 1), text: "" };
-  });
-  return { doc: { ...doc, items }, notes };
+/** One Omission per library course the document leaves out. */
+export function courseNotes(library: CareerItem[], doc: ResumeDocument): Omission[] {
+  const kept = new Set(doc.items.map((i) => i.sourceId));
+  return library
+    .filter((i) => i.kind === "course" && !kept.has(i.id))
+    .map((i) => ({ what: describeItem(i), reason: "Left out for this job." }));
 }

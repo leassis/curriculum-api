@@ -332,13 +332,12 @@ export class ResumeService {
       let reason: Extract<FinishResult, { ok: false }>["reason"];
       try {
         const { object, model } = await this.llm.generateObject(request);
-        const finished = finish(items, ids, object, this.now());
+        const finished = finish(items, ids, object, { earlyCareer: new Set() });
         if (finished.ok) {
           const { assessment } = finished;
-          if (finished.restored > 0 || finished.collapsed > 0) {
+          if (finished.restored > 0) {
             this.logger.info("tailor assessment notes", {
               restored: finished.restored,
-              collapsed: finished.collapsed,
             });
           }
           return this.update(id, {

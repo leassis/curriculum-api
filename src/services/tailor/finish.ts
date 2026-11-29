@@ -3,7 +3,7 @@ import { type AssembleFailure, assemble } from "./assemble.js";
 import {
   type Assessment,
   checkAssessment,
-  collapseOldRoles,
+  courseNotes,
   describeItem,
   filterMissingSkills,
   restoreNote,
@@ -19,25 +19,34 @@ export type FinishResult =
       assessment: Assessment;
       jobDescriptionShort: string | null;
       restored: number;
-      collapsed: number;
     }
   | { ok: false; reason: AssembleFailure | "assessment" };
 
+/** Marks the items whose library source is in `ids` as Early Career. */
+export function markEarlyCareer(doc: ResumeDocument, ids: Set<string>): ResumeDocument {
+  return {
+    ...doc,
+    items: doc.items.map((i) =>
+      i.sourceId !== null && ids.has(i.sourceId) ? { ...i, earlyCareer: true } : i,
+    ),
+  };
+}
+
 /**
- * Turns the model's output into the stored document and assessment: assembles the document,
- * shortens old roles, and orders omissions as the model's cuts, then code's restores, then code's
- * collapses.
+ * Turns the model's output into the stored document and assessment: assembles the document, marks
+ * Early Career roles, and orders omissions as the model's cuts, then code's restores, then the
+ * courses left out.
  */
 export function finish(
   library: CareerItem[],
   ids: Map<string, string>,
   out: TailorOutput,
-  today: Date,
+  opts: { earlyCareer: Set<string> },
 ): FinishResult {
   const assembled = assemble(library, ids, out);
   if (!assembled.ok) return assembled;
   if (!checkAssessment(out)) return { ok: false, reason: "assessment" };
-  const { doc, notes: collapseNotes } = collapseOldRoles(assembled.doc, today.getUTCFullYear());
+  const doc = markEarlyCareer(assembled.doc, opts.earlyCareer);
   const restoreNotes = assembled.restored.filter((i) => i.kind === "experience").map(restoreNote);
   // The model sees items as per-call ids (c1, c2…); stored omissions name the item instead.
   const labels = new Map(library.map((i) => [ids.get(i.id), describeItem(i)]));
@@ -63,11 +72,10 @@ export function finish(
       omissions: [
         ...modelCuts.map((o) => ({ what: cleanLine(o.what), reason: cleanLine(o.reason) })),
         ...restoreNotes,
-        ...collapseNotes,
+        ...courseNotes(library, doc),
       ],
     },
     jobDescriptionShort: shortJobDescription(out.job_description_short),
     restored: restoreNotes.length,
-    collapsed: collapseNotes.length,
   };
 }
