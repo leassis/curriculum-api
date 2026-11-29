@@ -364,6 +364,9 @@ Proof: walk - print a profile whose title holds `→` (Sr. Software Engineer →
 **C41** - The resume print route sends target 2; the profile route none (PRS-26, PRS-27)
 Proof: run unit | ✓ print routes > sends the page target for resumes only
 
+**C42** - The print pages' CSP allows `data:` fonts, no other admin page's does (PRS-36, edge 4)
+Proof: run unit | ✓ security headers > lets the print pages load data: fonts and no other admin page
+
 ---
 
 ## Handoff
