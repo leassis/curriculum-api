@@ -49,16 +49,15 @@ describe("admin print", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(`<h1>${FULL_NAME}</h1>`);
-    expect(html.indexOf("Email: ada@example.com")).toBeGreaterThan(-1);
-    expect(html.indexOf("Email: ada@example.com")).toBeLessThan(html.indexOf("Phone: +44"));
-    expect(html).not.toContain("City: London");
+    expect(html).toContain('<p class="contact">ada@example.com · +44 20 7946 0958</p>');
+    expect(html).not.toContain("London");
     expect(html).toContain("<h2>Experience</h2>");
     expect(html).toContain("<h3>Lead</h3>");
     expect(html).toContain("<strong>Built</strong>");
     expect(html).not.toContain("<script>alert");
     const h1 = html.indexOf("<h1>");
-    expect(html.indexOf("Email: ada")).toBeGreaterThan(h1);
-    expect(html.indexOf("<h2>Experience")).toBeGreaterThan(html.indexOf("Phone: +44"));
+    expect(html.indexOf("ada@example.com")).toBeGreaterThan(h1);
+    expect(html.indexOf("<h2>Experience")).toBeGreaterThan(html.indexOf("+44 20"));
   });
 
   it("renders the default template on both routes when no template is set", async () => {
@@ -68,7 +67,7 @@ describe("admin print", () => {
       expect(html).toContain("@page { size: A4; margin: 18mm 20mm 20mm 20mm;");
       expect(html).toMatch(/<body>\s*<p class="screen-only">\s*<button id="print-button"/);
       expect(html).toMatch(/<header>\s*<h1>Ada Lovelace<\/h1>/);
-      expect(html).toContain('<ul class="contact">');
+      expect(html).toContain('<p class="contact">');
       expect(html).toContain("<main>");
     }
   });
@@ -76,7 +75,7 @@ describe("admin print", () => {
   it("prints all fields when header fields are null", async () => {
     const { get, id } = await withResume();
     const html = await (await get(`/admin/resumes/${id}/print`)).text();
-    for (const line of ["Email: ada@example.com", "Phone: +44 20 7946 0958", "City: London"]) {
+    for (const line of ["ada@example.com", "+44 20 7946 0958", "London"]) {
       expect(html).toContain(line);
     }
   });
@@ -87,7 +86,7 @@ describe("admin print", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(`<h1>${FULL_NAME}</h1>`);
-    for (const line of ["Email: ada@example.com", "Phone: +44 20 7946 0958", "City: London"]) {
+    for (const line of ["ada@example.com", "+44 20 7946 0958", "London"]) {
       expect(html).toContain(line);
     }
     expect(html).toContain("Ten years building payment systems.");
@@ -152,7 +151,8 @@ describe("admin print", () => {
     const html = await (await get(`/admin/resumes/${id}/print`)).text();
     expect(html).toContain("This resume is empty");
     expect(html).toContain(`<h1>${FULL_NAME}</h1>`);
-    expect(html).toContain("Email: ada@example.com");
+    expect(html).toContain('<p class="contact">');
+    expect(html).toContain("ada@example.com");
   });
 
   it("downloads markdown with the attachment filename and header lines", async () => {

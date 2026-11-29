@@ -47,13 +47,44 @@ describe("default print template", () => {
     expect(a4).toMatch(/h1 \{ font-size: 22pt;/);
     expect(a4).toContain('<link rel="icon" href="/favicon.ico"/>');
     expect(a4).toContain("<h1>Ada Lovelace</h1>");
-    expect(a4).toContain(
-      '<ul class="contact"><li>Email: ada@example.com</li><li>City: London</li></ul>',
-    );
+    expect(a4).toContain('<p class="contact">ada@example.com · London</p>');
     expect(a4).toMatch(/<body>\s*<div id="chrome">Chrome<\/div>\s*<header>/);
     const letter = await render(printData({ pageSize: "Letter" }));
     expect(letter).toContain("@page { size: Letter; margin: 18mm 20mm 20mm 20mm;");
     expect(letter).not.toContain('rel="icon"');
+  });
+
+  it("puts the headline under the name", async () => {
+    const html = await render(printData());
+    expect(html).toMatch(
+      /<header><h1>Ada Lovelace<\/h1><p class="headline">Backend engineer<\/p><p class="contact">/,
+    );
+    expect(html).not.toMatch(/<main>[\s\S]*Backend engineer/);
+  });
+
+  it("omits the headline element when the headline is empty", async () => {
+    const html = await render(printData({ headline: "" }));
+    expect(html).not.toContain('class="headline"');
+  });
+
+  it("joins contact values without labels", async () => {
+    const html = await render(
+      printData({
+        header: [
+          { key: "CITY", label: "City", value: "London" },
+          { key: "EMAIL", label: "Email", value: "ada@example.com" },
+          { key: "PHONE", label: "Phone", value: "+44 20 7946 0958" },
+        ],
+      }),
+    );
+    expect(html).toContain('<p class="contact">London · ada@example.com · +44 20 7946 0958</p>');
+    expect(html).not.toMatch(/Email:|City:|Phone:/);
+  });
+
+  it("omits the contact line without fields", async () => {
+    const html = await render(printData({ header: [] }));
+    expect(html).not.toContain('class="contact"');
+    expect(html).toContain("<h1>Ada Lovelace</h1>");
   });
 
   it("loads nothing from the network", async () => {
