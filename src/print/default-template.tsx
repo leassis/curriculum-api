@@ -30,27 +30,15 @@ function ItemView({ item }: { item: PrintItem }) {
   const meta = metaLine(item);
   if (item.kind === "certification" || item.kind === "course") {
     return (
-      <>
-        <h3 class="line">
-          {item.title}
-          {meta ? (
-            <>
-              {" "}
-              <span class="level">{meta}</span>
-            </>
-          ) : null}
-        </h3>
-        <Text text={item.text} />
-        {item.bullets.length > 0 ? (
-          <ul>
-            {item.bullets.map((bullet) => (
-              <li>
-                <Inline text={bullet} />
-              </li>
-            ))}
-          </ul>
+      <h3 class="line">
+        {item.title}
+        {meta ? (
+          <>
+            {" "}
+            <span class="level">{meta}</span>
+          </>
         ) : null}
-      </>
+      </h3>
     );
   }
   return (
@@ -87,7 +75,7 @@ export const defaultTemplate =
         <meta name="robots" content="noindex" />
         <title>{data.fullName || "Resume"}</title>
         {faviconUrl ? <link rel="icon" href={faviconUrl} /> : null}
-        <style>{raw(printCss(data.pageSize === "Letter" ? "Letter" : "A4"))}</style>
+        <style>{raw(printCss(data.pageSize === "Letter" ? "Letter" : "A4", data.fullName))}</style>
       </head>
       <body>
         {chrome}

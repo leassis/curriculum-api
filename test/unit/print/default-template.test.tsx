@@ -43,7 +43,7 @@ async function render(data: PrintData, faviconUrl?: string): Promise<string> {
 describe("default print template", () => {
   it("keeps the stylesheet, favicon, header and chrome first", async () => {
     const a4 = await render(printData(), "/favicon.ico");
-    expect(a4).toContain("@page { size: A4; margin: 16mm 18mm; }");
+    expect(a4).toContain("@page { size: A4; margin: 18mm 20mm 20mm 20mm;");
     expect(a4).toMatch(/h1 \{ font-size: 22pt;/);
     expect(a4).toContain('<link rel="icon" href="/favicon.ico"/>');
     expect(a4).toContain("<h1>Ada Lovelace</h1>");
@@ -52,8 +52,15 @@ describe("default print template", () => {
     );
     expect(a4).toMatch(/<body>\s*<div id="chrome">Chrome<\/div>\s*<header>/);
     const letter = await render(printData({ pageSize: "Letter" }));
-    expect(letter).toContain("@page { size: Letter; margin: 16mm 18mm; }");
+    expect(letter).toContain("@page { size: Letter; margin: 18mm 20mm 20mm 20mm;");
     expect(letter).not.toContain('rel="icon"');
+  });
+
+  it("loads nothing from the network", async () => {
+    const html = await render(printData({ items: [printItem({ title: "Engineer" })] }));
+    expect(html).not.toMatch(/(?:src|href)="https?:/);
+    expect(html).not.toMatch(/url\(\s*["']?https?:/);
+    expect(html).not.toMatch(/@import/);
   });
 
   it("shows This resume is empty", async () => {
@@ -127,9 +134,6 @@ describe("default print template", () => {
     expect(html).toContain('<h3 class="line">Spanish</h3>');
     expect(html).not.toContain("<em>C1</em>");
     expect(html).not.toContain("<em>Native</em>");
-    expect(html).toMatch(
-      /h3 \.level \{[^}]*font-weight: normal;[^}]*font-style: italic;[^}]*color: #7f8c8d;/,
-    );
   });
 
   it("shows a certification and a course with their meta on one line", async () => {
@@ -151,5 +155,34 @@ describe("default print template", () => {
       '<h3 class="line">AWS SAA <span class="level">Amazon · 2023 – No expiry</span></h3>',
     );
     expect(html).toContain('<h3 class="line">Rust 101 <span class="level">Udemy</span></h3>');
+  });
+
+  it("leaves the details and bullets of a certification and a course out", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({
+            kind: "certification",
+            title: "AWS SAA",
+            organisation: "Amazon",
+            text: "Covers VPC design.",
+            bullets: ["Scored 900"],
+          }),
+          printItem({
+            kind: "course",
+            title: "Rust 101",
+            organisation: "Udemy",
+            text: "Ownership and borrowing.",
+            bullets: ["Built a CLI"],
+          }),
+        ],
+      }),
+    );
+    expect(html).toContain('<h3 class="line">AWS SAA <span class="level">Amazon</span></h3>');
+    expect(html).toContain('<h3 class="line">Rust 101 <span class="level">Udemy</span></h3>');
+    expect(html).not.toContain("Covers VPC design.");
+    expect(html).not.toContain("Scored 900");
+    expect(html).not.toContain("Ownership and borrowing.");
+    expect(html).not.toContain("Built a CLI");
   });
 });

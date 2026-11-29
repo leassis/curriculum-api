@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { printCss as buildCss } from "../../../src/print/style";
 import { resumeApp } from "../../support/resumes";
 
 async function printCss() {
@@ -21,64 +22,128 @@ function rule(css: string, selector: string): string {
 }
 
 describe("admin print style", () => {
-  it("sets Arial 10pt with line height 1.35 in black", async () => {
+  it("declares Carlito from woff2 data URIs", async () => {
     const { css } = await printCss();
-    const body = rule(css, "body");
-    expect(body).toContain("font-family: Arial, Helvetica, sans-serif");
-    expect(body).toContain("font-size: 10pt");
-    expect(body).toContain("line-height: 1.35");
-    expect(body).toContain("color: #000;");
+    const faces = css.match(/@font-face \{[^}]*\}/g) ?? [];
+    for (const weight of [400, 700]) {
+      for (const style of ["normal", "italic"]) {
+        const match = faces.filter(
+          (f) =>
+            f.includes("font-family: Carlito") &&
+            f.includes(`font-weight: ${weight}`) &&
+            f.includes(`font-style: ${style}`),
+        );
+        expect(match.length, `${weight} ${style}`).toBeGreaterThan(0);
+        for (const face of match) {
+          expect(face).toMatch(/src: url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/);
+        }
+      }
+    }
   });
 
-  it("centres the name at 22pt and the contact list in grey", async () => {
+  it("sets Carlito 10.5pt with line height 1.3", async () => {
+    const { css } = await printCss();
+    const body = rule(css, "body");
+    expect(body).toContain("font-family: Carlito, Calibri, Arial, sans-serif");
+    expect(body).toContain("font-size: 10.5pt");
+    expect(body).toContain("line-height: 1.3;");
+    expect(body).toContain("color: #1a1a1a;");
+  });
+
+  it("styles the name left-aligned at 22pt", async () => {
     const { css } = await printCss();
     const h1 = rule(css, "h1");
     expect(h1).toContain("font-size: 22pt");
     expect(h1).toContain("font-weight: bold");
-    expect(h1).toContain("color: #2c3e50");
-    expect(h1).toContain("text-align: center");
-    const contact = rule(css, "ul.contact");
-    expect(contact).toContain("justify-content: center");
+    expect(h1).toContain("color: #1a1a1a");
+    expect(h1).toContain("text-align: left");
+    expect(h1).not.toContain("center");
+  });
+
+  it("closes the header with a navy rule", async () => {
+    const { css } = await printCss();
+    expect(rule(css, "header")).toContain("border-bottom: 1px solid #1f3a5f");
+    const headline = rule(css, "header .headline");
+    expect(headline).toContain("font-size: 12pt");
+    expect(headline).toContain("color: #1f3a5f");
+    const contact = rule(css, "header .contact");
+    expect(contact).toContain("font-size: 10pt");
     expect(contact).toContain("color: #555555");
   });
 
-  it("styles h2 as uppercase, h3 and the line under it", async () => {
+  it("styles h2 in navy title case", async () => {
     const { css } = await printCss();
     const h2 = rule(css, "h2");
     for (const d of [
-      "font-size: 12pt",
+      "font-size: 13pt",
       "font-weight: bold",
-      "color: #2c3e50",
-      "text-transform: uppercase",
+      "color: #1f3a5f",
       "text-align: left",
     ]) {
       expect(h2).toContain(d);
     }
+    expect(h2).not.toContain("text-transform");
     const h3 = rule(css, "h3");
-    for (const d of ["font-size: 12pt", "font-weight: bold", "color: #000", "text-align: left"]) {
+    for (const d of ["font-size: 11pt", "font-weight: bold", "text-align: left"]) {
       expect(h3).toContain(d);
     }
-    const date = rule(css, "h3 + p");
-    expect(date).toContain("font-style: italic");
-    expect(date).toContain("color: #7f8c8d");
+    const meta = rule(css, "p.meta");
+    expect(meta).toContain("font-style: italic");
+    expect(meta).toContain("color: #555555");
+    expect(rule(css, "p.stack")).toContain("color: #555555");
   });
 
-  it("keeps the page rule for A4 and Letter on both print pages", async () => {
+  it("indents bullets 12pt as a disc list", async () => {
+    const { css } = await printCss();
+    expect(rule(css, "ul, ol")).toContain("padding-left: 12pt");
+    expect(rule(css, "ul")).toContain("list-style: disc");
+  });
+
+  it("prints the name and page number in the footer", () => {
+    const css = buildCss("A4", "Ada Lovelace");
+    expect(css).toMatch(
+      /@bottom-right \{ content: "Ada Lovelace · " counter\(page\);[^}]*font-size: 8pt;[^}]*color: #777777;/,
+    );
+  });
+
+  it("prints only the page number without a name", () => {
+    const css = buildCss("A4", "");
+    expect(css).toMatch(/@bottom-right \{ content: counter\(page\);/);
+    expect(css).not.toContain(" · ");
+  });
+
+  it("cannot be broken out of by a name", () => {
+    const css = buildCss("A4", 'Ada "</style><script>');
+    expect(css).not.toContain("</style>");
+    expect(css).toContain('\\"');
+  });
+
+  it("keeps the page margins for A4 and Letter", async () => {
     const { get, id, settingsRepo } = await withResume();
     const pages = ["/admin/profile/print", `/admin/resumes/${id}/print`];
-    for (const url of pages) {
-      expect(await (await get(url)).text()).toContain("@page { size: A4; margin: 16mm 18mm; }");
+    for (const size of ["A4", "Letter"]) {
+      settingsRepo.rows["print.pageSize"] = size;
+      for (const url of pages) {
+        expect(await (await get(url)).text()).toContain(
+          `@page { size: ${size}; margin: 18mm 20mm 20mm 20mm;`,
+        );
+      }
     }
+  });
+
+  it("sets the page size from the setting", async () => {
+    const { get, settingsRepo } = await withResume();
+    const size = async () =>
+      (await (await get("/admin/profile/print")).text()).match(/@page \{ size: (\w+);/)?.[1];
+    expect(await size()).toBe("A4");
     settingsRepo.rows["print.pageSize"] = "Letter";
-    for (const url of pages) {
-      expect(await (await get(url)).text()).toContain("@page { size: Letter; margin: 16mm 18mm; }");
-    }
+    expect(await size()).toBe("Letter");
   });
 
   it("keeps headings with the content after them", async () => {
     const { css } = await printCss();
     expect(rule(css, "h1, h2, h3, h4, h5, h6")).toContain("break-after: avoid");
-    const date = rule(css, "h3 + p");
+    const date = rule(css, "h3 + p.meta");
     expect(date).toContain("break-before: avoid");
     expect(date).toContain("break-after: avoid");
   });
