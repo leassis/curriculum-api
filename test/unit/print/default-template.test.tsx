@@ -165,7 +165,7 @@ describe("default print template", () => {
     expect(html).toContain('<h3>BSc</h3><p class="meta">State University · 2012 – 2016</p>');
   });
 
-  it("shows a certification and a course with meta line and text", async () => {
+  it("shows a certification with meta line and text and a course with meta line only", async () => {
     const html = await render(
       printData({
         items: [
@@ -190,9 +190,8 @@ describe("default print template", () => {
     expect(html).toContain(
       '<h3>AWS SAA</h3><p class="meta">Amazon · 2023 – No expiry</p><p>Covers VPC design.</p>',
     );
-    expect(html).toContain(
-      '<h3>Rust 101</h3><p class="meta">Udemy</p><p>Ownership and borrowing.</p>',
-    );
+    expect(html).toContain('<h3>Rust 101</h3><p class="meta">Udemy</p>');
+    expect(html).not.toContain("Ownership and borrowing.");
     expect(html).not.toContain("Scored 900");
     expect(html).not.toContain("<ul><li>");
   });
