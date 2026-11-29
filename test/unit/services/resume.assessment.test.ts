@@ -34,7 +34,7 @@ const oldRole = () =>
   });
 
 describe("resume assessment", () => {
-  it("stores model omissions, then restore notes, then collapse notes", async () => {
+  it("stores model omissions, then restore notes, then left-out courses", async () => {
     const library = [...sampleLibrary().items, oldRole()];
     const old = library[library.length - 1];
     const text = replyFor(
@@ -45,7 +45,7 @@ describe("resume assessment", () => {
         missing_skills: ["typescript", " Terraform ", "terraform", "Go"],
         omissions: [{ what: " A bullet ", reason: "Off topic" }],
       },
-      [SAMPLE_IDS.english, old?.id as string],
+      [SAMPLE_IDS.english, SAMPLE_IDS.course, old?.id as string],
     );
     const { resumes, repo, logs } = await resumeSetup({ items: library, mock: { text } });
     const { id } = await resumes.create(draft);
@@ -60,10 +60,7 @@ describe("resume assessment", () => {
           what: "Analyst at Initech Legacy",
           reason: "Experience items are always kept; restored by code.",
         },
-        {
-          what: "Analyst at Initech Legacy",
-          reason: "Ended more than 15 years ago; shortened to one bullet.",
-        },
+        { what: "Distributed Systems at Online School", reason: "Left out for this job." },
       ],
     });
     expect(repo.rows[0]).toMatchObject({
@@ -72,7 +69,7 @@ describe("resume assessment", () => {
       missingSkills: ["Terraform", "Go"],
     });
     expect(logs.filter((l) => l.level === "info")).toEqual([
-      { level: "info", message: "tailor assessment notes", data: { restored: 1, collapsed: 1 } },
+      { level: "info", message: "tailor assessment notes", data: { restored: 1 } },
     ]);
   });
 

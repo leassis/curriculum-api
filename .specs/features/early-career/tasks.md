@@ -207,8 +207,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C9, C31, C38 pass; "old role collapse" tests rewritten to EC-38
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C9, C31, C38 pass; "old role collapse" tests rewritten to EC-38
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

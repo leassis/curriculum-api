@@ -3,8 +3,6 @@ import { finish } from "../../../../src/services/tailor/finish";
 import { annotate, type TailorOutput } from "../../../../src/services/tailor/output";
 import { item } from "../../../support/career";
 
-const TODAY = new Date("2026-11-23T12:00:00Z");
-
 function keep(library: ReturnType<typeof item>[], ids = new Set(library.map((i) => i.id))) {
   const tags = annotate(library);
   return library
@@ -21,6 +19,7 @@ function run(
   library: ReturnType<typeof item>[],
   items: TailorOutput["items"],
   overrides: Partial<TailorOutput> = {},
+  earlyCareer = new Set<string>(),
 ) {
   const out: TailorOutput = {
     headline: "h",
@@ -34,7 +33,7 @@ function run(
     job_description_short: "- Backend engineer",
     ...overrides,
   };
-  return finish(library, annotate(library), out, TODAY);
+  return finish(library, annotate(library), out, { earlyCareer });
 }
 
 function ok(result: ReturnType<typeof run>) {
@@ -42,39 +41,70 @@ function ok(result: ReturnType<typeof run>) {
   return result;
 }
 
-const oldRole = () =>
-  item("experience", {
-    title: "Analyst",
-    organisation: "Initech",
-    startYear: 2000,
-    endYear: 2008,
-    text: "Reported.",
-    bullets: ["One", "Two", "Three"],
-  });
-
 describe("finish", () => {
-  it("orders omissions model, then restore notes, then collapse notes", () => {
-    const old = oldRole();
+  it("orders omissions model, then restore notes, then left-out courses", () => {
     const dropped = item("education", { title: "BSc", organisation: "State" });
-    const library = [old, dropped];
+    const exp = item("experience", { title: "Analyst", organisation: "Initech", startYear: 2000 });
+    const kotlin = item("course", {
+      title: "Kotlin for Java Developers",
+      organisation: "Coursera",
+    });
+    const library = [exp, dropped, kotlin];
     const result = ok(
-      run(library, keep(library, new Set([old.id])), {
+      run(library, keep(library, new Set([dropped.id])), {
         omissions: [{ what: "  A bullet ", reason: "Off topic" }],
       }),
     );
     expect(result.assessment.omissions).toEqual([
       { what: "A bullet", reason: "Off topic" },
-      {
-        what: "Analyst at Initech",
-        reason: "Ended more than 15 years ago; shortened to one bullet.",
-      },
+      { what: "Analyst at Initech", reason: "Experience items are always kept; restored by code." },
+      { what: "Kotlin for Java Developers at Coursera", reason: "Left out for this job." },
     ]);
-    expect(result.restored).toBe(0);
-    expect(result.collapsed).toBe(1);
+    expect(result.restored).toBe(1);
     expect(result.assessment).toMatchObject({
       score: 72,
       rationale: "Covers the core requirements.",
     });
+  });
+
+  it("lists each left-out course as an omission by title and organisation", () => {
+    const kept = item("course", { title: "Go", organisation: "Udemy" });
+    const left = item("course", { title: "Kotlin for Java Developers", organisation: "Coursera" });
+    const library = [kept, left];
+    const result = ok(run(library, keep(library, new Set([kept.id]))));
+    expect(result.assessment.omissions).toEqual([
+      { what: "Kotlin for Java Developers at Coursera", reason: "Left out for this job." },
+    ]);
+    expect(result.doc.items.map((i) => i.sourceId)).toEqual([kept.id]);
+  });
+
+  it("keeps early career roles with the library title, organisation, location and dates", () => {
+    const old = item("experience", {
+      title: "Software Engineer",
+      organisation: "Crefisa S/A",
+      location: "São Paulo",
+      startYear: 2003,
+      endYear: 2007,
+      bullets: ["Built the loan engine", "Ran nightly batch"],
+    });
+    const recent = item("experience", { title: "Lead", startYear: 2015, endYear: 2020 });
+    const library = [old, recent];
+    const tags = annotate(library);
+    const items = keep(library).map((o) =>
+      o.source_id === tags.get(old.id) ? { ...o, bullets: ["Highlight"], title: "Invented" } : o,
+    );
+    const result = ok(run(library, items, {}, new Set([old.id])));
+    const stored = result.doc.items.find((i) => i.sourceId === old.id);
+    expect(stored).toMatchObject({
+      earlyCareer: true,
+      title: "Software Engineer",
+      organisation: "Crefisa S/A",
+      location: "São Paulo",
+      startYear: 2003,
+      endYear: 2007,
+      bullets: ["Highlight"],
+    });
+    expect(result.doc.items.find((i) => i.sourceId === recent.id)?.earlyCareer).toBeUndefined();
   });
 
   it("replaces this call's ids in omissions with item labels", () => {
@@ -135,12 +165,25 @@ describe("finish", () => {
     expect(result.restored).toBe(0);
   });
 
-  it("collapses a restored old role", () => {
-    const result = ok(run([oldRole()], []));
-    expect(result.doc.items[0]).toMatchObject({ bullets: ["One"], text: "" });
-    expect(result.assessment.omissions.map((o) => o.reason)).toEqual([
+  it("never shortens a role because of its age", () => {
+    const old = item("experience", {
+      title: "Analyst",
+      organisation: "Initech",
+      startYear: 1980,
+      endYear: 1996,
+      text: "Reported.",
+      bullets: ["One", "Two", "Three", "Four"],
+    });
+    const kept = ok(run([old], keep([old])));
+    expect(kept.doc.items[0]).toMatchObject({ bullets: ["One", "Two", "Three", "Four"] });
+    expect(kept.assessment.omissions).toEqual([]);
+    const restored = ok(run([old], []));
+    expect(restored.doc.items[0]).toMatchObject({
+      text: "Reported.",
+      bullets: ["One", "Two", "Three", "Four"],
+    });
+    expect(restored.assessment.omissions.map((o) => o.reason)).toEqual([
       "Experience items are always kept; restored by code.",
-      "Ended more than 15 years ago; shortened to one bullet.",
     ]);
   });
 
@@ -163,7 +206,11 @@ describe("finish", () => {
       "language",
       "skill_group",
     ]);
-    expect(result.assessment.omissions).toHaveLength(1);
+    // the restored experience, and the course the model left out
+    expect(result.assessment.omissions.map((o) => o.reason)).toEqual([
+      "Experience items are always kept; restored by code.",
+      "Left out for this job.",
+    ]);
     expect(result.restored).toBe(1);
   });
 
