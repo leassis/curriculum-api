@@ -70,7 +70,7 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 12. PRS-12: IF the summary is empty THEN the default template SHALL render no "Professional Summary" heading
 13. PRS-13: The default template SHALL render each section heading as an `h2` with the kind's section name, unchanged in case (no `text-transform`), at 13pt bold in `#1f3a5f`, in the existing kind order
 14. PRS-14: The default template SHALL render an experience, project or education item as an `h3` title at 11pt bold, then its meta line (`metaLine`) in italic `#555555`, then its text, then its bullets
-15. PRS-15: The default template SHALL render a certification or course item as an `h3` title, then its meta line in italic `#555555`, then its text
+15. PRS-15: The default template SHALL render a certification item as an `h3` title, then its meta line in italic `#555555`, then its text; and a course item as an `h3` title, then its meta line, with no text
 16. PRS-16: The default template SHALL render bullets as a disc list indented 12pt, with inline markdown rendered by `Inline` (so `**x**` becomes `<strong>x</strong>`)
 17. PRS-17: WHERE an experience or project item has skills the default template SHALL render one line with a bold `Stack:` label followed by the skills joined by `, `, in `#555555`
 18. PRS-18: The default template SHALL render each skill group as one line: its title in bold followed by `:`, then its skills joined by `, `
@@ -165,6 +165,7 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 | `resume-p2.png`: an "Early Career" section with one line per old role | No Early Career section; old roles print as Experience items | y - AD-017 |
 | `resume-p2.png`: one "Education & Certification" section as a bullet list | Separate Education, Certifications and Courses sections, as `curriculum-p4.png` | y - AD-017 |
 | `resume-p2.png`: languages on one bulleted line (`English (C1) · Portuguese (Native) · Dutch (A1)`) | One language per line, as `curriculum-p4.png` | y - AD-017 |
+| `curriculum-p4.png`: each course shows its text under the meta line | A course prints its title and meta line only; its text is left out | y - user: "remove the course details from the template" (2026-11-29) |
 | `resume-p1.png`, `resume-p2.png`: no Stack line under resume roles | A Stack line under each role that has a stack | y - AD-017 |
 
 ## Sources

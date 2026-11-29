@@ -298,8 +298,8 @@ Proof: run unit | ✓ admin print style > styles h2 in navy title case
 **C19** - Experience, project and education: title, italic meta line, text, bullets (PRS-14, AC 14)
 Proof: run unit | ✓ default print template > shows title, meta line, text and bullets of an experience
 
-**C20** - Certification and course: title, meta line, text (PRS-15, AC 15)
-Proof: run unit | ✓ default print template > shows a certification and a course with meta line and text
+**C20** - Certification: title, meta line, text; course: title and meta line only (PRS-15, AC 15)
+Proof: run unit | ✓ default print template > shows a certification with meta line and text and a course with meta line only
 
 **C21** - Bullets indented 12pt with `**x**` as `<strong>x</strong>` (PRS-16, AC 16)
 Proof: run unit | ✓ default print template > renders bold inside bullets

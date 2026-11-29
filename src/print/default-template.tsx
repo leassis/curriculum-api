@@ -29,7 +29,7 @@ function ItemView({ item }: { item: PrintItem }) {
     <>
       <h3>{item.title}</h3>
       {meta ? <p class="meta">{meta}</p> : null}
-      <Text text={item.text} />
+      {item.kind === "course" ? null : <Text text={item.text} />}
     </>
   );
   if (item.kind === "certification" || item.kind === "course") return head;
