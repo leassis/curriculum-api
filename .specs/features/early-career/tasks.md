@@ -226,8 +226,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Test named in C44 passes
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Test named in C44 passes
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

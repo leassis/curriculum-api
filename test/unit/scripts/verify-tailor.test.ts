@@ -5,8 +5,6 @@ import { exitCode, fixture, formatResults, runChecks } from "../../../scripts/ve
 import type { Assessment } from "../../../src/services/tailor/assessment";
 import type { ResumeDocument } from "../../../src/services/tailor/document";
 
-const TODAY = new Date("2026-11-23T00:00:00Z");
-
 function itemStrings(
   i: ResumeDocument["items"][number] | ReturnType<typeof fixture>["library"][number],
 ) {
@@ -23,6 +21,7 @@ function passingDoc(): ResumeDocument {
       ...i,
       bullets: i.id === fix.oldRoleId ? i.bullets.slice(0, 1) : i.bullets,
       text: i.id === fix.oldRoleId ? "" : i.text,
+      ...(i.id === fix.oldRoleId ? { earlyCareer: true } : {}),
       sourceId: i.id,
     })),
   };
@@ -46,7 +45,7 @@ describe("verify tailor", () => {
     const old = fix.library.find((i) => i.id === fix.oldRoleId);
     expect(old?.kind).toBe("experience");
     expect(old?.current).toBe(false);
-    expect(old?.endYear ?? 9999).toBeLessThan(TODAY.getUTCFullYear() - 15);
+    expect(old?.endYear ?? 9999).toBeLessThanOrEqual(2007);
     expect(old?.bullets.length).toBeGreaterThanOrEqual(3);
 
     const project = fix.library.find((i) => i.kind === "project");
@@ -55,9 +54,9 @@ describe("verify tailor", () => {
     expect(fix.jobDescription.toLowerCase()).not.toContain("flutter");
   });
 
-  it("reports pass or fail for each of the four checks", () => {
+  it("checks the old role is marked early career", () => {
     const fix = fixture();
-    const pass = runChecks(passingDoc(), passingAssessment(), fix, TODAY);
+    const pass = runChecks(passingDoc(), passingAssessment(), fix);
     expect(pass.map((r) => r.pass)).toEqual([true, true, true, true]);
     expect(formatResults(pass).map((l) => l.slice(0, 5))).toEqual([
       "PASS ",
@@ -73,14 +72,14 @@ describe("verify tailor", () => {
       ...passingAssessment(),
       omissions: [{ what: "Recipe organiser", reason: "  " }],
     };
-    const uncollapsed = passingDoc();
-    const oldItem = uncollapsed.items.find((i) => i.sourceId === fix.oldRoleId);
-    if (oldItem) oldItem.bullets = ["a", "b", "c"];
+    const unmarked = passingDoc();
+    const oldItem = unmarked.items.find((i) => i.sourceId === fix.oldRoleId);
+    if (oldItem) oldItem.earlyCareer = false;
     const results = [
-      runChecks(leaking, passingAssessment(), fix, TODAY),
-      runChecks(passingDoc(), notReported, fix, TODAY),
-      runChecks(passingDoc(), noReason, fix, TODAY),
-      runChecks(uncollapsed, passingAssessment(), fix, TODAY),
+      runChecks(leaking, passingAssessment(), fix),
+      runChecks(passingDoc(), notReported, fix),
+      runChecks(passingDoc(), noReason, fix),
+      runChecks(unmarked, passingAssessment(), fix),
     ];
     for (const [index, run] of results.entries()) {
       expect(
@@ -91,16 +90,11 @@ describe("verify tailor", () => {
     const lines = formatResults(results[0] ?? []);
     expect(lines[0]).toMatch(/^FAIL absent skill is not in the resume/);
     expect(lines.slice(1).every((l) => l.startsWith("PASS "))).toBe(true);
-
-    const keptText = passingDoc();
-    const kept = keptText.items.find((i) => i.sourceId === fix.oldRoleId);
-    if (kept) kept.text = "Still here.";
-    expect(runChecks(keptText, passingAssessment(), fix, TODAY)[3]?.pass).toBe(false);
   });
 
   it("exits 1 when any check fails", () => {
     const fix = fixture();
-    const pass = runChecks(passingDoc(), passingAssessment(), fix, TODAY);
+    const pass = runChecks(passingDoc(), passingAssessment(), fix);
     expect(exitCode(pass)).toBe(0);
     for (let n = 0; n < 4; n++) {
       const failing = pass.map((r, i) => (i === n ? { ...r, pass: false } : r));
