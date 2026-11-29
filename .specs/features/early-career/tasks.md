@@ -131,8 +131,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Test named in C42 passes; a document with `earlyCareer: true` round-trips
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Test named in C42 passes; a document with `earlyCareer: true` round-trips
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

@@ -95,6 +95,24 @@ describe("resume document v2", () => {
     expect(parseDocument(doc)).toEqual({ ok: false, path: "document" });
   });
 
+  it("parses items without an early career mark", () => {
+    const doc = sampleDocumentV2();
+    const parsed = parseDocument(doc);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    for (const it of parsed.doc.items) expect(it.earlyCareer ?? false).toBe(false);
+  });
+
+  it("round-trips an early career mark", () => {
+    const doc = sampleDocumentV2();
+    (doc.items[0] as Doc["items"][number]).earlyCareer = true;
+    const parsed = parseDocument(doc);
+    expect(parsed.ok && parsed.doc.items[0]?.earlyCareer).toBe(true);
+    expect(failingPath((d) => ((first(d) as { earlyCareer: unknown }).earlyCareer = "yes"))).toBe(
+      "items.0.earlyCareer",
+    );
+  });
+
   it("rejects non-objects", () => {
     expect(parseDocument(null)).toEqual({ ok: false, path: "document" });
     expect(parseDocument("x").ok).toBe(false);

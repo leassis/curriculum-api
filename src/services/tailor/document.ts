@@ -3,9 +3,11 @@ import { CareerItemObject, MAX_ITEMS, refineItem } from "../career/item.js";
 
 export const MAX_DOCUMENT_CHARS = 100_000;
 
-const DocumentItemSchema = CareerItemObject.extend({ sourceId: z.uuid().nullable() }).superRefine(
-  refineItem,
-);
+/** `earlyCareer` is absent on documents stored before Early Career existed; absent reads as false. */
+const DocumentItemSchema = CareerItemObject.extend({
+  sourceId: z.uuid().nullable(),
+  earlyCareer: z.boolean().optional(),
+}).superRefine(refineItem);
 
 /** The single definition of a stored Tailored Resume. */
 export const ResumeDocumentSchema = z
