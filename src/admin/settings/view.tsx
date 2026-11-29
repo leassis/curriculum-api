@@ -33,6 +33,8 @@ export const SettingsForm = ({
   limits,
   pageSize,
   pageSizes,
+  earlyCareerYear,
+  olderRoleBullets,
   reasoningEfforts,
   error,
   saved,
@@ -42,6 +44,8 @@ export const SettingsForm = ({
   limits: Row[];
   pageSize: Row;
   pageSizes: readonly string[];
+  earlyCareerYear: Row;
+  olderRoleBullets: Row;
   reasoningEfforts: readonly string[];
   error?: string;
   saved?: boolean;
@@ -141,6 +145,31 @@ export const SettingsForm = ({
         </select>
       </div>
     </section>
+    <section class="mt-8 flex flex-col gap-4">
+      <h2 class="section-title">Resume</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label class="field-label" for={earlyCareerYear.key}>
+            {earlyCareerYear.label}
+          </label>
+          <p class="field-help">
+            Currently:{" "}
+            {earlyCareerYear.override === "off"
+              ? "Off"
+              : earlyCareerYear.override || earlyCareerYear.fallback}
+            . A year from 1950 to 2100, or off.
+          </p>
+          <TextInput row={earlyCareerYear} />
+        </div>
+        <div class="field">
+          <label class="field-label" for={olderRoleBullets.key}>
+            {olderRoleBullets.label}
+          </label>
+          <p class="field-help">A whole number from 1 to 10. Empty means no limit.</p>
+          <TextInput row={olderRoleBullets} />
+        </div>
+      </div>
+    </section>
     <div class="actions mt-8">
       <button type="submit" class="btn">
         Save
@@ -156,6 +185,8 @@ export const SettingsPage = ({
   limits,
   pageSize,
   pageSizes,
+  earlyCareerYear,
+  olderRoleBullets,
   reasoningEfforts,
   error,
   saved,
@@ -166,6 +197,8 @@ export const SettingsPage = ({
   limits: Row[];
   pageSize: Row;
   pageSizes: readonly string[];
+  earlyCareerYear: Row;
+  olderRoleBullets: Row;
   reasoningEfforts: readonly string[];
   error?: string;
   saved?: boolean;
@@ -182,6 +215,8 @@ export const SettingsPage = ({
       limits={limits}
       pageSize={pageSize}
       pageSizes={pageSizes}
+      earlyCareerYear={earlyCareerYear}
+      olderRoleBullets={olderRoleBullets}
       reasoningEfforts={reasoningEfforts}
       error={error}
       saved={saved}

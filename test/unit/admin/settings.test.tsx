@@ -27,6 +27,8 @@ const KEYS = [
   "reasoning.recruiter",
   "reasoning.import",
   "print.pageSize",
+  "resume.earlyCareerYear",
+  "resume.olderRoleBullets",
 ];
 
 function setup(rows: Record<string, string> = {}) {
@@ -106,6 +108,47 @@ describe("admin settings", () => {
     }
     expect(html).toContain('<p class="field-help mono">limits.sessionTtlMinutes</p>');
     expect(html).toMatch(/for="print\.pageSize"[^>]*>\s*Page size/);
+  });
+
+  it("shows the early career year as off", async () => {
+    const { get } = setup({ "resume.earlyCareerYear": "off" });
+    const html = await (await get()).text();
+    expect(html).toMatch(/for="resume\.earlyCareerYear"[^>]*>\s*Early Career up to year/);
+    expect(html).toContain('name="resume.earlyCareerYear"');
+    expect(html).toContain('value="off"');
+    expect(html).toContain("Currently: Off");
+  });
+
+  it("shows the early career year default and a saved year", async () => {
+    const unset = await (await setup().get()).text();
+    expect(unset).toContain("Currently: 2007");
+    expect(unset).toContain('placeholder="2007"');
+    const set = await (await setup({ "resume.earlyCareerYear": "2013" }).get()).text();
+    expect(set).toContain("Currently: 2013");
+    expect(set).toContain('value="2013"');
+  });
+
+  it("shows older role bullets as no limit", async () => {
+    const html = await (await setup().get()).text();
+    expect(html).toMatch(/for="resume\.olderRoleBullets"[^>]*>\s*Max bullets for older roles/);
+    expect(html).toContain('placeholder="No limit"');
+    const set = await (await setup({ "resume.olderRoleBullets": "2" }).get()).text();
+    expect(set).toContain('value="2"');
+  });
+
+  it("saves the resume settings and shows the service error for a bad one", async () => {
+    const { post, repo } = setup();
+    const ok = await post({ "resume.earlyCareerYear": "off", "resume.olderRoleBullets": "3" });
+    expect(ok.status).toBe(303);
+    expect(repo.rows).toEqual({ "resume.earlyCareerYear": "off", "resume.olderRoleBullets": "3" });
+    const bad = await post({ "resume.earlyCareerYear": "1949" });
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).toContain("Early Career up to year");
+    const bad2 = await post({ "resume.olderRoleBullets": "11" });
+    expect(bad2.status).toBe(400);
+    expect(await bad2.text()).toContain("Max bullets for older roles");
+    expect(repo.rows["resume.earlyCareerYear"]).toBe("off");
+    expect(repo.rows["resume.olderRoleBullets"]).toBe("3");
   });
 
   it("saves each key and shows Saved", async () => {
