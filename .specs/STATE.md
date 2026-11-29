@@ -130,6 +130,15 @@
 - **Date**: 2026-11-28
 - **Status**: active
 
+### AD-018
+
+- **Decision**: A course prints its title and meta line only; its text is left out of the print. Certifications keep title, meta line and text. The print pages' CSP adds `font-src 'self' data:` so the inlined Carlito loads.
+- **Reason**: User: "remove the course details from the template" (2026-11-29), after the spec drew course text under the meta line (`curriculum-p4.png`). The CSP change: the browser walk showed `default-src 'self'` blocking the `data:` fonts, so Carlito never loaded.
+- **Trade-off**: Course text is stored but never printed.
+- **Scope**: `src/print/default-template.tsx`, `src/middleware/security-headers.ts`, `print-template-restyle` PRS-15, PRS-36.
+- **Date**: 2026-11-29
+- **Status**: active (AD-018)
+
 ## Handoff
 
 - **Feature**: `owner-notes` on branch `feat/owner-notes` (local, not pushed): T1-T12 done and marked in tasks.md (2f560ca..c1ef0f6, migration `drizzle/0008_lazy_ben_urich.sql`). Verifier F1-F5 closed: b8444f6 (F2, F5), bdcbf85 (F3, F4; new checks C42-C44, C23 narrowed to the tailor), 685b625 (F1: OWN-22 narrowed, user: "Allow model wording (Recommended)"). Proofs 47/47 at 0ed1010. Commit 3ae7e12 on this branch is another session's chat-list UI work, not owner-notes.

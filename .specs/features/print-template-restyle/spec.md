@@ -111,6 +111,7 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 - PRS-33: IF the resume is empty THEN the default template SHALL still render the header, the "This resume is empty" text and the footer, and no section headings
 - PRS-34: IF the Print View has PII warnings THEN the Print Chrome SHALL show the warnings banner above the page note, as today
 - PRS-35: WHEN an item title contains `→` THEN the printed title SHALL show the arrow (from the fallback font)
+- PRS-36: WHEN the browser loads a print page THEN the response's Content-Security-Policy SHALL allow `data:` fonts for `/admin/profile/print` and `/admin/resumes/:id/print` and for no other admin page
 
 ---
 
@@ -153,8 +154,9 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 | PRS-33 | Edge cases | Tasks | Pending |
 | PRS-34 | Edge cases | Tasks | Pending |
 | PRS-35 | Edge cases | Tasks | Pending |
+| PRS-36 | Edge cases | Tasks | Pending |
 
-**Coverage:** 35 total, 0 mapped to tasks, 35 unmapped ⚠️ (tasks not written yet)
+**Coverage:** 36 total, 36 mapped to tasks
 
 ---
 
@@ -165,7 +167,7 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 | `resume-p2.png`: an "Early Career" section with one line per old role | No Early Career section; old roles print as Experience items | y - AD-017 |
 | `resume-p2.png`: one "Education & Certification" section as a bullet list | Separate Education, Certifications and Courses sections, as `curriculum-p4.png` | y - AD-017 |
 | `resume-p2.png`: languages on one bulleted line (`English (C1) · Portuguese (Native) · Dutch (A1)`) | One language per line, as `curriculum-p4.png` | y - AD-017 |
-| `curriculum-p4.png`: each course shows its text under the meta line | A course prints its title and meta line only; its text is left out | y - user: "remove the course details from the template" (2026-11-29) |
+| `curriculum-p4.png`: each course shows its text under the meta line | A course prints its title and meta line only; its text is left out | y - AD-018 - user: "remove the course details from the template" |
 | `resume-p1.png`, `resume-p2.png`: no Stack line under resume roles | A Stack line under each role that has a stack | y - AD-017 |
 
 ## Sources

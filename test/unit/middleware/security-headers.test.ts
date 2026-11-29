@@ -35,4 +35,23 @@ describe("security headers", () => {
       (await based.request("/x/api/health")).headers.get("content-security-policy"),
     ).toBeNull();
   });
+
+  it("lets the print pages load data: fonts and no other admin page", async () => {
+    const a = app();
+    const csp = async (path: string) =>
+      (await a.request(path)).headers.get("content-security-policy") ?? "";
+    for (const path of ["/admin/profile/print", "/admin/resumes/abc/print"]) {
+      const value = await csp(path);
+      expect(value).toContain("font-src 'self' data:");
+      expect(value).toContain("script-src 'self'");
+      expect(value).toContain("frame-ancestors 'none'");
+    }
+    for (const path of ["/admin/profile", "/admin/resumes/abc", "/admin/resumes/abc/print/x"]) {
+      expect(await csp(path)).toBe(CSP);
+    }
+    const based = app("/x");
+    expect(
+      (await based.request("/x/admin/profile/print")).headers.get("content-security-policy"),
+    ).toContain("font-src 'self' data:");
+  });
 });
