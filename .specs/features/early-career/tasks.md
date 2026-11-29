@@ -565,8 +565,8 @@ Proof: run unit | ✓ resume service > stores the early career mark on a current
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
-**Walked:** none
+**Dispatched:** Verifier and screens sub-agent, at 1aeb932 + this handoff commit, 2026-11-29
+**Walked:** Admin at http://localhost:3001/admin/resumes, sign in; New resume with the Tech Lead job description, Create (it generates); open the resume, click Print; viewport 892x1262; capture 1 is the top of the page (`resume-p1.running.png`), capture 2 is scrolled until the Early Career heading is at the top (`resume-p2.running.png`).
 
 ---
 
