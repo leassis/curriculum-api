@@ -60,6 +60,7 @@ describe("default print template", () => {
       /<header><h1>Ada Lovelace<\/h1><p class="headline">Backend engineer<\/p><p class="contact">/,
     );
     expect(html).not.toMatch(/<main>[\s\S]*Backend engineer/);
+    expect(html).toMatch(/\nheader \.headline \{[^}]*font-size: 12pt;[^}]*color: #1f3a5f/);
   });
 
   it("omits the headline element when the headline is empty", async () => {
@@ -79,6 +80,7 @@ describe("default print template", () => {
     );
     expect(html).toContain('<p class="contact">London · ada@example.com · +44 20 7946 0958</p>');
     expect(html).not.toMatch(/Email:|City:|Phone:/);
+    expect(html).toMatch(/\nheader \.contact \{[^}]*font-size: 10pt;[^}]*color: #555555/);
   });
 
   it("omits the contact line without fields", async () => {
@@ -214,6 +216,7 @@ describe("default print template", () => {
       }),
     );
     expect(html).toContain('<p class="stack"><strong>Stack:</strong> TypeScript, Postgres</p>');
+    expect(html).toMatch(/\np\.stack \{[^}]*color: #555555/);
     expect(html).toContain('<p class="stack"><strong>Stack:</strong> Rust</p>');
     expect(html.match(/class="stack"/g)).toHaveLength(2);
   });

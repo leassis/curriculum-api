@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { printChrome } from "../../../src/admin/print/chrome";
+import { printCss } from "../../../src/print/style";
 
 const back = { href: "/admin/resumes/1", label: "Back to resume" };
 const render = (warnings: string[] = [], basePath = "", target: number | null = null) =>
@@ -25,6 +26,12 @@ describe("print chrome", () => {
     expect(html).toMatch(/<div class="screen-only banner" role="alert">/);
     expect(html).toContain("Warning: your Email, Phone appears in the body.");
     expect(html.indexOf("banner")).toBeLessThan(html.indexOf("print-button"));
+  });
+
+  it("hides everything screen-only in print", () => {
+    expect(printCss("A4")).toMatch(
+      /@media print \{\s*\.screen-only \{ display: none !important; \}/,
+    );
   });
 
   it("marks every element screen-only", () => {
