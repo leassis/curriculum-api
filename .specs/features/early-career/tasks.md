@@ -150,8 +150,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C6, C7, C8, C10, C35, C36, C43 pass (`test/unit/services/tailor/layout.test.ts`, describe `early career layout`)
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C6, C7, C8, C10, C35, C36, C43 pass (`test/unit/services/tailor/layout.test.ts`, describe `early career layout`)
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
