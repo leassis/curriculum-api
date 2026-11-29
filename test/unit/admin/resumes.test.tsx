@@ -713,6 +713,39 @@ describe("admin resumes career routes", () => {
     expect(s.doc().items.find((i) => i.sourceId)?.title).toBe("Principal Engineer");
   });
 
+  it("offers an Early Career checkbox on a resume experience item", async () => {
+    const s = await generated();
+    const form = await (await s.click(await s.page(), "Edit Staff Engineer")).text();
+    expect(form).toContain('name="earlyCareer"');
+    expect(form).toContain("Early Career");
+    expect(formFields(form)).not.toHaveProperty("earlyCareer");
+    await s.submit(form, { earlyCareer: "on" });
+    const marked = await (await s.click(await s.page(), "Edit Staff Engineer")).text();
+    expect(formFields(marked).earlyCareer).toBe("on");
+    const project = await (await s.get(`/admin/resumes/${s.id}/items/new?kind=project`)).text();
+    expect(project).not.toContain("earlyCareer");
+    const experience = await (
+      await s.get(`/admin/resumes/${s.id}/items/new?kind=experience`)
+    ).text();
+    expect(experience).toContain('name="earlyCareer"');
+  });
+
+  it("shows Early Career on a marked row", async () => {
+    const s = await generated();
+    const form = await (await s.click(await s.page(), "Edit Staff Engineer")).text();
+    const before = await s.page();
+    expect(before).not.toContain("Early Career");
+    const saved = await (await s.submit(form, { earlyCareer: "on" })).text();
+    expect(saved).toMatch(/career-row-meta">[^<]*Early Career</);
+    expect(await s.page()).toMatch(/career-row-meta">[^<]*· Early Career</);
+    const unmarked = await (
+      await s.submit(await (await s.click(await s.page(), "Edit Staff Engineer")).text(), {
+        earlyCareer: "",
+      })
+    ).text();
+    expect(unmarked).not.toMatch(/career-row-meta">[^<]*Early Career</);
+  });
+
   it("edit answers 400 with the entered values for a rejected change", async () => {
     const s = await generated();
     const form = await (await s.click(await s.page(), "Edit Staff Engineer")).text();

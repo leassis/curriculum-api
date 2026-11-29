@@ -1,11 +1,20 @@
-import { groupByKind, MONTHS, metaLine } from "../../services/career/display.js";
+import { groupByKind, META_SEPARATOR, MONTHS, metaLine } from "../../services/career/display.js";
 import { type FormValues, formValues } from "../../services/career/form.js";
 import { type CareerItem, fieldLabel, KIND_META, type Kind } from "../../services/career/item.js";
 import type { CardView, FieldView, FormView } from "./view.js";
 
-const rowOf = (item: CareerItem) => ({ id: item.id, title: item.title, meta: metaLine(item) });
+/** A resume item may carry the Early Career mark; library items never do. */
+type MarkedItem = CareerItem & { earlyCareer?: boolean };
 
-export function cardsFrom(items: CareerItem[], leftOut?: CareerItem[]): CardView[] {
+const rowOf = (item: MarkedItem) => ({
+  id: item.id,
+  title: item.title,
+  meta: [metaLine(item), ...(item.earlyCareer === true ? ["Early Career"] : [])]
+    .filter(Boolean)
+    .join(META_SEPARATOR),
+});
+
+export function cardsFrom(items: MarkedItem[], leftOut?: CareerItem[]): CardView[] {
   const left = leftOut ? groupByKind(leftOut) : [];
   return groupByKind(items).map(({ kind, section, items: group }) => ({
     kind,
@@ -33,15 +42,27 @@ function fieldsOf(kind: Kind): FieldView[] {
 
 export function formFor(
   kind: Kind,
-  options: { item?: CareerItem; values?: FormValues; error?: string } = {},
+  options: {
+    item?: MarkedItem;
+    values?: FormValues;
+    error?: string;
+    /** The form belongs to a resume, so an experience item gets the Early Career checkbox. */
+    resume?: boolean;
+  } = {},
 ): FormView {
+  const offered = options.resume === true && kind === "experience";
+  const values = options.values ?? (options.item ? formValues(options.item) : {});
   return {
     kind,
     itemId: options.item?.id,
     fields: fieldsOf(kind),
     ongoing: KIND_META[kind].ongoing,
     months: MONTHS,
-    values: options.values ?? (options.item ? formValues(options.item) : {}),
+    ...(offered ? { earlyCareer: true } : {}),
+    values:
+      offered && !options.values && options.item?.earlyCareer === true
+        ? { ...values, earlyCareer: "on" }
+        : values,
     error: options.error,
   };
 }

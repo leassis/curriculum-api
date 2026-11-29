@@ -157,6 +157,13 @@ describe("career cards", () => {
     expect(gesture(button(card, "Cancel"))).toEqual({ method: "GET", path: URL, fields: {} });
   });
 
+  it("shows no Early Career checkbox on a library item form", () => {
+    const items = sampleLibrary().items;
+    const html = render(items, formFor("experience", { item: items[0] }));
+    expect(html).not.toContain("earlyCareer");
+    expect(html).not.toContain("Early Career");
+  });
+
   it("shows the error line and the entered values in the open form", () => {
     const form = formFor("project", {
       values: { title: "Kept title", startYear: "" },

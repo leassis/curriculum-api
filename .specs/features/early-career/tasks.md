@@ -360,8 +360,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C12, C13c pass; the library item form shows no checkbox
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C12, C13c pass; the library item form shows no checkbox
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

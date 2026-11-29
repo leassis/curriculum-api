@@ -27,6 +27,8 @@ export interface FormView {
   fields: FieldView[];
   /** Label of the checkbox that marks the item as current; absent when the kind has none. */
   ongoing?: string;
+  /** Offers the "Early Career" checkbox; set only for experience items of a resume. */
+  earlyCareer?: boolean;
   months: readonly string[];
   values: Record<string, string>;
   error?: string;
@@ -95,6 +97,17 @@ export const ItemForm = ({ form, url }: { form: FormView; url: string }) => {
           ) : null}
         </>
       ))}
+      {form.earlyCareer ? (
+        <label class="check career-wide career-ongoing">
+          <input
+            type="checkbox"
+            name="earlyCareer"
+            value="on"
+            checked={form.values.earlyCareer === "on"}
+          />
+          Early Career
+        </label>
+      ) : null}
       {form.error ? (
         <div class="error career-wide" role="alert" data-toast="error">
           {form.error}
