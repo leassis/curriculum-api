@@ -12,7 +12,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Status**: Approved
 **Approved**: 2026-11-29 - user: "approve it"
 **Build**: `pnpm build; pnpm typecheck; pnpm lint`
-**Run unit**: `pnpm vitest run --project unit test/unit/print test/unit/admin --reporter=verbose`
+**Run unit**: `pnpm vitest run --project unit test/unit/print test/unit/admin test/unit/middleware --reporter=verbose`
 
 Implementation notes for the builder:
 
@@ -367,13 +367,16 @@ Proof: run unit | ✓ print routes > sends the page target for resumes only
 **C42** - The print pages' CSP allows `data:` fonts, no other admin page's does (PRS-36, edge 4)
 Proof: run unit | ✓ security headers > lets the print pages load data: fonts and no other admin page
 
+**C43** - A bullet list may break between bullets; a bullet stays whole (PRS-37, edge 5)
+Proof: run unit | ✓ admin print style > lets a list break between bullets but keeps a bullet whole
+
 ---
 
 ## Handoff
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** none
+**Walked:** Both stories on the dev server (`pnpm dev`, localhost:3001, signed in to /admin; DB container on :5443 via `.env.local`). Profile print: `/admin/profile/print` (button in Profile > Career tab) shows "Prints on 5 pages", no warning; resume print: `/admin/resumes/08fa73bc-c8eb-4a1a-a5d3-6800f40dce37/print` shows "Prints on 4 pages — the target is 2" as a warning. Chrome headless saved both as PDF from the default template with the Owner's data: 5 and 4 pages, equal to the notes (C34). `→` prints in the profile titles (C40). Pictures: `captures/curriculum-p1..p5.running.png` and `resume-p1..p4.running.png` are the pages of those PDFs at 892x1262; the profile has 5 pages and the resume 4, so capture p1-p4 and resume p1-p2 map to the same-numbered pictures. Your library has different text than the reference PDFs, so page contents differ by data, not by styling.
 
 ---
 

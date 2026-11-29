@@ -112,6 +112,7 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 - PRS-34: IF the Print View has PII warnings THEN the Print Chrome SHALL show the warnings banner above the page note, as today
 - PRS-35: WHEN an item title contains `→` THEN the printed title SHALL show the arrow (from the fallback font)
 - PRS-36: WHEN the browser loads a print page THEN the response's Content-Security-Policy SHALL allow `data:` fonts for `/admin/profile/print` and `/admin/resumes/:id/print` and for no other admin page
+- PRS-37: The default template SHALL let a bullet list break across pages between bullets while keeping each bullet whole
 
 ---
 
@@ -155,8 +156,9 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 | PRS-34 | Edge cases | Tasks | Pending |
 | PRS-35 | Edge cases | Tasks | Pending |
 | PRS-36 | Edge cases | Tasks | Pending |
+| PRS-37 | Edge cases | Tasks | Pending |
 
-**Coverage:** 36 total, 36 mapped to tasks
+**Coverage:** 37 total, 37 mapped to tasks
 
 ---
 
