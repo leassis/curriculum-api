@@ -75,7 +75,7 @@ try {
   console.log(`score: ${generated.assessment.score}`);
   console.log(`missing skills: ${JSON.stringify(generated.assessment.missingSkills)}`);
   console.log(`omissions: ${JSON.stringify(generated.assessment.omissions, null, 2)}`);
-  const results = runChecks(generated.document, generated.assessment, fix, new Date());
+  const results = runChecks(generated.document, generated.assessment, fix);
   for (const line of formatResults(results)) console.log(line);
   process.exit(exitCode(results));
 } catch (err) {
