@@ -46,6 +46,8 @@ a { color: inherit; text-decoration: none; }
 h1, h2, h3, h4, h5, h6 { break-after: avoid; }
 h3 + p.meta { break-before: avoid; break-after: avoid; }
 p, li, ul, ol, table, tr, blockquote, pre, img { break-inside: avoid; }
+/* A list may break between its bullets, as the reference CV does; a bullet stays whole. */
+ul, ol { break-inside: auto; }
 img { max-width: 100%; }
 .screen-only { font-family: system-ui, sans-serif; text-align: left; hyphens: manual; }
 .banner { padding: 0.75rem 1rem; border: 1px solid #c0392b; background: #fdecea; color: #7b241c; margin-bottom: 1rem; }

@@ -99,6 +99,17 @@ describe("admin print style", () => {
     expect(rule(css, "ul")).toContain("list-style: disc");
   });
 
+  it("lets a list break between bullets but keeps a bullet whole", async () => {
+    const { css } = await printCss();
+    expect(rule(css, "ul, ol")).toContain("break-inside: auto");
+    expect(rule(css, "p, li, ul, ol, table, tr, blockquote, pre, img")).toContain(
+      "break-inside: avoid",
+    );
+    expect(css.lastIndexOf("ul, ol { break-inside: auto; }")).toBeGreaterThan(
+      css.indexOf("p, li, ul, ol, table, tr, blockquote, pre, img { break-inside: avoid; }"),
+    );
+  });
+
   it("prints the name and page number in the footer", () => {
     const css = buildCss("A4", "Ada Lovelace");
     expect(css).toMatch(
