@@ -78,7 +78,11 @@ async function showPageNote(): Promise<void> {
   const note = document.getElementById("page-note");
   if (!note) return;
   try {
-    await document.fonts?.ready;
+    // Fonts load lazily; measuring with the fallback font would count the wrong pages.
+    if (document.fonts) {
+      await Promise.all(Array.from(document.fonts).map((font) => font.load().catch(() => font)));
+      await document.fonts.ready;
+    }
     const box = printableBox();
     if (!box || !(box.width > 0) || !(box.height > 0)) return;
     const target = note.dataset.target ? Number(note.dataset.target) : null;
