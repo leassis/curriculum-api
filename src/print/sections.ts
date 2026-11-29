@@ -1,4 +1,4 @@
-import { dateRange, groupByKind } from "../services/career/display.js";
+import { groupByKind } from "../services/career/display.js";
 import type { Kind } from "../services/career/item.js";
 import type { PrintItem } from "./template.js";
 
@@ -42,9 +42,13 @@ export function resumeSections(items: PrintItem[]): ResumeSection[] {
 /** Escapes the characters `<Inline>` reads as markdown, so a title prints as written. */
 const plain = (s: string): string => s.replace(/[\\*_`[\]()!]/g, "\\$&");
 
+/** ` (2003 – 2007)`: years only, never months or "No expiry"; one year when the other is missing or equal. */
 const years = (item: PrintItem): string => {
-  const range = dateRange(item);
-  return range ? ` (${range})` : "";
+  const { startYear, endYear } = item;
+  const end = item.current ? null : endYear;
+  if (startYear !== null && end !== null && end !== startYear) return ` (${startYear} – ${end})`;
+  const year = startYear ?? end;
+  return year === null ? "" : ` (${year})`;
 };
 
 /** `**Title**, Company, City (years): first bullet`; the city and the bullet are left out when absent. */

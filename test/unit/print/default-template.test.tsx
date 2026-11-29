@@ -376,5 +376,9 @@ describe("default print template", () => {
     expect(html).toContain("<h3>Old role</h3>");
     expect(html).toContain('<h3>BSc</h3><p class="meta">Uni · 2001</p>');
     expect(html).toContain("<p><strong>English:</strong> C1</p>");
+    expect(html).toContain('<h3>AWS</h3><p class="meta">Amazon</p>');
+    expect(html).toContain('<h3>Rust 101</h3><p class="meta">Udemy</p>');
+    expect(html).toContain("<h2>Certifications</h2><h3>AWS</h3>");
+    expect(html).toContain("<h2>Courses</h2><h3>Rust 101</h3>");
   });
 });

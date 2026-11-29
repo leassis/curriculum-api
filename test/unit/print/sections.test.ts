@@ -80,6 +80,31 @@ describe("resume print sections", () => {
     expect(educationLine(undated)).toBe("**AWS**, Amazon");
   });
 
+  it("writes years only, without months or No expiry", () => {
+    const monthly = crefisa({ startMonth: 2, endMonth: 5 });
+    expect(earlyCareerLine(monthly)).toContain("(2003 – 2007)");
+    expect(earlyCareerLine(monthly)).not.toContain("Feb");
+    const ongoing = printItem({
+      kind: "certification",
+      title: "Java Programmer",
+      organisation: "Sun Microsystems",
+      startYear: 2008,
+      startMonth: 6,
+      current: true,
+    });
+    expect(educationLine(ongoing)).toBe("**Java Programmer**, Sun Microsystems (2008)");
+    expect(educationLine(ongoing)).not.toContain("No expiry");
+    const sameYear = printItem({
+      kind: "education",
+      title: "Course",
+      startYear: 2010,
+      endYear: 2010,
+    });
+    expect(educationLine(sameYear)).toBe("**Course** (2010)");
+    const endOnly = printItem({ kind: "education", title: "Course", endYear: 2012 });
+    expect(educationLine(endOnly)).toBe("**Course** (2012)");
+  });
+
   it("joins languages on one line", () => {
     const languages = [
       printItem({ kind: "language", title: "English", level: "C1" }),
