@@ -134,9 +134,9 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] `default-template.test.tsx` covers each criterion; the two one-line certification/course tests are rewritten to PRS-15
-- [ ] `print-baseline.test.tsx` updated to the new visible text (Professional Summary, unlabelled contact line)
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `default-template.test.tsx` covers each criterion; the two one-line certification/course tests are rewritten to PRS-15
+- [x] `print-baseline.test.tsx` updated to the new visible text (Professional Summary, unlabelled contact line)
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
