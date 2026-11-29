@@ -92,9 +92,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C1, C2, C3, C4b, C5, C33, C34 pass
-- [ ] `SETTINGS_KEYS` lists both keys
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C1, C2, C3, C4b, C5, C33, C34 pass
+- [x] `SETTINGS_KEYS` lists both keys
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

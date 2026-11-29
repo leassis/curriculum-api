@@ -1,12 +1,18 @@
 import type { LimitName, ResolvedConfig } from "../config.js";
 import { isReasoningEffort, REASONING_EFFORTS, type ReasoningEffort } from "../llm/reasoning.js";
 import type { SettingsRepo } from "../repositories/settings.repository.js";
+import { MAX_YEAR, MIN_YEAR } from "./career/item.js";
 import { ConfigError, ValidationError } from "./errors.js";
 import {
+  DEFAULT_EARLY_CAREER_YEAR,
   DEFAULT_REASONING_EFFORTS,
+  EARLY_CAREER_OFF,
+  EARLY_CAREER_YEAR_KEY,
   limitKey,
+  MAX_OLDER_ROLE_BULLETS,
   type ModelArea,
   modelKey,
+  OLDER_ROLE_BULLETS_KEY,
   PAGE_SIZE_KEY,
   PAGE_SIZES,
   type PageSize,
@@ -74,6 +80,27 @@ export class SettingsService {
     return PAGE_SIZES.find((p) => p === override) ?? "A4";
   }
 
+  /** Year up to which an ended role goes to Early Career; null when the Owner turned it off. */
+  async earlyCareerYear(): Promise<number | null> {
+    const override = await this.repo.get(EARLY_CAREER_YEAR_KEY);
+    if (override === EARLY_CAREER_OFF) return null;
+    if (override !== null && /^\d+$/.test(override)) {
+      const year = Number(override);
+      if (year >= MIN_YEAR && year <= MAX_YEAR) return year;
+    }
+    return DEFAULT_EARLY_CAREER_YEAR;
+  }
+
+  /** Most bullets asked for on an older role; null means no limit. */
+  async olderRoleBullets(): Promise<number | null> {
+    const override = await this.repo.get(OLDER_ROLE_BULLETS_KEY);
+    if (override !== null && /^\d+$/.test(override)) {
+      const n = Number(override);
+      if (n >= 1 && n <= MAX_OLDER_ROLE_BULLETS) return n;
+    }
+    return null;
+  }
+
   async set(key: string, value: string): Promise<void> {
     if (!SETTINGS_KEYS.includes(key)) {
       throw new ValidationError(`Unknown setting: ${key}`, { key: "unknown setting" });
@@ -95,6 +122,24 @@ export class SettingsService {
     }
     if (key === PAGE_SIZE_KEY && !PAGE_SIZES.some((p) => p === value)) {
       throw new ValidationError(`${key} must be A4 or Letter`, { [key]: "A4 or Letter" });
+    }
+    if (key === EARLY_CAREER_YEAR_KEY && value !== EARLY_CAREER_OFF) {
+      const year = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+      if (!(year >= MIN_YEAR && year <= MAX_YEAR)) {
+        throw new ValidationError(
+          `Early Career up to year must be a whole number from ${MIN_YEAR} to ${MAX_YEAR}, or off`,
+          { [key]: `${MIN_YEAR} to ${MAX_YEAR}, or off` },
+        );
+      }
+    }
+    if (key === OLDER_ROLE_BULLETS_KEY) {
+      const n = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+      if (!(n >= 1 && n <= MAX_OLDER_ROLE_BULLETS)) {
+        throw new ValidationError(
+          `Max bullets for older roles must be a whole number from 1 to ${MAX_OLDER_ROLE_BULLETS}`,
+          { [key]: `1 to ${MAX_OLDER_ROLE_BULLETS}` },
+        );
+      }
     }
     await this.repo.set(key, value);
   }
