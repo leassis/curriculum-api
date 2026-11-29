@@ -3,11 +3,14 @@ import type { Env } from "../../env.js";
 import { REASONING_EFFORTS } from "../../llm/reasoning.js";
 import { ValidationError } from "../../services/errors.js";
 import {
+  DEFAULT_EARLY_CAREER_YEAR,
   DEFAULT_REASONING_EFFORTS,
+  EARLY_CAREER_YEAR_KEY,
   LIMIT_NAMES,
   limitKey,
   MODEL_AREAS,
   modelKey,
+  OLDER_ROLE_BULLETS_KEY,
   PAGE_SIZE_KEY,
   PAGE_SIZES,
   REASONING_NOT_SENT,
@@ -65,6 +68,18 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
     pageSizes: PAGE_SIZES,
     reasoningEfforts: [...REASONING_EFFORTS, REASONING_NOT_SENT],
     pageSize: { key: PAGE_SIZE_KEY, override: pick(PAGE_SIZE_KEY), fallback: "A4" },
+    earlyCareerYear: {
+      key: EARLY_CAREER_YEAR_KEY,
+      label: "Early Career up to year",
+      override: pick(EARLY_CAREER_YEAR_KEY),
+      fallback: String(DEFAULT_EARLY_CAREER_YEAR),
+    },
+    olderRoleBullets: {
+      key: OLDER_ROLE_BULLETS_KEY,
+      label: "Max bullets for older roles",
+      override: pick(OLDER_ROLE_BULLETS_KEY),
+      fallback: "No limit",
+    },
   };
 }
 

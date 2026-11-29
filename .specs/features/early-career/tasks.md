@@ -112,8 +112,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C4 and C33b pass; an invalid value shows the service error
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C4 and C33b pass; an invalid value shows the service error
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
