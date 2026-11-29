@@ -188,8 +188,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C30, C32, C37 pass; course/skill-group restore tests rewritten to EC-30
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C30, C32, C37 pass; course/skill-group restore tests rewritten to EC-30
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
