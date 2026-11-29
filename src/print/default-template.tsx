@@ -1,8 +1,9 @@
 import { raw } from "hono/html";
 import { groupByKind, metaLine } from "../services/career/display.js";
 import { Inline } from "./inline.js";
+import { earlyCareerLine, educationLine, languagesLine, resumeSections } from "./sections.js";
 import { printCss } from "./style.js";
-import type { PrintItem, PrintTemplate } from "./template.js";
+import type { PrintData, PrintItem, PrintTemplate } from "./template.js";
 import { Text } from "./text.js";
 
 function ItemView({ item }: { item: PrintItem }) {
@@ -54,6 +55,55 @@ function ItemView({ item }: { item: PrintItem }) {
   );
 }
 
+const Lines = ({ lines }: { lines: string[] }) => (
+  <ul>
+    {lines.map((line) => (
+      <li>
+        <Inline text={line} />
+      </li>
+    ))}
+  </ul>
+);
+
+/** The sections of a Tailored Resume: Early Career, one Education & Certification list, languages on one line. */
+function ResumeBody({ items }: { items: PrintItem[] }) {
+  return (
+    <>
+      {resumeSections(items).map((section) => (
+        <>
+          <h2>{section.heading}</h2>
+          {section.key === "early_career" ? (
+            <Lines lines={section.items.map(earlyCareerLine)} />
+          ) : section.key === "education_certification" ? (
+            <Lines lines={section.items.map(educationLine)} />
+          ) : section.key === "language" ? (
+            <Lines lines={[languagesLine(section.items)]} />
+          ) : (
+            section.items.map((item) => <ItemView item={item} />)
+          )}
+        </>
+      ))}
+    </>
+  );
+}
+
+function ProfileBody({ items }: { items: PrintData["items"] }) {
+  return (
+    <>
+      {groupByKind(items)
+        .filter((group) => group.items.length > 0)
+        .map((group) => (
+          <>
+            <h2>{group.section}</h2>
+            {group.items.map((item) => (
+              <ItemView item={item} />
+            ))}
+          </>
+        ))}
+    </>
+  );
+}
+
 /** The built-in print page: the layout the package always had, built from `PrintData`. */
 export const defaultTemplate =
   (faviconUrl?: string): PrintTemplate =>
@@ -87,16 +137,11 @@ export const defaultTemplate =
                   <Text text={data.summary} />
                 </>
               ) : null}
-              {groupByKind(data.items)
-                .filter((group) => group.items.length > 0)
-                .map((group) => (
-                  <>
-                    <h2>{group.section}</h2>
-                    {group.items.map((item) => (
-                      <ItemView item={item} />
-                    ))}
-                  </>
-                ))}
+              {data.document === "resume" ? (
+                <ResumeBody items={data.items} />
+              ) : (
+                <ProfileBody items={data.items} />
+              )}
             </>
           )}
         </main>
