@@ -1,6 +1,6 @@
 # early-career proofs
 
-**HEAD**: faae3ce
+**HEAD**: 6a411a6
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 56 pass, 4 fail
@@ -73,39 +73,39 @@
 `Run unit` - exit 0
 
 ```
- ✓ |unit| test/unit/services/tailor/skills.test.ts > resume skill groups > drops a group left empty 0ms
- ✓ |unit| test/unit/services/tailor/skills.test.ts > resume skill groups > falls back to the library groups when none survive 0ms
- ✓ |unit| test/unit/print/fonts.test.ts > print fonts > vendors Carlito latin and latin-ext at 400 and 700, normal and italic 2ms
+ ✓ |unit| test/unit/admin/chats-autofill.test.ts > decideAutofill > covers fill, keep, replace and no source 1ms
+ ✓ |unit| test/unit/admin/chats-autofill.test.ts > decideAutofill > treats a whitespace-only field as empty 0ms
+ ✓ |unit| test/unit/admin/chats-autofill.test.ts > decideAutofill > compares the autofilled value across CRLF line breaks 0ms
  ✓ |unit| test/unit/services/errors.test.ts > domain errors > each class carries its code and status 2ms
  ✓ |unit| test/unit/services/errors.test.ts > domain errors > PiiLeakError names the field key and ConfigError lists every field 0ms
  ✓ |unit| test/unit/print/package.test.ts > print package > exports the print api without importing admin 3ms
  ✓ |unit| test/unit/print/package.test.ts > print package > lists hono as a peer and dev dependency only 0ms
- ✓ |unit| test/unit/print/package.test.ts > print package > documents the print template api in the readme 1ms
+ ✓ |unit| test/unit/print/package.test.ts > print package > documents the print template api in the readme 0ms
  ✓ |unit| test/unit/print/package.test.ts > print package > shows the jsx pragma for react apps in the readme 0ms
- ✓ |unit| test/unit/print/package.test.ts > print package > defines Print Template and Print Chrome in the glossary 1ms
+ ✓ |unit| test/unit/print/package.test.ts > print package > defines Print Template and Print Chrome in the glossary 0ms
 
  Test Files  68 passed (68)
       Tests  771 passed (771)
-   Start at  17:51:45
-   Duration  5.92s (import 67%, tests 28%, transform 4%, worker 1%)
+   Start at  18:22:00
+   Duration  6.86s (import 69%, tests 27%, transform 3%, worker 1%)
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| test/integration/routes/resumes.test.ts > resumes with database > deletes a resume linked to a recruiter chat 53ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes career routes > edits the resume copy and leaves the library unchanged 97ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes career routes > saves the header on the resume only 143ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > lists a deleted item under left out 86ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > lists each left out item on its own kind's card 99ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > adds back a left out item and leaves the library unchanged 122ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > keeps every item when several different items are added back at the same time 109ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > keeps both items when two different items are added back at the same time 85ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > answers every one of more simultaneous changes than the pool holds without a pool timeout 75ms
- ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > stores one copy and answers 400 to the second of two simultaneous add backs of one item 83ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > resumes with database > deletes a resume linked to a recruiter chat 67ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes career routes > edits the resume copy and leaves the library unchanged 162ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes career routes > saves the header on the resume only 237ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > lists a deleted item under left out 115ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > lists each left out item on its own kind's card 121ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > adds back a left out item and leaves the library unchanged 93ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > keeps every item when several different items are added back at the same time 138ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > keeps both items when two different items are added back at the same time 89ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > answers every one of more simultaneous changes than the pool holds without a pool timeout 80ms
+ ✓ |integration| test/integration/routes/resumes.test.ts > admin resumes left out routes > stores one copy and answers 400 to the second of two simultaneous add backs of one item 76ms
 
  Test Files  1 passed (1)
       Tests  13 passed (13)
-   Start at  17:51:51
-   Duration  4.00s (tests 78%, import 19%, transform 3%)
+   Start at  18:22:08
+   Duration  4.24s (tests 79%, import 18%, transform 2%)
 ```
