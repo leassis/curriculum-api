@@ -17,7 +17,14 @@ const MISSING = "00000000-0000-4000-8000-00000000ffff";
 const draft = { title: "Backend at Acme", company: "Acme", jobDescription: JD };
 const shape = (doc: ResumeDocument | null) =>
   doc && { ...doc, items: doc.items.map(({ id: _id, ...rest }) => rest) };
-const sampleShape = () => shape(sampleDocumentV2());
+// Skill groups come from the model's skill_groups reply, so a stored group has no library source.
+const sampleShape = () => {
+  const doc = sampleDocumentV2();
+  return shape({
+    ...doc,
+    items: doc.items.map((i) => (i.kind === "skill_group" ? { ...i, sourceId: null } : i)),
+  });
+};
 const EMPTY_LIBRARY = "Add Career Items to your profile before generating";
 
 describe("resume service", () => {
@@ -661,7 +668,11 @@ describe("resume service v2 generate", () => {
       text: "Reworded **lead**",
       bullets: ["Shipped"],
     });
-    expect(saved.document?.items.every((i) => i.sourceId !== null)).toBe(true);
+    expect(
+      saved.document?.items
+        .filter((i) => i.kind !== "skill_group")
+        .every((i) => i.sourceId !== null),
+    ).toBe(true);
     expect(repo.rows[0]?.structured).toEqual(saved.document);
   });
 

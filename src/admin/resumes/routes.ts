@@ -89,7 +89,11 @@ async function editor(c: Ctx, resume: Resume) {
     basePath: c.var.config.basePath,
     resume,
     fullName: await fullName(c),
-    cards: cardsFrom(items, leftOut(library, items)),
+    // Skill groups are regrouped by the model, so a library group is never "left out".
+    cards: cardsFrom(
+      items,
+      leftOut(library, items).filter((i) => i.kind !== "skill_group"),
+    ),
     options: await c.var.services.resumes.headerOptions(),
     assessment: resume.assessment && {
       score: resume.assessment.score,

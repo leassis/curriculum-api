@@ -83,7 +83,7 @@ describe("assemble v2", () => {
     expect(doc).toMatchObject({ version: 2, headline: "Backend engineer", summary: "Ten years" });
   });
 
-  it("restores omitted experience, education, certifications, courses, skills and languages after the model items", () => {
+  it("restores experience, education, certification and language items", () => {
     const keep = all().filter((o) =>
       [SAMPLE_IDS.initech, SAMPLE_IDS.msc, SAMPLE_IDS.platform].includes(
         library.find((i) => ids.get(i.id) === o.source_id)?.id as never,
@@ -100,7 +100,7 @@ describe("assemble v2", () => {
     });
     const edu = doc.items.filter((i) => i.kind === "education");
     expect(edu.map((i) => i.sourceId)).toEqual([SAMPLE_IDS.msc, SAMPLE_IDS.bsc]);
-    for (const kind of ["certification", "course", "skill_group", "language"]) {
+    for (const kind of ["certification", "language"]) {
       const source = library.filter((i) => i.kind === kind);
       expect(doc.items.filter((i) => i.kind === kind).map((i) => i.sourceId)).toEqual(
         source.map((i) => i.id),
@@ -121,6 +121,39 @@ describe("assemble v2", () => {
     }
   });
 
+  it("does not restore a course the model left out", () => {
+    const withoutCourse = all().filter((o) => o.source_id !== tag(SAMPLE_IDS.course));
+    const doc = built(reply(withoutCourse));
+    expect(doc.items.some((i) => i.kind === "course")).toBe(false);
+    const withCourse = built(reply(all()));
+    expect(withCourse.items.filter((i) => i.kind === "course").map((i) => i.sourceId)).toEqual([
+      SAMPLE_IDS.course,
+    ]);
+  });
+
+  it("builds skill groups from the checked skill_groups, ignoring skill group items", () => {
+    const doc = built(
+      reply(all(), { skill_groups: [{ title: "Leadership", skills: ["Git", "Kubernetes"] }] }),
+    );
+    const groups = doc.items.filter((i) => i.kind === "skill_group");
+    expect(groups.map((g) => ({ title: g.title, skills: g.skills, sourceId: g.sourceId }))).toEqual(
+      [{ title: "Leadership", skills: ["Git", "Kubernetes"], sourceId: null }],
+    );
+  });
+
+  it("keeps every returned bullet up to the library count", () => {
+    const five = item("experience", { bullets: ["a", "b", "c", "d", "e"] });
+    const lib = [five];
+    const out = reply([{ source_id: "c1", text: "", bullets: ["1", "2", "3", "4"], skills: [] }]);
+    const r = assemble(lib, annotate(lib), out);
+    expect(r.ok && r.doc.items[0]?.bullets).toEqual(["1", "2", "3", "4"]);
+    const over = reply([
+      { source_id: "c1", text: "", bullets: ["1", "2", "3", "4", "5", "6"], skills: [] },
+    ]);
+    const r2 = assemble(lib, annotate(lib), over);
+    expect(r2.ok && r2.doc.items[0]?.bullets).toHaveLength(5);
+  });
+
   it("keeps the model order inside a kind and orders kinds as the library does", () => {
     const [globex, initech, platform] = all();
     const doc = built(reply([platform, initech, globex].filter(Boolean) as TailorOutput["items"]));
@@ -131,7 +164,6 @@ describe("assemble v2", () => {
       SAMPLE_IDS.bsc,
       SAMPLE_IDS.msc,
       SAMPLE_IDS.aws,
-      SAMPLE_IDS.course,
       SAMPLE_IDS.backend,
       SAMPLE_IDS.tools,
       SAMPLE_IDS.english,

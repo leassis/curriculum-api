@@ -155,7 +155,14 @@ describe("finish", () => {
       item("project"),
     ];
     const result = ok(run(library, []));
-    expect(result.doc.items).toHaveLength(6);
+    // experience, education, certification, language and the library's skill group; no course
+    expect(result.doc.items.map((i) => i.kind).sort()).toEqual([
+      "certification",
+      "education",
+      "experience",
+      "language",
+      "skill_group",
+    ]);
     expect(result.assessment.omissions).toHaveLength(1);
     expect(result.restored).toBe(1);
   });

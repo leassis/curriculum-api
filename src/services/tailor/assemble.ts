@@ -2,20 +2,14 @@ import { randomUUID } from "node:crypto";
 import { type CareerItem, KIND_META, KINDS } from "../career/item.js";
 import { cleanLine, cleanText, parseDocument, type ResumeDocument } from "./document.js";
 import type { TailorOutput } from "./output.js";
+import { checkSkillGroups } from "./skills.js";
 
 export type AssembleFailure = "unknown_id" | "duplicate_id" | "schema";
 export type AssembleResult =
   | { ok: true; doc: ResumeDocument; restored: CareerItem[] }
   | { ok: false; reason: AssembleFailure };
 
-const RESTORED_KINDS: readonly string[] = [
-  "experience",
-  "education",
-  "certification",
-  "course",
-  "skill_group",
-  "language",
-];
+const RESTORED_KINDS: readonly string[] = ["experience", "education", "certification", "language"];
 
 /**
  * The CV stack in the model's order: each returned entry takes the first unused CV entry it matches
@@ -71,6 +65,8 @@ export function assemble(
   for (const returned of out.items) {
     const source = byTag.get(returned.source_id);
     if (!source) return { ok: false, reason: "unknown_id" };
+    // Skill groups come from out.skill_groups, checked against the library; an item entry is ignored.
+    if (source.kind === "skill_group") continue;
     if (seen.has(source.id)) return { ok: false, reason: "duplicate_id" };
     seen.add(source.id);
     kept.push({ ...source, ...bodyOf(source, returned), id: randomUUID(), sourceId: source.id });
@@ -83,7 +79,8 @@ export function assemble(
     id: randomUUID(),
     sourceId: item.id,
   }));
-  const items = [...kept, ...restoredItems].sort(
+  const skillGroups = checkSkillGroups(out.skill_groups, library);
+  const items = [...kept, ...restoredItems, ...skillGroups].sort(
     (a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind),
   );
   const result = parseDocument({
