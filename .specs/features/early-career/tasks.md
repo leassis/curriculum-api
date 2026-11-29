@@ -245,8 +245,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C10b, C11, C19, C35b pass; rubric tests updated to the new rule 5
-- [ ] Gate check passes: `pnpm test:unit && pnpm test:int`
+- [x] Tests named in C10b, C11, C19, C35b pass; rubric tests updated to the new rule 5
+- [x] Gate check passes: `pnpm test:unit && pnpm test:int`
 
 **Tests**: unit + integration
 **Gate**: full

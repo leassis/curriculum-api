@@ -28,6 +28,57 @@ const sampleShape = () => {
 const EMPTY_LIBRARY = "Add Career Items to your profile before generating";
 
 describe("resume service", () => {
+  const crefisa = () =>
+    item("experience", {
+      title: "Software Engineer",
+      organisation: "Crefisa S/A",
+      startYear: 2003,
+      endYear: 2007,
+      bullets: ["Built the loan engine"],
+    });
+
+  it("sends the early career tags in the tailor system prompt", async () => {
+    const items = [...sampleLibrary().items, crefisa()];
+    const { resumes, calls } = await resumeSetup({ items });
+    const { id } = await resumes.create(draft);
+    await resumes.generate(id);
+    const system = calls[0]?.system ?? "";
+    expect(system).toContain(`Early Career roles (c${items.length})`);
+    // the Initech role ended 2020 and the Globex role is current: neither is Early Career
+    expect(system).not.toMatch(/Early Career roles \([^)]*\bc[12]\b/);
+  });
+
+  it("sends the older role bullet rule when set", async () => {
+    const { resumes, calls, settingsRepo } = await resumeSetup();
+    settingsRepo.rows["resume.olderRoleBullets"] = "2";
+    const { id } = await resumes.create(draft);
+    await resumes.generate(id);
+    expect(calls[0]?.system).toMatch(/1 to 2 bullets/);
+    calls.length = 0;
+    delete settingsRepo.rows["resume.olderRoleBullets"];
+    await resumes.generate(id);
+    expect(calls[0]?.system).not.toMatch(/1 to \d+ bullets/);
+  });
+
+  it("sends no early career block when the year setting is off", async () => {
+    const items = [...sampleLibrary().items, crefisa()];
+    const { resumes, calls, settingsRepo } = await resumeSetup({ items });
+    settingsRepo.rows["resume.earlyCareerYear"] = "off";
+    const { id } = await resumes.create(draft);
+    await resumes.generate(id);
+    expect(calls[0]?.system).not.toContain("Early Career roles");
+  });
+
+  it("marks early career roles in the stored document", async () => {
+    const old = crefisa();
+    const items = [...sampleLibrary().items, old];
+    const { resumes } = await resumeSetup({ items });
+    const { id } = await resumes.create(draft);
+    const saved = await resumes.generate(id);
+    const marked = saved.document?.items.filter((i) => i.earlyCareer === true);
+    expect(marked?.map((i) => i.sourceId)).toEqual([old.id]);
+  });
+
   it("rejects an empty title or job description naming the field and creates nothing", async () => {
     const { resumes, repo } = await resumeSetup();
     await expect(resumes.create({ ...draft, title: "  " })).rejects.toMatchObject({
@@ -70,7 +121,7 @@ describe("resume service", () => {
     expect(prompt).toContain(JD);
   });
 
-  it("tells the model to return every kept kind ordered by relevance and leave out only projects, publications and honours", async () => {
+  it("tells the model to keep education, certification and language and leave out courses, projects, publications and honours", async () => {
     const { resumes, calls, profile } = await resumeSetup();
     await profile.update({
       ...(await profile.get()),
@@ -79,13 +130,15 @@ describe("resume service", () => {
     const { id } = await resumes.create(draft);
     await resumes.generate(id);
     const instruction =
-      /every education, certification, course, skill group and language of the CV, ordered by relevance to the job/;
+      /every education, certification and language of the CV, ordered by relevance to the job/;
     expect(calls[0]?.system).toMatch(instruction);
-    expect(calls[0]?.system).toContain("Only projects, publications and honours may be left out");
+    expect(calls[0]?.system).toContain(
+      "Courses, projects, publications and honours may be left out when they do not help for this job",
+    );
     const format = calls[0]?.responseFormat;
     const schema = JSON.stringify(format && "schema" in format ? format.schema : undefined);
     expect(schema).toContain(
-      "Return every experience, education, certification, course, skill group and language item; only projects, publications and honours may be left out",
+      "Return every experience, education, certification and language item; courses, projects, publications and honours may be left out",
     );
     expect(schema).toContain("most relevant to this job first");
   });
@@ -187,6 +240,28 @@ describe("resume service", () => {
 });
 
 describe("resume service pii", () => {
+  it("keeps personal info out of a request with early career roles", async () => {
+    const old = item("experience", {
+      title: "Software Engineer",
+      organisation: "Crefisa S/A",
+      startYear: 2003,
+      endYear: 2007,
+      bullets: ["Built the loan engine"],
+    });
+    const items = [...sampleLibrary().items, old];
+    const { resumes, calls, addField } = await resumeSetup({ items });
+    await addField("EMAIL", "Email", "ada@example.com", 1);
+    await addField("PHONE", "Phone", "+44 20 7946 0958", 2);
+    await addField("CITY", "City", "London", 3);
+    const { id } = await resumes.create(draft);
+    await resumes.generate(id);
+    expect(calls[0]?.system).toContain(`Early Career roles (c${items.length})`);
+    for (const secret of ["ada@example.com", "+44 20 7946 0958", "London", FULL_NAME, "Ada"]) {
+      expect(calls[0]?.prompt).not.toContain(secret);
+      expect(calls[0]?.system).not.toContain(secret);
+    }
+  });
+
   it("sends no personal info value or full name to the model", async () => {
     const { resumes, calls, addField } = await resumeSetup();
     await addField("EMAIL", "Email", "ada@example.com", 1);

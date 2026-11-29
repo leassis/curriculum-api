@@ -37,7 +37,7 @@ export const TailorOutputSchema = z.object({
       }),
     )
     .describe(
-      "One entry per item, in the order they should appear within its kind, most relevant to this job first. Return every experience, education, certification, course, skill group and language item; only projects, publications and honours may be left out when they do not help this job. Never invent items or ids",
+      "One entry per item, in the order they should appear within its kind, most relevant to this job first. Return every experience, education, certification and language item; courses, projects, publications and honours may be left out when they do not help this job. Skill groups go in skill_groups, never here. Never invent items or ids",
     ),
   skill_groups: z
     .array(
