@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.7.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.6.0...curriculum-api-v0.7.0) (2026-11-29)
+
+
+### Features
+
+* **admin:** edit the resume settings ([f9f464a](https://github.com/leassis/curriculum-api/commit/f9f464a671e1587a4f67396ecc29fa51ca08526f))
+* **admin:** print button on the career library ([7e5a609](https://github.com/leassis/curriculum-api/commit/7e5a6098edc124193dfb43ebeb690516d6c9163c))
+* **admin:** toggle early career on a resume role ([4d94796](https://github.com/leassis/curriculum-api/commit/4d947966542313970701b771da5b37a839934510))
+* **print:** build the resume sections ([a84f15c](https://github.com/leassis/curriculum-api/commit/a84f15ceaf01b0df56774eb4c69caba86cd8f18f))
+* **print:** left-aligned header with headline and contact line ([c38b661](https://github.com/leassis/curriculum-api/commit/c38b66196733a62cba8c80da2dd00465725e081c))
+* **print:** measure the printed page count in the browser ([74ee7a7](https://github.com/leassis/curriculum-api/commit/74ee7a7618e7ae9a95cb5728db50957309c52f90))
+* **print:** page count and note for the print view ([df14847](https://github.com/leassis/curriculum-api/commit/df14847f703f7e1f797fcd5676e8a298b6b9c4c1))
+* **print:** page note slot in the print chrome ([fa07bb6](https://github.com/leassis/curriculum-api/commit/fa07bb6c172d0317d859cd205b35c626d6313f42))
+* **print:** page target for resume prints ([269f8d5](https://github.com/leassis/curriculum-api/commit/269f8d5a01d839d5fafe953da408bb25a5c5c7ad))
+* **print:** print early career and the short resume sections ([8f14e9e](https://github.com/leassis/curriculum-api/commit/8f14e9eb55655c713ddb46a297d5f914211a8893))
+* **print:** restyle the print stylesheet after the reference CV ([5d398be](https://github.com/leassis/curriculum-api/commit/5d398be9b474bbcff4d9ada6bd0baea78c6a6c33))
+* **print:** section and item layout after the reference CV ([5a4aab8](https://github.com/leassis/curriculum-api/commit/5a4aab80bd38bdf2d8eccc37429886c51eb0d8da))
+* **print:** tell templates a resume from the profile ([e6de8fc](https://github.com/leassis/curriculum-api/commit/e6de8fc15fad121dea006699931301d25cb24a3c))
+* **resumes:** add an Early Career section to resume markdown ([5d4d9ac](https://github.com/leassis/curriculum-api/commit/5d4d9ac4cb27d35123aade98cfd3e004b859be06))
+* **resumes:** apply the early career layout when generating ([1820c08](https://github.com/leassis/curriculum-api/commit/1820c08a9ed133806f7ffe7ba5fb853baa387339))
+* **resumes:** store the early career mark from the item form ([633d33a](https://github.com/leassis/curriculum-api/commit/633d33a0f0e5fa0559cdfc8fff0d8d5561155d2c))
+* **settings:** add early career year and older role bullets ([ee7078b](https://github.com/leassis/curriculum-api/commit/ee7078b50df4353ab1402438d556493a376e36ec))
+* **tailor:** allow an early career mark on resume items ([505e01d](https://github.com/leassis/curriculum-api/commit/505e01d8eb04601004b5f684b2c454f6e6b6c532))
+* **tailor:** let rule 3 use the job's term for evidenced work ([af6f202](https://github.com/leassis/curriculum-api/commit/af6f202d373e8166e03a5449fa35d64f71015054))
+* **tailor:** let the model regroup skills from the library ([8ec67db](https://github.com/leassis/curriculum-api/commit/8ec67db75858dae69a238e2c14753f60dd46b4d7))
+* **tailor:** let the model return each item's stack order ([1dd0ef0](https://github.com/leassis/curriculum-api/commit/1dd0ef045cc73a850b4fdbd7b9c9559d1ee1dbb2))
+* **tailor:** mark early career roles and note left-out courses ([c27f75b](https://github.com/leassis/curriculum-api/commit/c27f75b2b9539040cf01cdfb43fd9cab32cc2433))
+* **tailor:** order each item's stack with the job's technologies first ([ead48d9](https://github.com/leassis/curriculum-api/commit/ead48d9ad28612ebbe6596c9574713aa1047f95c))
+* **tailor:** pick early career roles and write the layout rules ([be52ea2](https://github.com/leassis/curriculum-api/commit/be52ea25d562fab8ce64a26870e4094fb22d8b4b))
+* **tailor:** rewrite every kept bullet in the job's vocabulary ([3372923](https://github.com/leassis/curriculum-api/commit/3372923ef274a40ad654f25ee2b192fa17d82fed))
+* **tailor:** stop restoring courses and skill groups ([b61da40](https://github.com/leassis/curriculum-api/commit/b61da40f56b5757eb3e9f779cd946ccd5c623263))
+* **tailor:** write the resume in resume voice and tense ([1f3ec08](https://github.com/leassis/curriculum-api/commit/1f3ec08e09285cfa2e314b1968fab06f69e37b55))
+
+
+### Bug Fixes
+
+* **print:** close the verifier findings on the print template ([e6130a0](https://github.com/leassis/curriculum-api/commit/e6130a0b5f0b88bbb1f725b21c6ff1884330f14d))
+* **print:** leave the course text out of the print ([049cb0d](https://github.com/leassis/curriculum-api/commit/049cb0dcdb8ae38bd99d594ebfe9b6db78d627bd))
+* **print:** let a bullet list break across pages ([4426628](https://github.com/leassis/curriculum-api/commit/4426628ac1ee3ce124dabc46e9363f9a2b18d255))
+* **print:** let the print pages load their inlined fonts ([931c7c0](https://github.com/leassis/curriculum-api/commit/931c7c0b120827702db09354d37ce77e5fca9337))
+* **print:** load the fonts before counting pages ([c12f9fe](https://github.com/leassis/curriculum-api/commit/c12f9fec2c241684b12e8c60636f501ab5652f2a))
+* **print:** print years only on early career and education lines ([be8f71d](https://github.com/leassis/curriculum-api/commit/be8f71dbad757d203a86ff7123362b887d5ad557))
+* **seed:** regenerate seed.sql from the current default prompts ([86a6346](https://github.com/leassis/curriculum-api/commit/86a6346405388a634fb9178c975cac689e0fa359))
+* **tailor:** ask the model to name omitted items by title ([04c91f8](https://github.com/leassis/curriculum-api/commit/04c91f8c1e0faf6a6dc567868de01fd87754d7ce))
+* **tailor:** drop the bullet-order rule that brought copying back ([621ab0e](https://github.com/leassis/curriculum-api/commit/621ab0e2dc76aab58c53913e5ea2023c2680bf6a))
+* **tailor:** forbid invented results and restated headings in the rewrite ([2eee3c9](https://github.com/leassis/curriculum-api/commit/2eee3c9151cd89c4d6c7d47803c540c4fd725f62))
+* **tailor:** keep an item's text empty when the CV has none ([0165816](https://github.com/leassis/curriculum-api/commit/01658163e2c9b980d831225155b5149421addfd2))
+* **tailor:** keep every CV stack occurrence when ordering ([54e8785](https://github.com/leassis/curriculum-api/commit/54e87859c0f8544d438ebb066b0fbf0532194bcf))
+* **tailor:** keep the CV text when the model returns none ([886e6fb](https://github.com/leassis/curriculum-api/commit/886e6fbec3bf1925e67ea6dd25203c3b29c4dd31))
+* **tailor:** limit rubric rule 3 renames to prose ([154949d](https://github.com/leassis/curriculum-api/commit/154949d7218293de72d0e81d3557d6253565ddef))
+* **tailor:** never store more bullets than the CV item has ([c1aef64](https://github.com/leassis/curriculum-api/commit/c1aef648eb1527b9451f7b16e377e2868a0f1df8))
+* **tailor:** order bullets by the job and settle clashing prompt rules ([1f89622](https://github.com/leassis/curriculum-api/commit/1f8962214c8de8a9c546cd7b7bf7382373603967))
+* **tailor:** show item names instead of internal ids in omissions ([6a58d10](https://github.com/leassis/curriculum-api/commit/6a58d10ab675cf59b28aa4e678c37bb63db4b40b))
+* **tailor:** use a neutral domain for the bullet example ([b524a4f](https://github.com/leassis/curriculum-api/commit/b524a4fbc6fe340b3b1c0b7c560dec5785438ba2))
+
 ## [0.6.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.5.0...curriculum-api-v0.6.0) (2026-11-28)
 
 
