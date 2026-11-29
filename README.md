@@ -80,14 +80,14 @@ The admin prints a resume (and the Profile) through a template. Without options 
 
 The same `printTemplate` renders both prints. Branch on `data.document`; a template that ignores it prints the Profile like a resume (or the reverse).
 
-| | `data.document === "resume"` (Tailored Resume) | `data.document === "profile"` (full curriculum) |
-| --- | --- | --- |
-| Route | `/admin/resumes/:id/print` | `/admin/profile/print` |
-| `items` | The resume's items, in the order the tailor chose, already trimmed for the job | The whole Career Library, every item |
-| `header` | The fields selected for that resume | Every Personal Info Field visible for print |
-| `earlyCareer` | May be `true` | Always `false` |
-| Page target | 2 pages (the Print Chrome warns above it) | None |
-| `warnings` | Personal Info values found in the printed text | Same |
+|               | `data.document === "resume"` (Tailored Resume)                                 | `data.document === "profile"` (full curriculum) |
+| ------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Route         | `/admin/resumes/:id/print`                                                     | `/admin/profile/print`                          |
+| `items`       | The resume's items, in the order the tailor chose, already trimmed for the job | The whole Career Library, every item            |
+| `header`      | The fields selected for that resume                                            | Every Personal Info Field visible for print     |
+| `earlyCareer` | May be `true`                                                                  | Always `false`                                  |
+| Page target   | 2 pages (the Print Chrome warns above it)                                      | None                                            |
+| `warnings`    | Personal Info values found in the printed text                                 | Same                                            |
 
 The built-in template follows these conventions, and a custom one should keep them unless it has a reason not to:
 
