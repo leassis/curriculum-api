@@ -23,6 +23,26 @@ describe("library markdown", () => {
     expect(renderItemsMarkdown([])).toBe("");
   });
 
+  it("writes an Early Career section after Experience for marked items", () => {
+    const old = item("experience", { title: "Old role", organisation: "Crefisa", startYear: 2003 });
+    const recent = item("experience", {
+      title: "Recent role",
+      organisation: "UOL",
+      startYear: 2015,
+    });
+    const edu = item("education", { title: "BSc" });
+    const md = renderItemsMarkdown([{ ...old, earlyCareer: true }, recent, edu]);
+    expect(md.match(/^## .*$/gm)).toEqual(["## Experience", "## Early Career", "## Education"]);
+    const [experience, early] = md.split(/^## Early Career$/m);
+    expect(experience).toContain("### Recent role");
+    expect(experience).not.toContain("Old role");
+    expect(early).toContain(`### Old role\n*Crefisa · 2003*`);
+    expect(renderItemsMarkdown([{ ...old, earlyCareer: true }])).toBe(
+      `## Early Career\n\n${renderItemsMarkdown([old]).split("\n\n").slice(1).join("\n\n")}`,
+    );
+    expect(renderItemsMarkdown([old, recent])).not.toContain("Early Career");
+  });
+
   it("writes a skill group as a plain comma line and a language level as its meta line", () => {
     const md = renderItemsMarkdown([
       item("skill_group", { title: "Backend", skills: ["Go", "SQL"] }),

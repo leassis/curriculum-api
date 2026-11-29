@@ -30,8 +30,24 @@ function renderItem(item: CareerItem, ids?: Map<string, string>): string {
   return lines.join("\n");
 }
 
-export function renderItemsMarkdown(items: CareerItem[], ids?: Map<string, string>): string {
-  return groupByKind(items)
+const EARLY_CAREER_SECTION = "Early Career";
+
+/** A resume item may carry the Early Career mark; library items never do. */
+type MarkedItem = CareerItem & { earlyCareer?: boolean };
+
+const isEarlyCareer = (item: MarkedItem): boolean =>
+  item.kind === "experience" && item.earlyCareer === true;
+
+/** Sections in kind order; marked experience items form an Early Career section right after Experience. */
+export function renderItemsMarkdown(items: MarkedItem[], ids?: Map<string, string>): string {
+  const sections = groupByKind(items.filter((item) => !isEarlyCareer(item))).map((group) => ({
+    section: group.section,
+    items: group.items,
+  }));
+  const early = items.filter(isEarlyCareer);
+  const at = sections.findIndex((group) => group.section === KIND_META.experience.section);
+  sections.splice(at + 1, 0, { section: EARLY_CAREER_SECTION, items: early });
+  return sections
     .filter((group) => group.items.length)
     .map((group) =>
       [`## ${group.section}`, ...group.items.map((item) => renderItem(item, ids))].join("\n\n"),

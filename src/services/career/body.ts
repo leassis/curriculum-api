@@ -8,7 +8,7 @@ export interface BodyHeader {
 
 export function renderCareerBody(
   header: BodyHeader,
-  items: CareerItem[],
+  items: (CareerItem & { earlyCareer?: boolean })[],
   options: { ids?: Map<string, string> } = {},
 ): string {
   return [header.headline.trim(), header.summary.trim(), renderItemsMarkdown(items, options.ids)]
