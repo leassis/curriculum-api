@@ -283,8 +283,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C14b, C21b, C22b, C45, C46 pass (`test/unit/print/sections.test.ts`, describe `resume print sections`)
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C14b, C21b, C22b, C45, C46 pass (`test/unit/print/sections.test.ts`, describe `resume print sections`)
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
