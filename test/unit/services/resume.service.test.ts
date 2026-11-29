@@ -963,6 +963,48 @@ describe("resume service items", () => {
     expect(doc().items).toHaveLength(sampleDocumentV2().items.length);
   });
 
+  it("stores the early career mark from the item form", async () => {
+    const { resumes, id, doc } = await withDocument();
+    const fields = {
+      title: "Engineer",
+      organisation: "Globex",
+      startYear: "2001",
+      endYear: "2004",
+    };
+    await resumes.editItem(id, globexId(), { ...fields, earlyCareer: "on" });
+    expect(doc().items[0]?.earlyCareer).toBe(true);
+    await resumes.editItem(id, globexId(), fields);
+    expect(doc().items[0]?.earlyCareer).toBe(false);
+    const added = await resumes.addItem(id, "experience", { ...fields, earlyCareer: "on" });
+    expect(added.document?.items.at(-1)?.earlyCareer).toBe(true);
+    const honourAdded = await resumes.addItem(id, "honour", { ...honour, earlyCareer: "on" });
+    expect(honourAdded.document?.items.at(-1)).not.toHaveProperty("earlyCareer");
+  });
+
+  it("keeps the early career mark when a marked item is edited", async () => {
+    const { resumes, id, doc } = await withDocument();
+    const fields = { title: "Engineer", organisation: "Globex", startYear: "2001" };
+    await resumes.editItem(id, globexId(), { ...fields, earlyCareer: "on" });
+    await resumes.editItem(id, globexId(), {
+      ...fields,
+      title: "Senior Engineer",
+      earlyCareer: "on",
+    });
+    expect(doc().items[0]).toMatchObject({ title: "Senior Engineer", earlyCareer: true });
+  });
+
+  it("stores the early career mark on a current role", async () => {
+    const { resumes, id, doc } = await withDocument();
+    await resumes.editItem(id, globexId(), {
+      title: "Engineer",
+      organisation: "Globex",
+      startYear: "2001",
+      current: "on",
+      earlyCareer: "on",
+    });
+    expect(doc().items[0]).toMatchObject({ current: true, earlyCareer: true });
+  });
+
   it("moves an item past its neighbour of the same kind and removes an item", async () => {
     const { resumes, id, doc } = await withDocument();
     const first = sampleDocumentV2().items[0] as ResumeDocument["items"][number];
