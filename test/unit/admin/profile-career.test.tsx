@@ -62,6 +62,9 @@ describe("admin profile career", () => {
     expect(html).toContain('id="career-library"');
     expect(html).toContain("Edit as markdown");
     expect(html).toContain("Import from text");
+    expect(html).toMatch(
+      /<a class="btn-ghost btn-sm" href="\/admin\/profile\/print" target="_blank" rel="noopener">\s*Print\s*<\/a>/,
+    );
     expect(html).toContain('src="/admin/profile/career.js"');
     expect(html).not.toContain("Master CV");
   });

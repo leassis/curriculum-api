@@ -80,6 +80,9 @@ const Toolbar = ({ base }: { base: string }) => (
       <button type="button" class="btn-ghost btn-sm" hx-get={`${base}/import`}>
         Import from text
       </button>
+      <a class="btn-ghost btn-sm" href={`${base}/print`} target="_blank" rel="noopener">
+        Print
+      </a>
     </div>
   </div>
 );
