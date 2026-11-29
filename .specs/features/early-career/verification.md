@@ -75,3 +75,7 @@
 | C23 asserts less than "same markup as before" | `default-template.test.tsx` "prints the profile sections as before" checks headings, one education fragment and the language line; certification and course markup is not asserted (older profile tests in the file cover it indirectly) | assert the full certification and course fragments | faae3ce; C23 (`default print template > prints the profile sections as before`) asserts them |
 
 Probes at HEAD that held: a title with `( ) [ ] < >`, `&` and `_` prints as written in an Early Career line; an experience-less resume with a language still gets Early Career; markdown with only Early Career roles puts the section first then Education; `earlyCareer` on a non-experience item is ignored in markdown; settings reject `OFF`, ` 2007`, `Off` (accept `02007` as 2007, harmless).
+
+## Gate waiver
+
+**Waived by the user, 2026-11-29** ("waive the gate, mark it done"). `validate_verification.py` still reports 8 errors: the four screen proofs (C14, C21, C22, C39) and both pictures read `diverges` after round 2, and both pictures are 800x1131 against the captures' 892x1262. The causes are the certification title stored in the dev library and the browser tool scaling its screenshots; see `screens.md`. All other checks and findings are closed.
