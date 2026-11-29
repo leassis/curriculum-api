@@ -8,6 +8,9 @@ import { printChrome } from "./chrome.js";
 const template = (c: Context<Env>): PrintTemplate =>
   c.var.config.printTemplate ?? defaultTemplate(c.var.config.faviconUrl);
 
+/** Pages a tailored resume should fit; the page note warns above it. */
+const RESUME_PAGE_TARGET = 2;
+
 const noindex = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
 /** Mounted at `/admin`. Defines `/profile/print` and the resume print and download routes. */
@@ -23,7 +26,7 @@ printRouter.get("/profile/print", async (c) => {
   c.header("X-Robots-Tag", noindex["X-Robots-Tag"]);
   const basePath = c.var.config.basePath;
   const back = { href: `${basePath}/admin/profile`, label: "Back to profile" };
-  const chrome = printChrome({ basePath, back, warnings: data.warnings });
+  const chrome = printChrome({ basePath, back, warnings: data.warnings, target: null });
   return c.html(await template(c)({ data, chrome }));
 });
 
@@ -34,7 +37,12 @@ printRouter.get("/resumes/:id/print", async (c) => {
   c.header("X-Robots-Tag", noindex["X-Robots-Tag"]);
   const basePath = c.var.config.basePath;
   const back = { href: `${basePath}/admin/resumes/${id}`, label: "Back to resume" };
-  const chrome = printChrome({ basePath, back, warnings: data.warnings });
+  const chrome = printChrome({
+    basePath,
+    back,
+    warnings: data.warnings,
+    target: RESUME_PAGE_TARGET,
+  });
   return c.html(await template(c)({ data, chrome }));
 });
 

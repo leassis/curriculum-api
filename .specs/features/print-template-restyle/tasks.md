@@ -192,8 +192,8 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] `print.test.tsx` asserts the target on `/admin/resumes/:id/print` is 2 and absent on `/admin/profile/print`
-- [ ] Gate check passes: `pnpm test:unit && pnpm test:int`
+- [x] `print.test.tsx` asserts the target on `/admin/resumes/:id/print` is 2 and absent on `/admin/profile/print`
+- [x] Gate check passes: `pnpm test:unit && pnpm test:int`
 
 **Tests**: unit
 **Gate**: full
