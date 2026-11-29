@@ -38,6 +38,7 @@ import {
   type ResumeItem,
 } from "./tailor/document.js";
 import { type FinishResult, finish } from "./tailor/finish.js";
+import { earlyCareerIds, layoutRules } from "./tailor/layout.js";
 import { annotate, TailorOutputSchema } from "./tailor/output.js";
 import { TAILOR_ASSESSMENT_RULES } from "./tailor/rubric.js";
 import { SHORT_JD_MAX_CHARS, SHORT_JD_RULES } from "./tailor/short-description.js";
@@ -313,9 +314,17 @@ export class ResumeService {
       resume = await this.update(id, { customInstructions: instructions });
     }
     const ids = annotate(items);
+    const earlyCareer = earlyCareerIds(items, await this.settings.earlyCareerYear());
+    const earlyCareerTags = items
+      .filter((i) => earlyCareer.has(i.id))
+      .map((i) => ids.get(i.id) ?? "");
+    const rules = layoutRules({
+      earlyCareerTags,
+      maxOlderBullets: await this.settings.olderRoleBullets(),
+    });
     const request = {
       area: "tailor" as const,
-      system: `${profile.tailorSystemPrompt}\n\n${TAILOR_ASSESSMENT_RULES}\n\n${SHORT_JD_RULES}`,
+      system: `${profile.tailorSystemPrompt}\n\n${TAILOR_ASSESSMENT_RULES}\n\n${SHORT_JD_RULES}\n\n${rules}`,
       body: appendSections(renderCareerBody(profile, items, { ids }), [
         { heading: PROFILE_SECTIONS.additionalInformation, text: profile.additionalInformation },
       ]),
@@ -332,7 +341,7 @@ export class ResumeService {
       let reason: Extract<FinishResult, { ok: false }>["reason"];
       try {
         const { object, model } = await this.llm.generateObject(request);
-        const finished = finish(items, ids, object, { earlyCareer: new Set() });
+        const finished = finish(items, ids, object, { earlyCareer });
         if (finished.ok) {
           const { assessment } = finished;
           if (finished.restored > 0) {

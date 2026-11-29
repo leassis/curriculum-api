@@ -161,6 +161,33 @@ describe("resumes with database", () => {
     expect(await (await send("GET", "/admin/resumes")).text()).toContain("No tailored resumes yet");
   });
 
+  it("keeps early career marks after the year setting changes", async () => {
+    const { create, services, resumes } = await setup();
+    await services.career.add("experience", {
+      title: "Software Engineer",
+      organisation: "Crefisa S/A",
+      startYear: "2003",
+      endYear: "2007",
+    });
+    await services.career.add("experience", {
+      title: "Developer",
+      organisation: "UOL",
+      startYear: "2008",
+      endYear: "2013",
+    });
+    const id = await create();
+    await resumes.generate(id);
+    const marked = async () => {
+      const doc = (await resumes.get(id)).document;
+      return doc?.items.filter((i) => i.earlyCareer === true).map((i) => i.organisation);
+    };
+    expect(await marked()).toEqual(["Crefisa S/A"]);
+    await services.settings.set("resume.earlyCareerYear", "2013");
+    expect(await marked()).toEqual(["Crefisa S/A"]);
+    const doc = (await resumes.get(id)).document;
+    expect(doc?.items.find((i) => i.organisation === "UOL")?.earlyCareer).toBeUndefined();
+  });
+
   it("generates with custom instructions on the real database", async () => {
     const { send, create, calls } = await setup();
     const id = await create({ customInstructions: "Write in Portuguese" });

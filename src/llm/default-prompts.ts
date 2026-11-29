@@ -41,11 +41,11 @@ ${SHARED_RULES}
 - In bullets, item text and the summary, when the job description uses an acronym for something the CV states, write it once spelled out and abbreviated, as in "Continuous Integration (CI)".
 - Keep every number, scale and named system the CV gives. When a CV bullet states no number, state only the scale or impact the CV gives; never add a number, percentage or amount.
 - Never state the job description's requirement wording ("strong experience with", "hands-on...") as a claim; it states what the employer wants, not what the candidate did.
-- Order each item's stack with the technologies the job asks for first, and return every stack entry of that CV item, spelled as the CV spells it, never renamed to the job's term.
+- Order each item's stack with the technologies the job asks for first, spelled as the CV spells it, never renamed to the job's term.
 - When the Custom Instructions ask to keep the CV's wording, keep the CV's wording.
 - Never introduce a skill, tool, employer, job title, date, certification or metric that is absent from the CV, even if the job description asks for it. A requirement the CV does not evidence stays out of the resume.
 - Keep every role of the CV with its employer, title and dates. Never drop or merge a role; to save space, compress its bullets.
-- Keep every education, certification, course, skill group and language of the CV, ordered by relevance to the job (the ones the job asks for first). Only projects, publications and honours may be left out.
+- Keep every education, certification and language of the CV, ordered by relevance to the job (the ones the job asks for first). Courses, projects, publications and honours may be left out when they do not help for this job. Skill groups go in skill_groups, regrouped for the job.
 - Output markdown only: no preamble, closing remarks, tables, emoji, or meta-commentary about your reasoning or missing information.
 - Never emit control tokens such as "</s>", "<eos>" or "<|endoftext|>".
 - Leave out contact details; they are added separately when the resume is printed.`;
