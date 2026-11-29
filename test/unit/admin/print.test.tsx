@@ -65,7 +65,7 @@ describe("admin print", () => {
     const { get, id } = await withResume();
     for (const path of [`/admin/resumes/${id}/print`, "/admin/profile/print"]) {
       const html = await (await get(path)).text();
-      expect(html).toContain("@page { size: A4; margin: 16mm 18mm; }");
+      expect(html).toContain("@page { size: A4; margin: 18mm 20mm 20mm 20mm;");
       expect(html).toMatch(/<body>\s*<p class="screen-only">\s*<button id="print-button"/);
       expect(html).toMatch(/<header>\s*<h1>Ada Lovelace<\/h1>/);
       expect(html).toContain('<ul class="contact">');
@@ -110,13 +110,13 @@ describe("admin print", () => {
     const { get, id, settingsRepo } = await withResume();
     const css = async () => {
       const html = await (await get(`/admin/resumes/${id}/print`)).text();
-      return html.match(/@page \{[^}]*\}/)?.[0];
+      return html.match(/@page \{ (size: \w+; margin: [^;]*;)/)?.[1];
     };
-    expect(await css()).toBe("@page { size: A4; margin: 16mm 18mm; }");
+    expect(await css()).toBe("size: A4; margin: 18mm 20mm 20mm 20mm;");
     settingsRepo.rows["print.pageSize"] = "Letter";
-    expect(await css()).toBe("@page { size: Letter; margin: 16mm 18mm; }");
+    expect(await css()).toBe("size: Letter; margin: 18mm 20mm 20mm 20mm;");
     const profile = await (await get("/admin/profile/print")).text();
-    expect(profile).toContain("@page { size: Letter; margin: 16mm 18mm; }");
+    expect(profile).toContain("@page { size: Letter; margin: 18mm 20mm 20mm 20mm;");
   });
 
   it("uses no table, hides the print button in print and loads its script from self", async () => {
