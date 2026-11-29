@@ -101,7 +101,39 @@ describe("default print template", () => {
     expect(html).not.toContain("<h2>");
   });
 
-  it("groups items by kind with dates and text", async () => {
+  it("heads the summary with Professional Summary", async () => {
+    const html = await render(printData());
+    expect(html).toContain(
+      "<h2>Professional Summary</h2><p>Ten years building payment systems.</p>",
+    );
+  });
+
+  it("omits Professional Summary without a summary", async () => {
+    const html = await render(printData({ summary: "" }));
+    expect(html).not.toContain("Professional Summary");
+  });
+
+  it("groups items by kind in the section order", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({ kind: "education", title: "BSc" }),
+          printItem({ title: "Staff Engineer" }),
+          printItem({ kind: "skill_group", title: "Backend", skills: ["Go", "Rust"] }),
+          printItem({ kind: "language", title: "English", level: "Fluent" }),
+        ],
+      }),
+    );
+    const order = ["Professional Summary", "Experience", "Education", "Skills", "Languages"].map(
+      (s) => html.indexOf(`<h2>${s}</h2>`),
+    );
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).not.toContain("<h2>Projects</h2>");
+    expect(html).not.toContain("<h2>Honours</h2>");
+  });
+
+  it("shows title, meta line, text and bullets of an experience", async () => {
     const html = await render(
       printData({
         items: [
@@ -121,53 +153,19 @@ describe("default print template", () => {
             current: true,
             text: "Led the team.\n\nShipped **fast**.",
             bullets: ["Cut latency by 40%", "Mentored *six* engineers"],
-            skills: ["TypeScript", "Postgres"],
           }),
-          printItem({ kind: "skill_group", title: "Backend", skills: ["Go", "Rust"] }),
-          printItem({ kind: "language", title: "English", level: "Fluent" }),
         ],
       }),
     );
-    const order = ["Experience", "Education", "Skills", "Languages"].map((s) =>
-      html.indexOf(`<h2>${s}</h2>`),
-    );
-    expect(order.every((i) => i > -1)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).not.toContain("<h2>Projects</h2>");
-    expect(html).not.toContain("<h2>Honours</h2>");
     expect(html).toContain(
-      "<h3>Staff Engineer</h3><p><em>Globex · Remote · Jan 2020 – Present</em></p>",
+      '<h3>Staff Engineer</h3><p class="meta">Globex · Remote · Jan 2020 – Present</p>' +
+        "<p>Led the team.</p><p>Shipped <strong>fast</strong>.</p>" +
+        "<ul><li>Cut latency by 40%</li><li>Mentored <em>six</em> engineers</li></ul>",
     );
-    expect(html).toContain("<h3>BSc</h3><p><em>State University · 2012 – 2016</em></p>");
-    expect(html).toContain("<p>Led the team.</p><p>Shipped <strong>fast</strong>.</p>");
-    expect(html).toContain(
-      "<ul><li>Cut latency by 40%</li><li>Mentored <em>six</em> engineers</li></ul>",
-    );
-    expect(html).toContain("<p>Stack: TypeScript, Postgres</p>");
-    expect(html).toContain("<h3>Backend</h3><p>Go, Rust</p>");
-    expect(html).toContain('<h3 class="line">English <span class="level">Fluent</span></h3>');
-    expect(html.indexOf("Backend engineer")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
-    expect(html.indexOf("Ten years building")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
+    expect(html).toContain('<h3>BSc</h3><p class="meta">State University · 2012 – 2016</p>');
   });
 
-  it("shows a language and its level on one line", async () => {
-    const html = await render(
-      printData({
-        items: [
-          printItem({ kind: "language", title: "English", level: "C1" }),
-          printItem({ kind: "language", title: "Portuguese", level: "Native" }),
-          printItem({ kind: "language", title: "Spanish", level: "" }),
-        ],
-      }),
-    );
-    expect(html).toContain('<h3 class="line">English <span class="level">C1</span></h3>');
-    expect(html).toContain('<h3 class="line">Portuguese <span class="level">Native</span></h3>');
-    expect(html).toContain('<h3 class="line">Spanish</h3>');
-    expect(html).not.toContain("<em>C1</em>");
-    expect(html).not.toContain("<em>Native</em>");
-  });
-
-  it("shows a certification and a course with their meta on one line", async () => {
+  it("shows a certification and a course with meta line and text", async () => {
     const html = await render(
       printData({
         items: [
@@ -177,25 +175,6 @@ describe("default print template", () => {
             organisation: "Amazon",
             startYear: 2023,
             current: true,
-          }),
-          printItem({ kind: "course", title: "Rust 101", organisation: "Udemy" }),
-        ],
-      }),
-    );
-    expect(html).toContain(
-      '<h3 class="line">AWS SAA <span class="level">Amazon · 2023 – No expiry</span></h3>',
-    );
-    expect(html).toContain('<h3 class="line">Rust 101 <span class="level">Udemy</span></h3>');
-  });
-
-  it("leaves the details and bullets of a certification and a course out", async () => {
-    const html = await render(
-      printData({
-        items: [
-          printItem({
-            kind: "certification",
-            title: "AWS SAA",
-            organisation: "Amazon",
             text: "Covers VPC design.",
             bullets: ["Scored 900"],
           }),
@@ -204,16 +183,69 @@ describe("default print template", () => {
             title: "Rust 101",
             organisation: "Udemy",
             text: "Ownership and borrowing.",
-            bullets: ["Built a CLI"],
           }),
         ],
       }),
     );
-    expect(html).toContain('<h3 class="line">AWS SAA <span class="level">Amazon</span></h3>');
-    expect(html).toContain('<h3 class="line">Rust 101 <span class="level">Udemy</span></h3>');
-    expect(html).not.toContain("Covers VPC design.");
+    expect(html).toContain(
+      '<h3>AWS SAA</h3><p class="meta">Amazon · 2023 – No expiry</p><p>Covers VPC design.</p>',
+    );
+    expect(html).toContain(
+      '<h3>Rust 101</h3><p class="meta">Udemy</p><p>Ownership and borrowing.</p>',
+    );
     expect(html).not.toContain("Scored 900");
-    expect(html).not.toContain("Ownership and borrowing.");
-    expect(html).not.toContain("Built a CLI");
+    expect(html).not.toContain("<ul><li>");
+  });
+
+  it("renders bold inside bullets", async () => {
+    const html = await render(
+      printData({ items: [printItem({ title: "Eng", bullets: ["Cut **p99** latency"] })] }),
+    );
+    expect(html).toContain("<ul><li>Cut <strong>p99</strong> latency</li></ul>");
+  });
+
+  it("shows the stack line with a bold label", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({ title: "Eng", skills: ["TypeScript", "Postgres"] }),
+          printItem({ kind: "project", title: "CLI", skills: ["Rust"] }),
+          printItem({ title: "No stack" }),
+        ],
+      }),
+    );
+    expect(html).toContain('<p class="stack"><strong>Stack:</strong> TypeScript, Postgres</p>');
+    expect(html).toContain('<p class="stack"><strong>Stack:</strong> Rust</p>');
+    expect(html.match(/class="stack"/g)).toHaveLength(2);
+  });
+
+  it("shows a skill group on one line", async () => {
+    const html = await render(
+      printData({
+        items: [printItem({ kind: "skill_group", title: "Backend", skills: ["Go", "Rust"] })],
+      }),
+    );
+    expect(html).toContain("<p><strong>Backend:</strong> Go, Rust</p>");
+  });
+
+  it("shows a language with its level", async () => {
+    const html = await render(
+      printData({
+        items: [
+          printItem({ kind: "language", title: "English", level: "C1" }),
+          printItem({ kind: "language", title: "Portuguese", level: "Native" }),
+        ],
+      }),
+    );
+    expect(html).toContain("<p><strong>English:</strong> C1</p>");
+    expect(html).toContain("<p><strong>Portuguese:</strong> Native</p>");
+  });
+
+  it("shows a language without a level", async () => {
+    const html = await render(
+      printData({ items: [printItem({ kind: "language", title: "Spanish", level: "" })] }),
+    );
+    expect(html).toContain("<p><strong>Spanish</strong></p>");
+    expect(html).not.toContain("Spanish:");
   });
 });

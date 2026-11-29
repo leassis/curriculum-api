@@ -8,48 +8,34 @@ import { Text } from "./text.js";
 function ItemView({ item }: { item: PrintItem }) {
   if (item.kind === "skill_group") {
     return (
-      <>
-        <h3>{item.title}</h3>
-        <p>{item.skills.join(", ")}</p>
-      </>
+      <p>
+        <strong>{item.title}:</strong> {item.skills.join(", ")}
+      </p>
     );
   }
   if (item.kind === "language") {
-    return (
-      <h3 class="line">
-        {item.title}
-        {item.level ? (
-          <>
-            {" "}
-            <span class="level">{item.level}</span>
-          </>
-        ) : null}
-      </h3>
+    return item.level ? (
+      <p>
+        <strong>{item.title}:</strong> {item.level}
+      </p>
+    ) : (
+      <p>
+        <strong>{item.title}</strong>
+      </p>
     );
   }
   const meta = metaLine(item);
-  if (item.kind === "certification" || item.kind === "course") {
-    return (
-      <h3 class="line">
-        {item.title}
-        {meta ? (
-          <>
-            {" "}
-            <span class="level">{meta}</span>
-          </>
-        ) : null}
-      </h3>
-    );
-  }
-  return (
+  const head = (
     <>
       <h3>{item.title}</h3>
-      {meta ? (
-        <p>
-          <em>{meta}</em>
-        </p>
-      ) : null}
+      {meta ? <p class="meta">{meta}</p> : null}
       <Text text={item.text} />
+    </>
+  );
+  if (item.kind === "certification" || item.kind === "course") return head;
+  return (
+    <>
+      {head}
       {item.bullets.length > 0 ? (
         <ul>
           {item.bullets.map((bullet) => (
@@ -59,7 +45,11 @@ function ItemView({ item }: { item: PrintItem }) {
           ))}
         </ul>
       ) : null}
-      {item.skills.length > 0 ? <p>Stack: {item.skills.join(", ")}</p> : null}
+      {item.skills.length > 0 ? (
+        <p class="stack">
+          <strong>Stack:</strong> {item.skills.join(", ")}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -91,7 +81,12 @@ export const defaultTemplate =
             <p>This resume is empty</p>
           ) : (
             <>
-              <Text text={data.summary} />
+              {data.summary.trim() ? (
+                <>
+                  <h2>Professional Summary</h2>
+                  <Text text={data.summary} />
+                </>
+              ) : null}
               {groupByKind(data.items)
                 .filter((group) => group.items.length > 0)
                 .map((group) => (
