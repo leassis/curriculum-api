@@ -147,4 +147,80 @@ describe("SettingsService", () => {
     }
     expect(repo.rows["reasoning.public"]).toBeUndefined();
   });
+
+  it("early career year defaults to 2007", async () => {
+    const service = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
+    expect(await service.earlyCareerYear()).toBe(2007);
+  });
+
+  it("stores an early career year from 1950 to 2100", async () => {
+    const repo = new FakeSettingsRepo();
+    const service = new SettingsService(repo, resolvedConfig());
+    await service.set("resume.earlyCareerYear", "2013");
+    expect(repo.rows["resume.earlyCareerYear"]).toBe("2013");
+    expect(await service.earlyCareerYear()).toBe(2013);
+    await service.set("resume.earlyCareerYear", "1950");
+    expect(await service.earlyCareerYear()).toBe(1950);
+    await service.set("resume.earlyCareerYear", "2100");
+    expect(await service.earlyCareerYear()).toBe(2100);
+  });
+
+  it("rejects an early career year outside 1950 to 2100", async () => {
+    const repo = new FakeSettingsRepo({ "resume.earlyCareerYear": "2010" });
+    const service = new SettingsService(repo, resolvedConfig());
+    for (const bad of ["1949", "2101", "abc", "2007.5"]) {
+      await expect(service.set("resume.earlyCareerYear", bad)).rejects.toThrow(/Early Career/);
+      await expect(service.set("resume.earlyCareerYear", bad)).rejects.toBeInstanceOf(
+        ValidationError,
+      );
+    }
+    expect(repo.rows["resume.earlyCareerYear"]).toBe("2010");
+    expect(await service.earlyCareerYear()).toBe(2010);
+  });
+
+  it("early career year off returns null", async () => {
+    const repo = new FakeSettingsRepo();
+    const service = new SettingsService(repo, resolvedConfig());
+    await service.set("resume.earlyCareerYear", "off");
+    expect(repo.rows["resume.earlyCareerYear"]).toBe("off");
+    expect(await service.earlyCareerYear()).toBeNull();
+  });
+
+  it("clearing the early career year restores 2007", async () => {
+    const repo = new FakeSettingsRepo({ "resume.earlyCareerYear": "off" });
+    const service = new SettingsService(repo, resolvedConfig());
+    await service.set("resume.earlyCareerYear", "");
+    expect(repo.rows["resume.earlyCareerYear"]).toBeUndefined();
+    expect(await service.earlyCareerYear()).toBe(2007);
+  });
+
+  it("older role bullets is empty by default", async () => {
+    const service = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
+    expect(await service.olderRoleBullets()).toBeNull();
+  });
+
+  it("stores older role bullets from 1 to 10 and clears them", async () => {
+    const repo = new FakeSettingsRepo();
+    const service = new SettingsService(repo, resolvedConfig());
+    await service.set("resume.olderRoleBullets", "3");
+    expect(await service.olderRoleBullets()).toBe(3);
+    await service.set("resume.olderRoleBullets", "10");
+    expect(await service.olderRoleBullets()).toBe(10);
+    await service.set("resume.olderRoleBullets", "");
+    expect(await service.olderRoleBullets()).toBeNull();
+  });
+
+  it("rejects older role bullets outside 1 to 10", async () => {
+    const repo = new FakeSettingsRepo({ "resume.olderRoleBullets": "2" });
+    const service = new SettingsService(repo, resolvedConfig());
+    for (const bad of ["0", "11", "abc"]) {
+      await expect(service.set("resume.olderRoleBullets", bad)).rejects.toThrow(
+        /Max bullets for older roles/,
+      );
+      await expect(service.set("resume.olderRoleBullets", bad)).rejects.toBeInstanceOf(
+        ValidationError,
+      );
+    }
+    expect(repo.rows["resume.olderRoleBullets"]).toBe("2");
+  });
 });
