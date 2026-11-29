@@ -47,6 +47,7 @@ export async function publicChatSetup(
   const llm = new LlmService(config, settings, personalInfo, factory, {
     info: () => {},
     warn: () => {},
+    error: () => {},
   });
   const careerRepo = new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY });
   const career = new CareerService(careerRepo, personalInfo, profile, llm);

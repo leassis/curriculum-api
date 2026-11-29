@@ -70,15 +70,10 @@ describe("config", () => {
     expect(custom.limits.sessionTtlMinutes).toBe(120);
   });
 
-  it("defaults and validates temperatures", () => {
-    expect(resolveConfig(validConfig()).temperatures).toEqual({
-      public: 0.4,
-      recruiter: 0.3,
-      tailor: 0.1,
-      import: 0.1,
-    });
+  it("leaves unset temperatures out and validates set ones", () => {
+    expect(resolveConfig(validConfig()).temperatures).toEqual({});
     const custom = resolveConfig(validConfig({ temperatures: { public: 0, tailor: 2 } }));
-    expect(custom.temperatures).toEqual({ public: 0, recruiter: 0.3, tailor: 2, import: 0.1 });
+    expect(custom.temperatures).toEqual({ public: 0, tailor: 2 });
     expect(failure(validConfig({ temperatures: { public: 2.1 } })).fields).toEqual([
       "temperatures.public",
     ]);

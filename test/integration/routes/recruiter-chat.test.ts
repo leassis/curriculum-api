@@ -25,6 +25,7 @@ async function setup() {
   const llm = new LlmService(config, services.settings, services.personalInfo, factory, {
     info: () => {},
     warn: () => {},
+    error: () => {},
   });
   const repo = new RecruiterChatRepository(db);
   const recruiterChat = new RecruiterChatService(

@@ -13,6 +13,7 @@ export interface ModelGroup {
   title: string;
   model: Row;
   temperature: Row;
+  reasoning: Row;
 }
 
 const TextInput = ({ row }: { row: Row }) => (
@@ -32,6 +33,7 @@ export const SettingsForm = ({
   limits,
   pageSize,
   pageSizes,
+  reasoningEfforts,
   error,
   saved,
 }: {
@@ -40,6 +42,7 @@ export const SettingsForm = ({
   limits: Row[];
   pageSize: Row;
   pageSizes: readonly string[];
+  reasoningEfforts: readonly string[];
   error?: string;
   saved?: boolean;
 }) => (
@@ -63,13 +66,18 @@ export const SettingsForm = ({
     <section class="flex flex-col gap-4">
       <h2 class="section-title">AI models</h2>
       <p class="field-help">
-        Temperature is 0–2; leave it empty to use the deployment default (shown as placeholder), or
-        enter "default" to send none (for reasoning models that reject it).
+        Temperature is 0–2; leave it empty to use the deployment value (shown as placeholder). With
+        neither set, no temperature is sent and the model uses its own default. Reasoning effort
+        trades thinking for speed and output room; "not-sent" leaves it to the model, for models
+        without reasoning support.
       </p>
       {models.map((g) => (
-        <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" data-area={g.area}>
-          <legend class="field-label p-0 pb-2">{g.title}</legend>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-[3fr_1fr]">
+        <fieldset
+          class="m-0 flex flex-col gap-3 rounded-card border border-line border-solid p-4"
+          data-area={g.area}
+        >
+          <legend class="px-2 font-semibold text-base text-ink">{g.title}</legend>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr_1fr]">
             <div class="field">
               <label class="field-label" for={g.model.key}>
                 Model
@@ -81,6 +89,21 @@ export const SettingsForm = ({
                 Temperature
               </label>
               <TextInput row={g.temperature} />
+            </div>
+            <div class="field">
+              <label class="field-label" for={g.reasoning.key}>
+                Reasoning effort
+              </label>
+              <select class="input" id={g.reasoning.key} name={g.reasoning.key}>
+                <option value="" selected={g.reasoning.override === ""}>
+                  Default ({g.reasoning.fallback})
+                </option>
+                {reasoningEfforts.map((effort) => (
+                  <option value={effort} selected={g.reasoning.override === effort}>
+                    {effort}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </fieldset>
@@ -133,6 +156,7 @@ export const SettingsPage = ({
   limits,
   pageSize,
   pageSizes,
+  reasoningEfforts,
   error,
   saved,
 }: {
@@ -142,6 +166,7 @@ export const SettingsPage = ({
   limits: Row[];
   pageSize: Row;
   pageSizes: readonly string[];
+  reasoningEfforts: readonly string[];
   error?: string;
   saved?: boolean;
 }) => (
@@ -157,6 +182,7 @@ export const SettingsPage = ({
       limits={limits}
       pageSize={pageSize}
       pageSizes={pageSizes}
+      reasoningEfforts={reasoningEfforts}
       error={error}
       saved={saved}
     />

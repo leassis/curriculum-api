@@ -58,6 +58,7 @@ async function setup() {
   const llm = new LlmService(config, services.settings, services.personalInfo, factory, {
     info: () => {},
     warn: () => {},
+    error: () => {},
   });
   const resumes = new ResumeService(
     new ResumeRepository(db),
@@ -124,7 +125,7 @@ describe("resumes with database", () => {
     expect(generated.status).toBe(200);
     expect(await generated.text()).toContain("Staff Engineer");
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.maxOutputTokens).toBe(6000);
+    expect(calls[0]?.maxOutputTokens).toBe(8000);
     for (const secret of [EMAIL, PHONE, "Ada Lovelace"]) {
       expect(calls[0]?.prompt).not.toContain(secret);
     }

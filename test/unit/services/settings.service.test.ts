@@ -83,7 +83,7 @@ describe("SettingsService", () => {
     );
   });
 
-  it("temperature prefers a valid override, 'default' sends none, invalid falls back", async () => {
+  it("temperature prefers a valid override, then config, else none", async () => {
     const repo = new FakeSettingsRepo({
       "temperature.public": "0.9",
       "temperature.recruiter": "default",
@@ -92,24 +92,59 @@ describe("SettingsService", () => {
     });
     const service = new SettingsService(repo, resolvedConfig({ temperatures: { tailor: 0.2 } }));
     expect(await service.temperature("public")).toBe(0.9);
+    // A legacy "default" row is no longer special: invalid, so it falls back (here to none).
     expect(await service.temperature("recruiter")).toBeUndefined();
     expect(await service.temperature("tailor")).toBe(0.2);
-    expect(await service.temperature("import")).toBe(0.1);
+    expect(await service.temperature("import")).toBeUndefined();
     const plain = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
-    expect(await plain.temperature("public")).toBe(0.4);
-    expect(await plain.temperature("recruiter")).toBe(0.3);
+    expect(await plain.temperature("public")).toBeUndefined();
+    expect(await plain.temperature("tailor")).toBeUndefined();
   });
 
   it("set validates temperature values", async () => {
     const repo = new FakeSettingsRepo();
     const service = new SettingsService(repo, resolvedConfig());
-    for (const ok of ["0", "2", "0.7", "1.25", "default"]) {
+    for (const ok of ["0", "2", "0.7", "1.25"]) {
       await service.set("temperature.public", ok);
       expect(repo.rows["temperature.public"]).toBe(ok);
     }
-    for (const bad of ["2.1", "-0.5", "abc", "1e0", ".5", "Default"]) {
+    for (const bad of ["2.1", "-0.5", "-1", "abc", "1e0", ".5", "default"]) {
       await expect(service.set("temperature.tailor", bad)).rejects.toBeInstanceOf(ValidationError);
     }
     expect(repo.rows["temperature.tailor"]).toBeUndefined();
+  });
+
+  it("reasoning effort prefers a valid override, then the code default, else none", async () => {
+    const repo = new FakeSettingsRepo({
+      "reasoning.public": "high",
+      "reasoning.tailor": "not-sent",
+      "reasoning.recruiter": "turbo",
+    });
+    const service = new SettingsService(repo, resolvedConfig());
+    expect(await service.reasoningEffort("public")).toBe("high");
+    expect(await service.reasoningEffort("tailor")).toBeUndefined();
+    expect(await service.reasoningEffort("recruiter")).toBeUndefined();
+    expect(await service.reasoningEffort("import")).toBeUndefined();
+    const plain = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
+    expect(await plain.reasoningEffort("tailor")).toBe("low");
+    expect(await plain.reasoningEffort("public")).toBeUndefined();
+    const invalidTailor = new SettingsService(
+      new FakeSettingsRepo({ "reasoning.tailor": "turbo" }),
+      resolvedConfig(),
+    );
+    expect(await invalidTailor.reasoningEffort("tailor")).toBe("low");
+  });
+
+  it("set validates reasoning effort values", async () => {
+    const repo = new FakeSettingsRepo();
+    const service = new SettingsService(repo, resolvedConfig());
+    for (const ok of ["xhigh", "high", "medium", "low", "minimal", "none", "not-sent"]) {
+      await service.set("reasoning.tailor", ok);
+      expect(repo.rows["reasoning.tailor"]).toBe(ok);
+    }
+    for (const bad of ["turbo", "LOW", "default", "2000"]) {
+      await expect(service.set("reasoning.public", bad)).rejects.toBeInstanceOf(ValidationError);
+    }
+    expect(repo.rows["reasoning.public"]).toBeUndefined();
   });
 });

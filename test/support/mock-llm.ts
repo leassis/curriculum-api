@@ -15,6 +15,8 @@ export interface RecordedCall {
   responseFormat: CallOptions["responseFormat"];
   /** Whether the factory was asked for a structured-output model. */
   structured: boolean;
+  /** Reasoning effort the factory was asked for, if any. */
+  reasoningEffort: string | undefined;
 }
 
 export interface RecordingModelOptions {
@@ -67,6 +69,7 @@ export function createRecordingModel(opts: RecordingModelOptions = {}) {
           temperature: options.temperature,
           responseFormat: options.responseFormat,
           structured: modelOpts?.structured === true,
+          reasoningEffort: modelOpts?.reasoningEffort,
         });
         const reply = opts.replies?.[Math.min(generated++, opts.replies.length - 1)];
         return {
@@ -85,6 +88,7 @@ export function createRecordingModel(opts: RecordingModelOptions = {}) {
           temperature: options.temperature,
           responseFormat: options.responseFormat,
           structured: modelOpts?.structured === true,
+          reasoningEffort: modelOpts?.reasoningEffort,
         });
         if (opts.failBeforeFirstChunk) {
           return {

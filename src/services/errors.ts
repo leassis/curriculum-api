@@ -82,8 +82,8 @@ export class LimitReachedError extends DomainError {
 export class LlmUnavailableError extends DomainError {
   readonly code = "llm_unavailable";
   readonly status = 502;
-  constructor(message = "The language model is unavailable") {
-    super(message);
+  constructor(message = "The language model is unavailable", options?: ErrorOptions) {
+    super(message, options);
     this.name = "LlmUnavailableError";
   }
 }
@@ -120,8 +120,8 @@ export class DecryptionError extends DomainError {
 export class LlmOutputInvalidError extends DomainError {
   readonly code = "llm_output_invalid";
   readonly status = 502;
-  constructor(message = "The language model returned invalid output") {
-    super(message);
+  constructor(message = "The language model returned invalid output", options?: ErrorOptions) {
+    super(message, options);
     this.name = "LlmOutputInvalidError";
   }
 }

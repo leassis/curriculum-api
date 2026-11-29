@@ -130,6 +130,14 @@
 - **Date**: 2026-11-28
 - **Status**: active
 
+### AD-017
+- **Decision**: `print-template-restyle` restyles the default Print Template after the curriculum PDF for both the profile print and the resume print. Four things the resume PDF draws wait for the Early Career spec: the Early Career section, a merged "Education & Certification" section, languages on one line, and no Stack lines.
+- **Reason**: The four need tailor output or a resume-vs-curriculum flag the template does not have. Question: "For this restyle, what should the resume print show for those four?" Option chosen: "Defer to Early Career spec (Recommended)".
+- **Trade-off**: Until the Early Career spec lands, a printed tailored resume shows separate Education, Certifications and Courses sections, one language per line and Stack lines, unlike the resume capture.
+- **Scope**: `.specs/features/print-template-restyle/spec.md` (Differences from the source); the later `early-career` spec.
+- **Date**: 2026-11-29
+- **Status**: active (AD-017)
+
 ### AD-018
 
 - **Decision**: A course prints its title and meta line only; its text is left out of the print. Certifications keep title, meta line and text. The print pages' CSP adds `font-src 'self' data:` so the inlined Carlito loads.
@@ -138,6 +146,24 @@
 - **Scope**: `src/print/default-template.tsx`, `src/middleware/security-headers.ts`, `print-template-restyle` PRS-15, PRS-36.
 - **Date**: 2026-11-29
 - **Status**: active (AD-018)
+
+### AD-019
+
+- **Decision**: A Tailored Resume keeps every role's stack in its document, and the default Print Template shows Stack lines on a resume print as it does on the curriculum print. Whether a resume shows stacks is a template decision; host templates receive a resume flag in `PrintData` and may hide them.
+- **Reason**: The binding resume capture (`resume-p1.png`, `resume-p2.png`) draws no Stack line. Question: "Stack lines on a tailored resume (print and markdown): none at all, as the resume PDF, or only the current role, as the skill text?" User: "keep the stack everywhere... is a template decision to show or not". Follow-up: "What should the DEFAULT template do on a tailored resume print?" Option chosen: "Show on resume".
+- **Trade-off**: A printed resume is longer than the capture; the 2-page note of `print-template-restyle` may warn more often.
+- **Scope**: `early-career` spec (Differences from the source); `src/print/default-template.tsx`; closes the "no Stack lines" item of AD-017.
+- **Date**: 2026-11-29
+- **Status**: active (AD-019)
+
+### AD-020
+
+- **Decision**: On a Tailored Resume the model returns the skill groups (titles, order, entries) for the posting; code keeps only entries found in the Career Library (any skill group or experience/project stack, case-insensitive, library spelling) and drops empty groups. The groups drawn in `resume-p2.png` ("Data & Messaging", "Cloud & Security") are one possible result, not a fixed layout.
+- **Reason**: Question: "Skills section on a resume: how far may the model regroup?" User: "let the model decide.. this version is less deterministic and let the model takes more decisions. for that reason we have less test to ensure..". Follow-up: "Should code still drop a skill the library does not contain?" Option chosen: "Code drops unknown skills".
+- **Trade-off**: Skill group titles vary per generation; tests assert the library check, not the grouping.
+- **Scope**: `early-career` EC-25..EC-29; `src/services/tailor/{output,assemble}.ts`; rubric rule 5 no longer covers skill groups or courses.
+- **Date**: 2026-11-29
+- **Status**: active (AD-020)
 
 ## Handoff
 

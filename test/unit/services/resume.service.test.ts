@@ -48,13 +48,14 @@ describe("resume service", () => {
     }
   });
 
-  it("calls the llm with area tailor, the tailor prompt, the career body, the job description and 6000 tokens", async () => {
+  it("calls the llm with area tailor, the tailor prompt, the career body, the job description and 8000 tokens", async () => {
     const { resumes, calls } = await resumeSetup();
     const { id } = await resumes.create(draft);
     await resumes.generate(id);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.modelId).toBe("vendor/tailor");
-    expect(calls[0]?.maxOutputTokens).toBe(6000);
+    expect(calls[0]?.maxOutputTokens).toBe(8000);
+    expect(calls[0]?.reasoningEffort).toBe("low");
     const prompt = calls[0]?.prompt ?? "";
     expect(prompt).toContain(TAILOR_PROMPT);
     expect(prompt).toContain("### Staff Engineer [c1]");
@@ -374,7 +375,8 @@ describe("resume service custom instructions", () => {
     expect(calls[0]?.system).toContain(TAILOR_PROMPT);
     expect(calls[0]?.system).not.toContain("One page");
     expect(calls[0]?.system).toContain("### Staff Engineer [c1]");
-    expect(calls[0]?.maxOutputTokens).toBe(6000);
+    expect(calls[0]?.maxOutputTokens).toBe(8000);
+    expect(calls[0]?.reasoningEffort).toBe("low");
   });
 
   it("keeps the instructions saved and the content unchanged when the llm is unavailable", async () => {
@@ -447,7 +449,8 @@ describe("resume service create flow", () => {
     expect(shape(repo.rows[0]?.structured as ResumeDocument)).toEqual(sampleShape());
     expect(repo.rows[0]?.customInstructions).toBe("One page");
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.maxOutputTokens).toBe(6000);
+    expect(calls[0]?.maxOutputTokens).toBe(8000);
+    expect(calls[0]?.reasoningEffort).toBe("low");
     const prompt = calls[0]?.prompt ?? "";
     expect(prompt).toContain(TAILOR_PROMPT);
     expect(prompt).toContain("## Education");

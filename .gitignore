@@ -9,3 +9,7 @@ coverage/
 *.log
 .vitest/
 .envrc
+
+# Binding print captures hold the Owner's personal data; kept local only
+.specs/features/print-template-restyle/captures/
+.specs/features/early-career/captures/

@@ -1,13 +1,17 @@
 import { Hono } from "hono";
 import type { Env } from "../../env.js";
+import { REASONING_EFFORTS } from "../../llm/reasoning.js";
 import { ValidationError } from "../../services/errors.js";
 import {
+  DEFAULT_REASONING_EFFORTS,
   LIMIT_NAMES,
   limitKey,
   MODEL_AREAS,
   modelKey,
   PAGE_SIZE_KEY,
   PAGE_SIZES,
+  REASONING_NOT_SENT,
+  reasoningKey,
   SETTINGS_KEYS,
   temperatureKey,
 } from "../../services/settings-keys.js";
@@ -41,7 +45,12 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
     temperature: {
       key: temperatureKey(area),
       override: pick(temperatureKey(area)),
-      fallback: String(config.temperatures[area]),
+      fallback: String(config.temperatures[area] ?? "not sent"),
+    },
+    reasoning: {
+      key: reasoningKey(area),
+      override: pick(reasoningKey(area)),
+      fallback: DEFAULT_REASONING_EFFORTS[area] ?? "not sent",
     },
   }));
   const limits: Row[] = LIMIT_NAMES.map((name) => ({
@@ -54,6 +63,7 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
     models,
     limits,
     pageSizes: PAGE_SIZES,
+    reasoningEfforts: [...REASONING_EFFORTS, REASONING_NOT_SENT],
     pageSize: { key: PAGE_SIZE_KEY, override: pick(PAGE_SIZE_KEY), fallback: "A4" },
   };
 }
@@ -98,10 +108,16 @@ settingsRouter.post("/settings", async (c) => {
     if (
       key.startsWith("temperature.") &&
       value !== "" &&
-      value !== "default" &&
       !(/^\d+(\.\d+)?$/.test(value) && Number(value) <= 2)
     ) {
-      return reject(`${key} must be a number from 0 to 2 or "default"`);
+      return reject(`${key} must be a number from 0 to 2`);
+    }
+    if (
+      key.startsWith("reasoning.") &&
+      value !== "" &&
+      !(value === REASONING_NOT_SENT || REASONING_EFFORTS.some((e) => e === value))
+    ) {
+      return reject(`${key} must be a reasoning effort or not-sent`);
     }
     if (key === PAGE_SIZE_KEY && value !== "" && !PAGE_SIZES.some((p) => p === value)) {
       return reject(`${key} must be A4 or Letter`);

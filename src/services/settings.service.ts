@@ -1,15 +1,18 @@
 import type { LimitName, ResolvedConfig } from "../config.js";
+import { isReasoningEffort, REASONING_EFFORTS, type ReasoningEffort } from "../llm/reasoning.js";
 import type { SettingsRepo } from "../repositories/settings.repository.js";
 import { ConfigError, ValidationError } from "./errors.js";
 import {
+  DEFAULT_REASONING_EFFORTS,
   limitKey,
   type ModelArea,
   modelKey,
   PAGE_SIZE_KEY,
   PAGE_SIZES,
   type PageSize,
+  REASONING_NOT_SENT,
+  reasoningKey,
   SETTINGS_KEYS,
-  TEMPERATURE_DEFAULT,
   temperatureKey,
 } from "./settings-keys.js";
 
@@ -46,17 +49,24 @@ export class SettingsService {
   }
 
   /**
-   * Sampling temperature for an area. An override wins; the override "default" means send none
-   * (undefined), for reasoning models that reject the parameter. An invalid override falls back.
+   * Sampling temperature for an area: a valid override, else the config value, else undefined.
+   * Undefined sends no temperature, so the model uses its own default (some models reject one).
    */
   async temperature(area: ModelArea): Promise<number | undefined> {
     const override = await this.repo.get(temperatureKey(area));
-    if (override !== null) {
-      if (override === TEMPERATURE_DEFAULT) return undefined;
-      const value = parseTemperature(override);
-      if (value !== undefined) return value;
-    }
-    return this.config.temperatures[area];
+    const value = override === null ? undefined : parseTemperature(override);
+    return value ?? this.config.temperatures[area];
+  }
+
+  /**
+   * Reasoning effort for an area: a valid override, else the code default, else undefined.
+   * The override "not-sent" and undefined both send no effort, so the model uses its own default.
+   */
+  async reasoningEffort(area: ModelArea): Promise<ReasoningEffort | undefined> {
+    const override = await this.repo.get(reasoningKey(area));
+    if (override === REASONING_NOT_SENT) return undefined;
+    if (override !== null && isReasoningEffort(override)) return override;
+    return DEFAULT_REASONING_EFFORTS[area];
   }
 
   async pageSize(): Promise<PageSize> {
@@ -75,13 +85,12 @@ export class SettingsService {
     if (key.startsWith("limits.") && !/^[1-9]\d*$/.test(value)) {
       throw new ValidationError(`${key} must be a positive integer`, { [key]: "positive integer" });
     }
-    if (
-      key.startsWith("temperature.") &&
-      value !== TEMPERATURE_DEFAULT &&
-      parseTemperature(value) === undefined
-    ) {
-      throw new ValidationError(`${key} must be a number from 0 to 2 or "default"`, {
-        [key]: "0 to 2 or default",
+    if (key.startsWith("temperature.") && parseTemperature(value) === undefined) {
+      throw new ValidationError(`${key} must be a number from 0 to 2`, { [key]: "0 to 2" });
+    }
+    if (key.startsWith("reasoning.") && value !== REASONING_NOT_SENT && !isReasoningEffort(value)) {
+      throw new ValidationError(`${key} must be ${REASONING_EFFORTS.join(", ")} or not-sent`, {
+        [key]: "reasoning effort",
       });
     }
     if (key === PAGE_SIZE_KEY && !PAGE_SIZES.some((p) => p === value)) {

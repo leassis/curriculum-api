@@ -61,6 +61,7 @@ export async function resumeSetup(
   const llm = new LlmService(config, settings, personalInfo, opts.factory ?? recording.factory, {
     info: () => {},
     warn: () => {},
+    error: () => {},
   });
   const logs: { level: "info" | "error" | "warn"; message: string; data: unknown }[] = [];
   const logger = {
