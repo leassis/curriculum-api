@@ -169,8 +169,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C25, C26, C27, C28, C29 pass (`test/unit/services/tailor/skills.test.ts`, describe `resume skill groups`)
-- [ ] Gate check passes: `pnpm test:unit && pnpm test:int`
+- [x] Tests named in C25, C26, C27, C28, C29 pass (`test/unit/services/tailor/skills.test.ts`, describe `resume skill groups`)
+- [x] Gate check passes: `pnpm test:unit && pnpm test:int`
 
 **Tests**: unit
 **Gate**: full

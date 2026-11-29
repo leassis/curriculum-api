@@ -52,6 +52,7 @@ describe("tailor output schema", () => {
       headline: "h",
       summary: "s",
       items: [{ source_id: "c1", text: "", bullets: ["b"], skills: ["Go"] }],
+      skill_groups: [{ title: "Backend", skills: ["Go"] }],
       score: 50,
       score_rationale: "r",
       missing_skills: [],

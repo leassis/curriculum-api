@@ -26,6 +26,7 @@ function run(
     headline: "h",
     summary: "s",
     items,
+    skill_groups: [],
     score: 72,
     score_rationale: "Covers the core requirements.",
     missing_skills: [],
