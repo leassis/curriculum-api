@@ -76,6 +76,36 @@ The admin prints a resume (and the Profile) through a template. Without options 
 - `chrome` is the Print Chrome: the print button, back link, headers tip, warnings banner and `print.js` script, all hidden when printing. Put `{chrome}` where you want it (usually first in `<body>`), or leave it out and print from the browser menu.
 - The package exports helpers: `Inline` renders inline markdown (`**strong**`, `*em*`, `` `code` ``, `[label](url)`) as escaped JSX, `Text` renders a multi-line `text` (paragraphs and `- ` lists), `dateRange(item)` gives the period text (`Jan 2020 – Present`) and `groupByKind(items)` groups items under the standard section headings.
 
+### One template, two documents
+
+The same `printTemplate` renders both prints. Branch on `data.document`; a template that ignores it prints the Profile like a resume (or the reverse).
+
+| | `data.document === "resume"` (Tailored Resume) | `data.document === "profile"` (full curriculum) |
+| --- | --- | --- |
+| Route | `/admin/resumes/:id/print` | `/admin/profile/print` |
+| `items` | The resume's items, in the order the tailor chose, already trimmed for the job | The whole Career Library, every item |
+| `header` | The fields selected for that resume | Every Personal Info Field visible for print |
+| `earlyCareer` | May be `true` | Always `false` |
+| Page target | 2 pages (the Print Chrome warns above it) | None |
+| `warnings` | Personal Info values found in the printed text | Same |
+
+The built-in template follows these conventions, and a custom one should keep them unless it has a reason not to:
+
+- **Resume.** Early Career roles (`kind === "experience" && earlyCareer`) leave Experience and form their own section right after it, one line each: `**Title**, Company, City (years): first bullet`, with years only. `education` and `certification` items share one section, "Education & Certification", at Education's place, one line each: `**Title**, Organisation (years)`. `language` items go on a single line, `English (C1) · Portuguese (Native)`. Empty sections are left out.
+- **Profile.** No merging: one section per kind through `groupByKind(items)` (Experience, Projects, Education, Certifications, Courses, Skills, Languages, Publications, Honours), each item in full with its dates, `text`, `bullets` and `skills`. Never show an Early Career section; `earlyCareer` is `false` here.
+- **Both.** Print the Professional Summary (`summary`) only when it is not blank, show the placeholder when `data.empty` is `true`, and use `data.pageSize` (`"A4"` or `"Letter"`) in `@page { size }`.
+
+`PrintItem` rules by `kind`:
+
+- `skill_group`: `title` is the group name and `skills` its entries; there is no date, organisation or bullet.
+- `language`: `title` is the language and `level` the proficiency; nothing else is set.
+- `certification` and `course`: no `bullets`. `course` has no `text` worth printing either.
+- `experience` and `project`: `skills` is the tech stack; `bullets` are the highlights.
+- Dates: `startYear/startMonth/endYear/endMonth` can each be `null`. Use `dateRange(item)` for the full period, or `startYear` and `endYear` alone for a years-only line; when `current` is `true`, the end is "Present" (certifications: "No expiry"), never `endYear`.
+- `text` and `bullets` hold inline markdown. Render them with `Text` / `Inline`, never as raw HTML.
+
+The package only exports `Inline`, `Text`, `dateRange` and `groupByKind`. The resume-only grouping (Early Career, the merged Education & Certification, the languages line) lives inside the built-in template, so a custom template that wants it has to reimplement it from the rules above.
+
 Templates are Hono JSX, so `hono` is a peer dependency (`^4.13.21`) of the package and must be installed in your app. Set this in the app's `tsconfig.json`:
 
 ```json
