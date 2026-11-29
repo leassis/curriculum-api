@@ -27,10 +27,14 @@ export interface PrintItem {
   /** Tech stack for experience and projects, or the skills of a skill group. */
   skills: string[];
   level: string;
+  /** Resume only: the role belongs in the Early Career section. Always false on the profile print. */
+  earlyCareer: boolean;
 }
 
 /** Everything a print page shows, already resolved: plain text except `text` and `bullets`. */
 export interface PrintData {
+  /** `"resume"` for a Tailored Resume, `"profile"` for the full curriculum print. */
+  document: "resume" | "profile";
   fullName: string;
   /** The Personal Header, resolved for print. */
   header: { key: string; label: string; value: string }[];

@@ -16,10 +16,12 @@ const printItem = (overrides: Partial<PrintItem>): PrintItem => ({
   bullets: [],
   skills: [],
   level: "",
+  earlyCareer: false,
   ...overrides,
 });
 
 const printData = (overrides: Partial<PrintData> = {}): PrintData => ({
+  document: "profile",
   fullName: "Ada Lovelace",
   header: [
     { key: "EMAIL", label: "Email", value: "ada@example.com" },
