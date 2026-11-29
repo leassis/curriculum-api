@@ -154,8 +154,8 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Unit tests cover 1 page, N ≤ target, N > target, no target, zero height
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Unit tests cover 1 page, N ≤ target, N > target, no target, zero height
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
