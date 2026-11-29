@@ -302,9 +302,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Tests named in C15, C16, C23, C24, C40, C47 pass
+- [x] Tests named in C15, C16, C23, C24, C40, C47 pass
 - [ ] `captures/resume-p1.running.png` and `captures/resume-p2.running.png` taken from a resume generated on the dev library (`.specs/features/early-career/captures/resume-p1.png`, `.specs/features/early-career/captures/resume-p2.png`)
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

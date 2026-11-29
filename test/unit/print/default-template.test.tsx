@@ -252,4 +252,129 @@ describe("default print template", () => {
     expect(html).toContain("<p><strong>Spanish</strong></p>");
     expect(html).not.toContain("Spanish:");
   });
+
+  describe("resume layout", () => {
+    const resume = (items: PrintItem[]) => printData({ document: "resume", items });
+    const crefisa = printItem({
+      title: "Software Engineer",
+      organisation: "Crefisa S/A",
+      location: "São Paulo",
+      startYear: 2003,
+      endYear: 2007,
+      bullets: ["Built **CrefisaNet**", "Second"],
+      earlyCareer: true,
+    });
+    const uol = printItem({ title: "Tech Lead", organisation: "UOL", bullets: ["Led"] });
+
+    it("leaves early career roles out of Experience on a resume", async () => {
+      const html = await render(resume([uol, crefisa]));
+      const experience = html.slice(
+        html.indexOf("<h2>Experience</h2>"),
+        html.indexOf("<h2>Early Career</h2>"),
+      );
+      expect(experience).toContain("<h3>Tech Lead</h3>");
+      expect(experience).not.toContain("Software Engineer");
+      const early = html.slice(html.indexOf("<h2>Early Career</h2>"));
+      expect(early).toContain(
+        "<ul><li><strong>Software Engineer</strong>, Crefisa S/A, São Paulo (2003 – 2007): Built <strong>CrefisaNet</strong></li></ul>",
+      );
+      expect(early).not.toContain("Second");
+      expect(early).not.toContain("<h3>Software Engineer</h3>");
+    });
+
+    it("prints no Early Career heading without early career items", async () => {
+      const html = await render(resume([uol]));
+      expect(html).not.toContain("Early Career");
+      expect(html).toContain("<h2>Experience</h2>");
+    });
+
+    it("prints Stack lines on a resume", async () => {
+      const html = await render(
+        resume([printItem({ title: "Eng", skills: ["TypeScript", "Go"] })]),
+      );
+      expect(html).toContain('<p class="stack"><strong>Stack:</strong> TypeScript, Go</p>');
+    });
+
+    it("prints education and certification as one section", async () => {
+      const html = await render(
+        resume([
+          printItem({
+            kind: "certification",
+            title: "Sun Certified Java Programmer",
+            organisation: "Sun Microsystems",
+            startYear: 2008,
+          }),
+          printItem({
+            kind: "education",
+            title: "BSc",
+            organisation: "Ibirapuera",
+            startYear: 2001,
+            endYear: 2004,
+          }),
+        ]),
+      );
+      expect(html).toContain(
+        "<h2>Education &amp; Certification</h2><ul>" +
+          "<li><strong>BSc</strong>, Ibirapuera (2001 – 2004)</li>" +
+          "<li><strong>Sun Certified Java Programmer</strong>, Sun Microsystems (2008)</li></ul>",
+      );
+      expect(html).not.toContain("<h2>Education</h2>");
+      expect(html).not.toContain("<h2>Certifications</h2>");
+    });
+
+    it("prints no Education & Certification heading without those items", async () => {
+      const html = await render(resume([uol]));
+      expect(html).not.toContain("Education");
+      expect(html).not.toContain("Certification");
+    });
+
+    it("prints languages on one bulleted line", async () => {
+      const html = await render(
+        resume([
+          printItem({ kind: "language", title: "English", level: "C1" }),
+          printItem({ kind: "language", title: "Dutch" }),
+        ]),
+      );
+      expect(html).toContain("<h2>Languages</h2><ul><li>English (C1) · Dutch</li></ul>");
+    });
+
+    it("prints courses in their own Courses section on a resume", async () => {
+      const html = await render(
+        resume([
+          printItem({ kind: "education", title: "BSc", organisation: "Uni" }),
+          printItem({ kind: "course", title: "Rust 101", organisation: "Udemy" }),
+        ]),
+      );
+      const education = html.slice(
+        html.indexOf("<h2>Education &amp; Certification</h2>"),
+        html.indexOf("<h2>Courses</h2>"),
+      );
+      expect(education).toContain("BSc");
+      expect(education).not.toContain("Rust 101");
+      expect(html).toContain('<h2>Courses</h2><h3>Rust 101</h3><p class="meta">Udemy</p>');
+    });
+  });
+
+  it("prints the profile sections as before", async () => {
+    const html = await render(
+      printData({
+        document: "profile",
+        items: [
+          printItem({ title: "Old role", earlyCareer: true, bullets: ["B"] }),
+          printItem({ kind: "education", title: "BSc", organisation: "Uni", startYear: 2001 }),
+          printItem({ kind: "certification", title: "AWS", organisation: "Amazon" }),
+          printItem({ kind: "course", title: "Rust 101", organisation: "Udemy" }),
+          printItem({ kind: "language", title: "English", level: "C1" }),
+        ],
+      }),
+    );
+    for (const heading of ["Experience", "Education", "Certifications", "Courses", "Languages"]) {
+      expect(html).toContain(`<h2>${heading}</h2>`);
+    }
+    expect(html).not.toContain("Early Career");
+    expect(html).not.toContain("Education &amp; Certification");
+    expect(html).toContain("<h3>Old role</h3>");
+    expect(html).toContain('<h3>BSc</h3><p class="meta">Uni · 2001</p>');
+    expect(html).toContain("<p><strong>English:</strong> C1</p>");
+  });
 });
