@@ -13,6 +13,8 @@ interface Options {
   target?: string;
   /** Fonts of the document; the script must load them before it measures. */
   fonts?: { load(): Promise<unknown> }[];
+  /** Sheets placed before the document's own, e.g. a cross-origin sheet whose rules throw. */
+  sheetsBefore?: object[];
 }
 
 /** Runs the script against a fake document; `height` answers `body.offsetHeight`. */
@@ -21,14 +23,16 @@ async function run({
   height,
   target,
   fonts,
+  sheetsBefore = [],
 }: Options) {
   const style: Record<string, string> = {
     width: "",
     maxWidth: "48rem",
     padding: "1rem",
     margin: "0 auto",
+    display: "",
   };
-  const measured: { width: string; padding: string; hiddenNote: boolean }[] = [];
+  const measured: { width: string; padding: string; display: string; hiddenNote: boolean }[] = [];
   const classes = new Set<string>();
   const note = {
     hidden: true,
@@ -44,6 +48,7 @@ async function run({
       measured.push({
         width: style.width ?? "",
         padding: style.padding ?? "",
+        display: style.display ?? "",
         hiddenNote: screenOnly.style.display === "none",
       });
       return height(Number.parseFloat(style.width ?? "0"));
@@ -58,7 +63,7 @@ async function run({
     document: {
       getElementById: (id: string) => (id === "page-note" ? note : null),
       querySelectorAll: () => [screenOnly],
-      styleSheets: [{ cssRules: [{ type: 1 }, ...(page ? [rule(page)] : [])] }],
+      styleSheets: [...sheetsBefore, { cssRules: [{ type: 1 }, ...(page ? [rule(page)] : [])] }],
       body,
       ...(fonts ? { fonts: Object.assign([...fonts], { ready: Promise.resolve() }) } : {}),
     },
@@ -161,5 +166,36 @@ describe("print script", () => {
       height: () => 100,
     });
     expect(page.note.textContent).toBe("Prints on 1 page");
+  });
+
+  it("reads the page rule of a later sheet when an earlier sheet cannot be read", async () => {
+    const crossOrigin = {
+      get cssRules(): never {
+        throw new Error("SecurityError");
+      },
+    };
+    const page = await run({ sheetsBefore: [crossOrigin], height: () => 100 });
+    expect(page.note.textContent).toBe("Prints on 1 page");
+    expect(page.note.hidden).toBe(false);
+  });
+
+  it("counts a landscape page with its own width and height", async () => {
+    // A4 landscape, 18/20/20/20 mm margins: printable 257mm wide, 172mm high.
+    const page = await run({
+      page: { size: "A4 landscape", margin: "18mm 20mm 20mm 20mm" },
+      height: (width) => {
+        expect(width).toBeCloseTo(mm(257), 3);
+        return mm(172) * 1.4;
+      },
+    });
+    expect(page.note.textContent).toBe("Prints on 2 pages");
+    const portrait = await run({ height: () => mm(172) * 1.4 });
+    expect(portrait.note.textContent).toBe("Prints on 1 page");
+  });
+
+  it("keeps the last block's margin in the measured height and restores the display", async () => {
+    const page = await run({ height: () => 100 });
+    expect(page.measured[0]?.display).toBe("flow-root");
+    expect(page.body.style.display).toBe("");
   });
 });

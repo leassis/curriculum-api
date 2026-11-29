@@ -129,6 +129,15 @@ describe("admin print style", () => {
     expect(css).toContain('\\"');
   });
 
+  it("keeps a name with any line break inside the footer string", () => {
+    for (const lineBreak of ["\r", "\n", "\f", "\r\n"]) {
+      const css = buildCss("A4", `x${lineBreak}y; } body{display:none} /*`);
+      const footer = css.match(/@bottom-right \{ content: (.*?); font-family/)?.[1] ?? "";
+      expect(footer, JSON.stringify(lineBreak)).toMatch(/^"[^"\r\n\f]*" counter\(page\)$/);
+      expect(css).not.toMatch(/\n\s*body\{display:none\}/);
+    }
+  });
+
   it("keeps the page margins for A4 and Letter", async () => {
     const { get, id, settingsRepo } = await withResume();
     const pages = ["/admin/profile/print", `/admin/resumes/${id}/print`];

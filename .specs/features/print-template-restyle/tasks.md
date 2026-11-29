@@ -292,7 +292,7 @@ Proof: run unit | ✓ default print template > heads the summary with Profession
 **C17** - No "Professional Summary" heading for an empty summary (PRS-12, AC 12)
 Proof: run unit | ✓ default print template > omits Professional Summary without a summary
 
-**C18** - Section headings keep their case, 13pt bold navy, in kind order (PRS-13, AC 13)
+**C18** - Section headings keep their case, 13pt bold navy (PRS-13, AC 13)
 Proof: run unit | ✓ admin print style > styles h2 in navy title case
 
 **C19** - Experience, project and education: title, italic meta line, text, bullets (PRS-14, AC 14)
@@ -301,8 +301,8 @@ Proof: run unit | ✓ default print template > shows title, meta line, text and 
 **C20** - Certification: title, meta line, text; course: title and meta line only (PRS-15, AC 15)
 Proof: run unit | ✓ default print template > shows a certification with meta line and text and a course with meta line only
 
-**C21** - Bullets indented 12pt with `**x**` as `<strong>x</strong>` (PRS-16, AC 16)
-Proof: run unit | ✓ default print template > renders bold inside bullets
+**C21** - Bullets are a disc list indented 12pt (PRS-16, AC 16)
+Proof: run unit | ✓ admin print style > indents bullets 12pt as a disc list
 
 **C22** - A bold `Stack:` label then the skills joined by `, ` in `#555555` (PRS-17, AC 17)
 Proof: run unit | ✓ default print template > shows the stack line with a bold label
@@ -331,7 +331,7 @@ Proof: run unit | ✓ admin print style > sets the page size from the setting
 **C30** - Note `Prints on N pages` / `Prints on 1 page` for a resume within 2 pages (PRS-25, AC 1)
 Proof: run unit | ✓ page count > notes the page count within the target
 
-**C31** - Note `Prints on N pages — the target is 2` as a warning above 2 pages (PRS-26, AC 2)
+**C31** - Note `Prints on N pages — the target is 2` flagged as a warning above 2 pages (PRS-26, AC 2)
 Proof: run unit | ✓ page count > warns above the target
 
 **C32** - The profile print notes the count and never warns (PRS-27, AC 3)
@@ -346,7 +346,7 @@ Proof: walk - save the profile print and one tailored resume print as PDF in Chr
 **C35** - No page note when the script does not run (PRS-30, AC 6)
 Proof: run unit | ✓ print chrome > keeps the page note hidden until the script fills it
 
-**C36** - The page note is screen-only (PRS-31, AC 7)
+**C36** - Every Print Chrome element carries `screen-only` (PRS-31, AC 7)
 Proof: run unit | ✓ print chrome > marks every element screen-only
 
 **C37** - The note counts a host template's page (PRS-32, AC 8)
@@ -370,12 +370,30 @@ Proof: run unit | ✓ security headers > lets the print pages load data: fonts a
 **C43** - A bullet list may break between bullets; a bullet stays whole (PRS-37, edge 5)
 Proof: run unit | ✓ admin print style > lets a list break between bullets but keeps a bullet whole
 
+**C44** - Sections print in the kind order (PRS-13, AC 13)
+Proof: run unit | ✓ default print template > groups items by kind in the section order
+
+**C45** - `**x**` in a bullet prints as `<strong>x</strong>` (PRS-16, AC 16)
+Proof: run unit | ✓ default print template > renders bold inside bullets
+
+**C46** - `.screen-only` is hidden in print (PRS-31, AC 7)
+Proof: run unit | ✓ print chrome > hides everything screen-only in print
+
+**C47** - A footer name with any line break cannot end the CSS string (PRS-21, AC 21)
+Proof: run unit | ✓ admin print style > keeps a name with any line break inside the footer string
+
+**C48** - An unreadable earlier stylesheet does not hide the note (PRS-32, AC 8)
+Proof: run unit | ✓ print script > reads the page rule of a later sheet when an earlier sheet cannot be read
+
+**C49** - A landscape `@page size` counts with its own width and height (PRS-28, AC 4)
+Proof: run unit | ✓ print script > counts a landscape page with its own width and height
+
 ---
 
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier and screens sub-agent at HEAD 626af15 (sent)
 **Walked:** Both stories on the dev server (`pnpm dev`, localhost:3001, signed in to /admin; DB container on :5443 via `.env.local`). Profile print: `/admin/profile/print` (button in Profile > Career tab) shows "Prints on 5 pages", no warning; resume print: `/admin/resumes/08fa73bc-c8eb-4a1a-a5d3-6800f40dce37/print` shows "Prints on 4 pages — the target is 2" as a warning. Chrome headless saved both as PDF from the default template with the Owner's data: 5 and 4 pages, equal to the notes (C34). `→` prints in the profile titles (C40). Pictures: `captures/curriculum-p1..p5.running.png` and `resume-p1..p4.running.png` are the pages of those PDFs at 892x1262; the profile has 5 pages and the resume 4, so capture p1-p4 and resume p1-p2 map to the same-numbered pictures. Your library has different text than the reference PDFs, so page contents differ by data, not by styling.
 
 ---

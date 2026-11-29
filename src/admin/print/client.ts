@@ -28,18 +28,29 @@ function toPx(value: string): number | null {
 /** The printable area of the page, in CSS pixels, read from the document's own `@page` rule. */
 function printableBox(): { width: number; height: number } | null {
   for (const sheet of Array.from(document.styleSheets)) {
-    for (const rule of Array.from(sheet.cssRules)) {
+    let rules: CSSRule[];
+    try {
+      rules = Array.from(sheet.cssRules);
+    } catch {
+      continue; // a cross-origin stylesheet cannot be read; a later sheet may hold the @page rule
+    }
+    for (const rule of rules) {
       if (rule.type !== PAGE_RULE) continue;
       const style = (rule as CSSPageRule).style;
-      const size =
-        PAGE_SIZES[style.getPropertyValue("size").trim().split(/\s+/)[0]?.toLowerCase() ?? ""];
+      const [name = "", orientation = ""] = style
+        .getPropertyValue("size")
+        .trim()
+        .toLowerCase()
+        .split(/\s+/);
+      const size = PAGE_SIZES[name];
       const margin = style.getPropertyValue("margin").trim().split(/\s+/).map(toPx);
       if (!size || margin.length === 0 || margin.includes(null)) continue;
       const [t, r = t, b = t, l = r] = margin as number[];
       const w = toPx(size[0]);
       const h = toPx(size[1]);
       if (w === null || h === null || t === undefined) continue;
-      return { width: w - (l as number) - (r as number), height: h - t - (b as number) };
+      const [pageW, pageH] = orientation === "landscape" ? [h, w] : [w, h];
+      return { width: pageW - (l as number) - (r as number), height: pageH - t - (b as number) };
     }
   }
   return null;
@@ -57,6 +68,7 @@ function contentHeight(width: number): number {
     maxWidth: body.style.maxWidth,
     padding: body.style.padding,
     margin: body.style.margin,
+    display: body.style.display,
   };
   try {
     for (const { el } of hidden) el.style.display = "none";
@@ -64,6 +76,7 @@ function contentHeight(width: number): number {
     body.style.maxWidth = "none";
     body.style.padding = "0";
     body.style.margin = "0";
+    body.style.display = "flow-root"; // keeps the last block's bottom margin in the height
     return body.offsetHeight;
   } finally {
     for (const { el, display } of hidden) el.style.display = display;
@@ -71,6 +84,7 @@ function contentHeight(width: number): number {
     body.style.maxWidth = saved.maxWidth;
     body.style.padding = saved.padding;
     body.style.margin = saved.margin;
+    body.style.display = saved.display;
   }
 }
 

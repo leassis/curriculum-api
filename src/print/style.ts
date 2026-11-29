@@ -13,7 +13,7 @@ function cssString(value: string): string {
   return `"${value
     .replace(/[\\"]/g, "\\$&")
     .replace(/</g, "\\3c ")
-    .replace(/[\r\n]+/g, " ")}"`;
+    .replace(/[\r\n\f]+/g, " ")}"`;
 }
 
 /**

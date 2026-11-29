@@ -24,6 +24,7 @@ The built-in print looks nothing like the CV the Owner wants to send. It uses Ar
 | A Settings value for the page target | User: target fixed at 2 for tailored resumes ("Resumes over 2 (Recommended)") |
 | Shortening a resume that is over the target | Later feature; this spec only measures and warns |
 | Markdown download (`download.md`) | Unrelated to print styling |
+| Counting the space that `break-inside: avoid` wastes at page ends | The note counts N = ceil(H ÷ P) (PRS-28); Chrome can print one page more on a document that ends just past a page boundary. Verifier F5 |
 | Footer in browsers without `@page` margin boxes | The footer uses CSS margin boxes; browsers that ignore them print no footer |
 
 ---
