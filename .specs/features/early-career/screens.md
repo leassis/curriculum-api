@@ -5,6 +5,11 @@
 
 Pictures taken by the sub-agent in the built-in browser at 892x1262 (screenshots arrive scaled to 800x1131) on `/admin/resumes/a8bbb60e-.../print`. Capture 2: the Early Career heading was scrolled to the top, but the page bottom clamps the scroll, so the heading sits about 610px down; every section from the end of Experience to Languages is visible.
 
+**Accepted by the user, 2026-11-29** ("accept the two deviations"), after round 2:
+1. The certification title on `resume-p2.running.png` reads "Java Programmer", where the capture draws "Sun Certified Java Programmer". The title is the Career Library data in the dev DB, not product behaviour.
+2. The pictures are 800x1131, not 892x1262: the browser tool scales its screenshots and no full-size capture was possible. They were taken in a viewport emulating 892x1262.
+After round 2 the user added Personal Info Fields in the dev DB, and `resume-p1.running.png` was retaken by the author: it now draws the contact line (`email · phone`), so the p1 contact-line row below is closed in fact, though the sub-agent's verdict stays as written (no third round).
+
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
 | `captures/resume-p1.running.png` | `captures/resume-p1.png` | diverges | 1 row differs (contact line still missing) |
