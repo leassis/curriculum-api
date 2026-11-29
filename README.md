@@ -54,6 +54,8 @@ pnpm dev                           # http://localhost:3001
 
 `pnpm dev` first rebuilds the admin page scripts (`pnpm build:js`) so the generated files match their sources. To edit a page script (`src/admin/<page>/client.ts`), run `pnpm dev:assets` in a second terminal (rebuilds on save; reload the browser), then commit the regenerated `src/admin/static/*-js.generated.ts`. `pnpm build:assets` rebuilds CSS and scripts; `pnpm lint` fails when a generated script is stale.
 
+Two Settings in admin (Resume section) shape the Tailored Resume: "Early Career up to year" (default 2007, `off` to disable) marks ended roles that finished in or before that year as Early Career, and "Max bullets for older roles" (1 to 10, empty for no limit) caps the bullets of the roles that are neither current nor Early Career. The tailor prompt is stored in the database: after pulling a change to `src/llm/default-prompts.ts`, run `pnpm db:seed` so the stored prompt matches the code.
+
 After `pnpm build` the same commands exist as `node dist/cli.js <migrate|seed|hash-password|cleanup>`.
 
 Migration `0004` drops the generated markdown of every Tailored Resume (and clears its model); rows, Job Descriptions, Custom Instructions, header fields and Recruiter Chat links stay, and each resume shows "Not generated yet" until it is generated again. It cannot be undone: do not run `migrate` against production without the Owner's go-ahead.

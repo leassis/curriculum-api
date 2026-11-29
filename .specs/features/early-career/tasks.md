@@ -379,7 +379,7 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Build gate passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+- [x] Build gate passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
 
 **Tests**: none
 **Gate**: build

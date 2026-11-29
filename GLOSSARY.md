@@ -66,6 +66,10 @@ _Avoid_: Custom CV, variant
 The JSON form of a Tailored Resume: a headline, a summary and ordered Career Items, each remembering the library item it came from. The model rewrites item bodies only; titles, organisations, dates and Tech stack stay as in the library. Rendered to markdown to become a Career Body for print, download and Recruiter Chats.
 _Avoid_: Resume JSON, structured content, resume markdown
 
+**Early Career**:
+A resume-only section after Experience that holds the old Experience items of a Tailored Resume, one line each: title, company, city, years and one highlight sentence. Code marks an item Early Career when it ended in or before the Settings year "Early Career up to year" (2007 unless the Owner changes it, or "off"); the Owner can toggle the mark per item in the resume editor. The Career Library and the Profile print never show it.
+_Avoid_: Older roles, collapsed roles, legacy experience
+
 **Left out**:
 The Career Items of one kind that no item of a Tailored Resume points at through its source id. Shown as a collapsed "Left out (N)" row on that kind's card, where "Add back" copies one to the end of the card; hidden when none.
 _Avoid_: Hidden items, removed items, excluded
@@ -83,7 +87,7 @@ A requirement of the Job Description that the Career Library does not show. The 
 _Avoid_: Gap (in code), weakness, keyword
 
 **Omission**:
-One thing the resume does not carry, with a reason: a cut the model reported, an item code restored because its kind is always kept, or a role shortened to one bullet because it ended more than 15 years ago. Distinct from Left out, which lists whole library items missing from the resume.
+One thing the resume does not carry, with a reason: a cut the model reported, an item code restored because its kind is always kept, or a course the model left out for this job. Distinct from Left out, which lists whole library items missing from the resume.
 _Avoid_: Cut, removal, deletion
 
 **Custom Instructions**:
