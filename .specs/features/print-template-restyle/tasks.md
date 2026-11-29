@@ -231,7 +231,7 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Gate check passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+- [x] Gate check passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
 
 **Tests**: none
 **Gate**: build

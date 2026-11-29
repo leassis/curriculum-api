@@ -127,7 +127,7 @@ The Hono JSX component the host app passes as `printTemplate` to render the whol
 _Avoid_: Print theme, CV layout, print skin
 
 **Print Chrome**:
-The ready element a Print Template receives as `chrome`: the print button, back link, headers tip, warnings banner and `print.js` script, all screen-only. The template places it or leaves it out.
+The ready element a Print Template receives as `chrome`: the print button, back link, headers tip, warnings banner, page note and `print.js` script, all screen-only. The page note says how many pages the print takes (measured in the browser) and warns when a tailored resume takes more than its target of 2 pages; the profile print never warns. The template places the chrome or leaves it out.
 _Avoid_: Toolbar, print controls, header
 
 ## Chats
