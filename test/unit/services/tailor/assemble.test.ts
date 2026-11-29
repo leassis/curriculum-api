@@ -12,6 +12,7 @@ function reply(items: TailorOutput["items"], overrides: Partial<TailorOutput> = 
     headline: "Backend engineer",
     summary: "Summary.",
     items,
+    skill_groups: [],
     score: 70,
     score_rationale: "Covers the core requirements.",
     missing_skills: [],

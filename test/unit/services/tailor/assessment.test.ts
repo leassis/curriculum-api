@@ -15,6 +15,7 @@ function output(overrides: Partial<TailorOutput> = {}): TailorOutput {
     headline: "h",
     summary: "s",
     items: [],
+    skill_groups: [],
     score: 70,
     score_rationale: "Covers the core requirements.",
     missing_skills: [],

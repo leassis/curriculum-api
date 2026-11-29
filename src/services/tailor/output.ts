@@ -39,6 +39,18 @@ export const TailorOutputSchema = z.object({
     .describe(
       "One entry per item, in the order they should appear within its kind, most relevant to this job first. Return every experience, education, certification, course, skill group and language item; only projects, publications and honours may be left out when they do not help this job. Never invent items or ids",
     ),
+  skill_groups: z
+    .array(
+      z.object({
+        title: z.string().describe("The group title, for example Leadership or Backend"),
+        skills: z
+          .array(z.string().describe("One skill, spelled as the CV spells it"))
+          .describe("Skills of this group, taken only from skills the CV already lists"),
+      }),
+    )
+    .describe(
+      "The skills regrouped for this job, the job's must-haves first. Use only skills the CV lists; never invent one",
+    ),
   score: z
     .number()
     .int()

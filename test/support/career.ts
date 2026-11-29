@@ -146,6 +146,7 @@ export function sampleReplyV2(library: CareerItem[] = sampleLibrary().items): Ta
       bullets: i.bullets,
       skills: i.skills,
     })),
+    skill_groups: [{ title: "Tools", skills: ["Git", "Docker"] }],
     score: 70,
     score_rationale: "Covers the core requirements.",
     missing_skills: [],
