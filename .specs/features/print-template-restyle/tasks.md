@@ -211,9 +211,9 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] A script test (as in `chat-page-script.test.ts`) asserts the note text for a measured height and that the note stays hidden when measuring fails
-- [ ] `pnpm lint` passes (`build-js.ts --check`)
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] A script test (as in `chat-page-script.test.ts`) asserts the note text for a measured height and that the note stays hidden when measuring fails
+- [x] `pnpm lint` passes (`build-js.ts --check`)
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
