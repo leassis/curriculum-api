@@ -11,6 +11,8 @@ interface Options {
   /** Content height reported for the width the script lays the body out at. */
   height: (width: number) => number;
   target?: string;
+  /** Fonts of the document; the script must load them before it measures. */
+  fonts?: { load(): Promise<unknown> }[];
 }
 
 /** Runs the script against a fake document; `height` answers `body.offsetHeight`. */
@@ -18,6 +20,7 @@ async function run({
   page = { size: "A4", margin: "18mm 20mm 20mm 20mm" },
   height,
   target,
+  fonts,
 }: Options) {
   const style: Record<string, string> = {
     width: "",
@@ -57,6 +60,7 @@ async function run({
       querySelectorAll: () => [screenOnly],
       styleSheets: [{ cssRules: [{ type: 1 }, ...(page ? [rule(page)] : [])] }],
       body,
+      ...(fonts ? { fonts: Object.assign([...fonts], { ready: Promise.resolve() }) } : {}),
     },
   };
   vm.runInNewContext(PRINT_JS, sandbox);
@@ -130,5 +134,32 @@ describe("print script", () => {
     expect(page.note.hidden).toBe(true);
     expect(page.note.textContent).toBe("");
     expect(page.body.style.width).toBe("");
+  });
+
+  it("loads the document fonts before it measures", async () => {
+    const order: string[] = [];
+    const font = {
+      load: async () => {
+        await sleep();
+        order.push("loaded");
+      },
+    };
+    const page = await run({
+      fonts: [font, font],
+      height: () => {
+        order.push("measured");
+        return 100;
+      },
+    });
+    expect(order).toEqual(["loaded", "loaded", "measured"]);
+    expect(page.note.textContent).toBe("Prints on 1 page");
+  });
+
+  it("still measures when a font fails to load", async () => {
+    const page = await run({
+      fonts: [{ load: () => Promise.reject(new Error("blocked")) }],
+      height: () => 100,
+    });
+    expect(page.note.textContent).toBe("Prints on 1 page");
   });
 });
