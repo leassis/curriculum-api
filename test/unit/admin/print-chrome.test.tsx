@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { printChrome } from "../../../src/admin/print/chrome";
 
 const back = { href: "/admin/resumes/1", label: "Back to resume" };
-const render = (warnings: string[] = [], basePath = "") =>
-  String(printChrome({ basePath, back, warnings }));
+const render = (warnings: string[] = [], basePath = "", target: number | null = null) =>
+  String(printChrome({ basePath, back, warnings, target }));
 
 describe("print chrome", () => {
   it("holds the button, back link, tip and script", () => {
@@ -39,5 +39,24 @@ describe("print chrome", () => {
       expect(html).toMatch(/<p class="screen-only">\s*<button/);
       expect(html).toMatch(/<p class="screen-only">\s*<a id="print-back"/);
     }
+  });
+
+  it("keeps the page note hidden until the script fills it", () => {
+    const html = render();
+    const note = html.match(/<p\b[^>]*id="page-note"[^>]*>/)?.[0] ?? "";
+    expect(note).toMatch(/\bhidden\b/);
+    expect(html).toMatch(/<p[^>]*id="page-note"[^>]*><\/p>/);
+  });
+
+  it("carries the page target on the note", () => {
+    expect(render([], "", 2)).toMatch(/<p[^>]*id="page-note"[^>]*data-target="2"/);
+    expect(render([], "", null)).not.toContain("data-target");
+  });
+
+  it("puts the warnings banner before the page note", () => {
+    const html = render(["Email"], "", 2);
+    expect(html.indexOf("banner")).toBeGreaterThan(-1);
+    expect(html.indexOf("banner")).toBeLessThan(html.indexOf("page-note"));
+    expect(html.indexOf("page-note")).toBeLessThan(html.indexOf("print-button"));
   });
 });

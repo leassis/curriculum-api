@@ -173,8 +173,8 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] `print-chrome.test.tsx` asserts the note is hidden without script, screen-only, carries the target, and follows the banner
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `print-chrome.test.tsx` asserts the note is hidden without script, screen-only, carries the target, and follows the banner
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
