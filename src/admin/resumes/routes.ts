@@ -204,13 +204,19 @@ resumesRouter.get("/resumes/:id/items", async (c) =>
 
 resumesRouter.get("/resumes/:id/items/new", async (c) => {
   const resume = await c.var.services.resumes.get(c.req.param("id"));
-  return c.html(await cardsFragment(c, resume, { form: formFor(kindOf(c.req.query("kind"))) }));
+  return c.html(
+    await cardsFragment(c, resume, {
+      form: formFor(kindOf(c.req.query("kind")), { resume: true }),
+    }),
+  );
 });
 
 resumesRouter.get("/resumes/:id/items/:itemId/edit", async (c) => {
   const resume = await c.var.services.resumes.get(c.req.param("id"));
   const item = findItem(resume, c.req.param("itemId"));
-  return c.html(await cardsFragment(c, resume, { form: formFor(item.kind, { item }) }));
+  return c.html(
+    await cardsFragment(c, resume, { form: formFor(item.kind, { item, resume: true }) }),
+  );
 });
 
 resumesRouter.post("/resumes/:id/items", async (c) => {
@@ -219,7 +225,7 @@ resumesRouter.post("/resumes/:id/items", async (c) => {
   return change(
     c,
     () => c.var.services.resumes.addItem(c.req.param("id"), kind, body),
-    (error) => ({ form: formFor(kind, { values: body, error }) }),
+    (error) => ({ form: formFor(kind, { values: body, error, resume: true }) }),
   );
 });
 
@@ -231,7 +237,7 @@ resumesRouter.put("/resumes/:id/items/:itemId", async (c) => {
   return change(
     c,
     () => c.var.services.resumes.editItem(id, itemId, body),
-    (error) => ({ form: formFor(item.kind, { item, values: body, error }) }),
+    (error) => ({ form: formFor(item.kind, { item, values: body, error, resume: true }) }),
   );
 });
 
