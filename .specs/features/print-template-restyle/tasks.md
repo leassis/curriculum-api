@@ -115,8 +115,8 @@ T5 → T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] `default-template.test.tsx` covers each criterion, including an empty Personal Header and an empty headline
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] `default-template.test.tsx` covers each criterion, including an empty Personal Header and an empty headline
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

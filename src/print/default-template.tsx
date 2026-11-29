@@ -81,20 +81,16 @@ export const defaultTemplate =
         {chrome}
         <header>
           <h1>{data.fullName}</h1>
-          <ul class="contact">
-            {data.header.map((field) => (
-              <li>
-                {field.label}: {field.value}
-              </li>
-            ))}
-          </ul>
+          {data.headline ? <p class="headline">{data.headline}</p> : null}
+          {data.header.length > 0 ? (
+            <p class="contact">{data.header.map((field) => field.value).join(" · ")}</p>
+          ) : null}
         </header>
         <main>
           {data.empty ? (
             <p>This resume is empty</p>
           ) : (
             <>
-              <Text text={data.headline} />
               <Text text={data.summary} />
               {groupByKind(data.items)
                 .filter((group) => group.items.length > 0)
