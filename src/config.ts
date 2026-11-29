@@ -28,7 +28,10 @@ export interface CurriculumApiConfig {
   /** OpenRouter model IDs; the settings table overrides them. */
   models?: { public?: string; tailor?: string; recruiter?: string; import?: string };
   limits?: Partial<Limits>;
-  /** Sampling temperature per area, 0..2; the settings table overrides them. */
+  /**
+   * Sampling temperature per area, 0..2; the settings table overrides them. An area with no value
+   * sends no temperature, so the model uses its own default.
+   */
   temperatures?: Partial<Temperatures>;
 }
 
@@ -65,7 +68,7 @@ export interface ResolvedConfig {
   printTemplate?: PrintTemplate;
   models: { public?: string; tailor?: string; recruiter?: string; import?: string };
   limits: Limits;
-  temperatures: Temperatures;
+  temperatures: Partial<Temperatures>;
 }
 
 export const DEFAULT_LIMITS: Limits = {
@@ -76,13 +79,6 @@ export const DEFAULT_LIMITS: Limits = {
   maxQuestionChars: 1000,
   maxHistoryMessages: 10,
   sessionTtlMinutes: 120,
-};
-
-export const DEFAULT_TEMPERATURES: Temperatures = {
-  public: 0.4,
-  recruiter: 0.3,
-  tailor: 0.1,
-  import: 0.1,
 };
 
 const required = (name: string) =>
@@ -161,7 +157,7 @@ export function resolveConfig(input: CurriculumApiConfig): ResolvedConfig {
   for (const [name, value] of Object.entries(c.limits ?? {})) {
     if (value !== undefined) limits[name as LimitName] = value;
   }
-  const temperatures = { ...DEFAULT_TEMPERATURES };
+  const temperatures: Partial<Temperatures> = {};
   for (const [area, value] of Object.entries(c.temperatures ?? {})) {
     if (value !== undefined) temperatures[area as keyof Temperatures] = value;
   }

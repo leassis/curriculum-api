@@ -1,4 +1,12 @@
-import { generateText, NoObjectGeneratedError, Output, streamText } from "ai";
+import {
+  APICallError,
+  generateText,
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  Output,
+  RetryError,
+  streamText,
+} from "ai";
 import type { z } from "zod";
 import type { ResolvedConfig } from "../config.js";
 import { firstChunk } from "../llm/first-chunk.js";
@@ -39,6 +47,40 @@ export interface GenerateObjectRequest<T> extends GenerateRequest {
 export interface LlmLogger {
   info(message: string, data?: unknown): void;
   warn(message: string, data?: unknown): void;
+  error(message: string, data?: unknown): void;
+}
+
+/** Provider responses are capped so a large HTML error page does not flood the log. */
+const MAX_RESPONSE_BODY = 1000;
+
+/**
+ * The fields worth logging from a failed model call. Only error metadata: never the prompt,
+ * the Career Body or the request, so nothing from the call itself reaches the log.
+ */
+export function describeLlmError(error: unknown): Record<string, unknown> {
+  const last = RetryError.isInstance(error) ? error.lastError : error;
+  const info: Record<string, unknown> = {};
+  if (last instanceof Error) {
+    info.name = last.name;
+    info.message = last.message;
+  } else {
+    info.message = String(last);
+  }
+  if (RetryError.isInstance(error)) {
+    info.reason = error.reason;
+    info.attempts = error.errors.length;
+  }
+  if (APICallError.isInstance(last)) {
+    info.statusCode = last.statusCode;
+    info.url = last.url;
+    info.isRetryable = last.isRetryable;
+    if (last.responseBody) info.responseBody = last.responseBody.slice(0, MAX_RESPONSE_BODY);
+  }
+  if (NoObjectGeneratedError.isInstance(last)) {
+    info.finishReason = last.finishReason;
+    if (last.cause instanceof Error) info.cause = last.cause.message;
+  }
+  return info;
 }
 
 /** The only caller of the LLM provider. Every call passes the PII guard first. */
@@ -52,21 +94,26 @@ export class LlmService {
   ) {}
 
   async stream(req: StreamRequest): Promise<{ stream: ReadableStream<string>; model: string }> {
-    const { fields, instructions, model, sampling } = await this.prepare(req);
+    const { fields, instructions, model, sampling, reasoningEffort } = await this.prepare(req);
     const started = Date.now();
     const result = streamText({
-      model: this.modelFactory(model),
+      model: this.modelFactory(model, { reasoningEffort }),
       instructions,
       messages: req.messages.map((m) => ({ ...m, content: redactPii(m.content, fields) })),
       maxOutputTokens: req.maxOutputTokens,
       ...sampling,
+      // The same error also arrives as an error part in fullStream; firstChunk logs it there.
+      // A no-op here keeps the SDK from printing it a second time.
       onError: () => {},
     });
-    const stream = await firstChunk(result.fullStream, () => {
-      void Promise.resolve(result.totalUsage).then(
-        (usage) => this.logCall(model, usage, started),
-        () => {},
-      );
+    const stream = await firstChunk(result.fullStream, {
+      onDone: () => {
+        void Promise.resolve(result.totalUsage).then(
+          (usage) => this.logCall(model, usage, started),
+          () => {},
+        );
+      },
+      onError: (error) => this.logFailure(req.area, model, error, started),
     });
     return { stream, model };
   }
@@ -74,11 +121,11 @@ export class LlmService {
   async generate(
     req: GenerateRequest,
   ): Promise<{ text: string; model: string; truncated: boolean }> {
-    const { fields, instructions, model, sampling } = await this.prepare(req);
+    const { fields, instructions, model, sampling, reasoningEffort } = await this.prepare(req);
     const started = Date.now();
     try {
       const result = await generateText({
-        model: this.modelFactory(model),
+        model: this.modelFactory(model, { reasoningEffort }),
         instructions,
         prompt: redactPii(req.input, fields),
         maxOutputTokens: req.maxOutputTokens,
@@ -86,8 +133,9 @@ export class LlmService {
       });
       this.logCall(model, result.totalUsage, started);
       return { text: result.text, model, truncated: result.finishReason === "length" };
-    } catch {
-      throw new LlmUnavailableError();
+    } catch (error) {
+      this.logFailure(req.area, model, error, started);
+      throw new LlmUnavailableError(undefined, { cause: error });
     }
   }
 
@@ -96,23 +144,44 @@ export class LlmService {
    * A reply that does not parse throws `LlmOutputInvalidError`; anything else `LlmUnavailableError`.
    */
   async generateObject<T>(req: GenerateObjectRequest<T>): Promise<{ object: T; model: string }> {
-    const { fields, instructions, model, sampling } = await this.prepare(req);
+    const { fields, instructions, model, sampling, reasoningEffort } = await this.prepare(req);
     const started = Date.now();
     try {
       const result = await generateText({
-        model: this.modelFactory(model, { structured: true }),
+        model: this.modelFactory(model, {
+          structured: true,
+          reasoningEffort,
+        }),
         instructions,
         prompt: redactPii(req.input, fields),
         maxOutputTokens: req.maxOutputTokens,
         ...sampling,
         output: Output.object({ schema: req.schema, name: req.schemaName }),
       });
-      const object = result.output as T;
+      // `result.output` throws NoOutputGeneratedError when the model stopped without text (e.g. the
+      // token budget went to reasoning). Log why it stopped, then retry it like invalid output.
+      let object: T;
+      try {
+        object = result.output as T;
+      } catch (error) {
+        if (!NoOutputGeneratedError.isInstance(error)) throw error;
+        this.logFailure(req.area, model, error, started, {
+          finishReason: result.finishReason,
+          rawFinishReason: result.rawFinishReason,
+          outputTokens: result.totalUsage.outputTokens,
+          reasoningTokens: result.totalUsage.outputTokenDetails?.reasoningTokens,
+        });
+        throw new LlmOutputInvalidError(undefined, { cause: error });
+      }
       this.logCall(model, result.totalUsage, started);
       return { object, model };
     } catch (error) {
-      if (NoObjectGeneratedError.isInstance(error)) throw new LlmOutputInvalidError();
-      throw new LlmUnavailableError();
+      if (error instanceof LlmOutputInvalidError) throw error;
+      this.logFailure(req.area, model, error, started);
+      if (NoObjectGeneratedError.isInstance(error)) {
+        throw new LlmOutputInvalidError(undefined, { cause: error });
+      }
+      throw new LlmUnavailableError(undefined, { cause: error });
     }
   }
 
@@ -126,14 +195,33 @@ export class LlmService {
       throw new PiiLeakError(key);
     }
     const model = await this.settings.model(req.area);
-    // Omitted when undefined (override "default"): reasoning models reject a temperature. Structured
-    // calls use `require_parameters: true`, so a provider that ignores temperature is skipped; the
-    // "default" override is the escape hatch for that.
+    // Omitted when no temperature is set: some models reject one. Structured calls use
+    // `require_parameters: true`, so an endpoint without temperature support is skipped, and a
+    // model with none fails to route; leave the temperature unset for such a model.
     const temperature = await this.settings.temperature(req.area);
     const sampling = temperature === undefined ? {} : { temperature };
+    // Same caveat: undefined sends no effort; a structured call to a model without reasoning
+    // support fails to route, so set the area's override to "not-sent" for such a model.
+    const reasoningEffort = await this.settings.reasoningEffort(req.area);
     // The CV block stays last and stable, ready for prompt caching.
     const instructions = `${req.system}\n\n<cv>\n${req.body}\n</cv>`;
-    return { fields, instructions, model, sampling };
+    return { fields, instructions, model, sampling, reasoningEffort };
+  }
+
+  private logFailure(
+    area: ModelArea,
+    model: string,
+    error: unknown,
+    started: number,
+    extra: Record<string, unknown> = {},
+  ): void {
+    this.logger.error("llm call failed", {
+      area,
+      model,
+      latencyMs: Date.now() - started,
+      ...describeLlmError(error),
+      ...extra,
+    });
   }
 
   private logCall(

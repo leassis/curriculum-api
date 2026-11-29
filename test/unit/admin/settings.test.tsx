@@ -22,15 +22,22 @@ const KEYS = [
   "temperature.tailor",
   "temperature.recruiter",
   "temperature.import",
+  "reasoning.public",
+  "reasoning.tailor",
+  "reasoning.recruiter",
+  "reasoning.import",
   "print.pageSize",
 ];
 
 function setup(rows: Record<string, string> = {}) {
-  const config = resolvedConfig({ models: { public: "cfg/public" } });
+  const config = resolvedConfig({
+    models: { public: "cfg/public" },
+    temperatures: { public: 0.4 },
+  });
   const repo = new FakeSettingsRepo(rows);
   const settings = new SettingsService(repo, config);
   const { app } = createTestApp({
-    config: { models: { public: "cfg/public" } },
+    config: { models: { public: "cfg/public" }, temperatures: { public: 0.4 } },
     services: { settings },
   });
   const cookie = signSession({ scope: "admin" }, config.sessionSecret, 60).then(
@@ -57,6 +64,7 @@ describe("admin settings", () => {
     expect(html).toContain('placeholder="cfg/public"');
     expect(html).toContain('placeholder="5"');
     expect(html).toContain('placeholder="0.4"');
+    expect(html).toContain('placeholder="not sent"');
     expect(html).toContain('<option value="A4"');
     expect(html).toContain('<option value="Letter"');
   });
@@ -81,6 +89,9 @@ describe("admin settings", () => {
       expect(group).toContain(`name="temperature.${area}"`);
       expect(group).toContain(">Model<");
       expect(group).toContain(">Temperature<");
+      expect(group).toContain(`name="reasoning.${area}"`);
+      expect(group).toContain(">Reasoning effort<");
+      expect(group).toContain(`Default (${area === "tailor" ? "low" : "not sent"})`);
     }
     for (const label of [
       "Public questions per IP per day",
@@ -128,17 +139,30 @@ describe("admin settings", () => {
     expect(repo.rows).toEqual({});
   });
 
-  it("saves a temperature or 'default' and rejects an out-of-range one", async () => {
+  it("saves a temperature and rejects an out-of-range one", async () => {
     const { post, repo } = setup();
-    for (const bad of ["2.5", "-1", "hot"]) {
+    for (const bad of ["2.5", "-1", "hot", "default"]) {
       const res = await post({ "model.public": "x/y", "temperature.public": bad });
       expect(res.status).toBe(400);
       expect(await res.text()).toContain("temperature.public");
     }
     expect(repo.rows).toEqual({});
-    const res = await post({ "temperature.public": "0.7", "temperature.tailor": "default" });
+    const res = await post({ "temperature.public": "0.7", "temperature.tailor": "0" });
     expect(res.status).toBe(303);
-    expect(repo.rows).toEqual({ "temperature.public": "0.7", "temperature.tailor": "default" });
+    expect(repo.rows).toEqual({ "temperature.public": "0.7", "temperature.tailor": "0" });
+  });
+  it("saves a reasoning effort and rejects an unknown one", async () => {
+    const { post, repo, get } = setup({ "reasoning.tailor": "none" });
+    expect(await (await get()).text()).toMatch(/<option value="none" selected[^>]*>\s*none/);
+    for (const bad of ["turbo", "default", "2000"]) {
+      const res = await post({ "model.public": "x/y", "reasoning.public": bad });
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain("reasoning.public");
+    }
+    expect(repo.rows).toEqual({ "reasoning.tailor": "none" });
+    const res = await post({ "reasoning.public": "high", "reasoning.tailor": "not-sent" });
+    expect(res.status).toBe(303);
+    expect(repo.rows).toEqual({ "reasoning.public": "high", "reasoning.tailor": "not-sent" });
   });
 });
 

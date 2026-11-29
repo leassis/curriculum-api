@@ -18,6 +18,30 @@ describe("openrouter factory", () => {
     }
   });
 
+  it("sends a reasoning effort only when one is given", () => {
+    const factory = createProvider("test-key");
+    type WithReasoning = { settings: { reasoning?: unknown; provider?: unknown } };
+
+    const capped = factory("vendor/model-a", {
+      structured: true,
+      reasoningEffort: "low",
+    }) as unknown as WithReasoning;
+    expect(capped.settings.reasoning).toEqual({ effort: "low" });
+    expect(capped.settings.provider).toEqual({ require_parameters: true });
+
+    const plainCapped = factory("vendor/model-a", {
+      reasoningEffort: "none",
+    }) as unknown as WithReasoning;
+    expect(plainCapped.settings.reasoning).toEqual({ effort: "none" });
+
+    for (const uncapped of [
+      factory("vendor/model-a"),
+      factory("vendor/model-a", { structured: true }),
+    ]) {
+      expect((uncapped as unknown as WithReasoning).settings.reasoning).toBeUndefined();
+    }
+  });
+
   it("keeps the model id for structured and plain calls", () => {
     const factory = createProvider("test-key");
     expect(factory("vendor/model-a", { structured: true })).toMatchObject({

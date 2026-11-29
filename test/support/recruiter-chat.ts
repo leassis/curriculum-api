@@ -53,6 +53,7 @@ export async function recruiterSetup(
   const llm = new LlmService(config, settings, personalInfo, recording.factory, {
     info: () => {},
     warn: () => {},
+    error: () => {},
   });
   const career = new CareerService(
     new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY }),

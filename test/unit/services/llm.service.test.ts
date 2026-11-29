@@ -1,3 +1,4 @@
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -5,7 +6,7 @@ import {
   LlmUnavailableError,
   PiiLeakError,
 } from "../../../src/services/errors";
-import { LlmService } from "../../../src/services/llm.service";
+import { describeLlmError, LlmService } from "../../../src/services/llm.service";
 import { PersonalInfoService } from "../../../src/services/personal-info.service";
 import { SettingsService } from "../../../src/services/settings.service";
 import { TailorOutputSchema } from "../../../src/services/tailor/output";
@@ -36,6 +37,7 @@ async function setup(mock: RecordingModelOptions = {}, overrides: Record<string,
   const logger = {
     info: (message: string, data?: unknown) => logs.push({ level: "info", message, data }),
     warn: (message: string, data?: unknown) => logs.push({ level: "warn", message, data }),
+    error: (message: string, data?: unknown) => logs.push({ level: "error", message, data }),
   };
   const llm = new LlmService(config, settings, personalInfo, factory, logger);
   return { llm, calls, logs };
@@ -114,6 +116,61 @@ describe("LlmService", () => {
   it("throws LlmUnavailableError before the first chunk", async () => {
     const { llm } = await setup({ failBeforeFirstChunk: true });
     await expect(llm.stream(baseReq)).rejects.toBeInstanceOf(LlmUnavailableError);
+  });
+
+  it("logs the provider error when the stream fails", async () => {
+    const { llm, logs } = await setup({ failBeforeFirstChunk: true });
+    const error = await llm.stream(baseReq).catch((e: unknown) => e);
+    expect((error as Error).cause).toBeInstanceOf(Error);
+    const failed = logs.filter((l) => l.level === "error");
+    expect(failed).toHaveLength(1);
+    expect(failed[0]?.message).toBe("llm call failed");
+    expect(failed[0]?.data).toMatchObject({
+      area: "public",
+      model: "vendor/public-model",
+      message: "provider down",
+    });
+    expect(JSON.stringify(failed[0]?.data)).not.toContain("Senior engineer");
+  });
+
+  it("logs the provider error when generate fails", async () => {
+    const logs: unknown[][] = [];
+    const config = resolvedConfig({ models: { public: "vendor/public" } });
+    const outage = new LlmService(
+      config,
+      new SettingsService(new FakeSettingsRepo(), config),
+      new PersonalInfoService(new FakePersonalInfoRepo(), TEST_PII_KEY),
+      (modelId) =>
+        new MockLanguageModelV4({
+          modelId,
+          doGenerate: async () => {
+            throw new APICallError({
+              message: "Payment Required",
+              url: "https://openrouter.ai/api/v1/chat/completions",
+              requestBodyValues: {},
+              statusCode: 402,
+              responseBody: '{"error":{"message":"Insufficient credits"}}',
+              isRetryable: false,
+            });
+          },
+        }),
+      { info: () => {}, warn: () => {}, error: (...args) => logs.push(args) },
+    );
+    const error = await outage.generate({ ...baseReq, input: "x" }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LlmUnavailableError);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]?.[1]).toMatchObject({
+      area: "public",
+      model: "vendor/public",
+      name: "AI_APICallError",
+      message: "Payment Required",
+      statusCode: 402,
+      responseBody: '{"error":{"message":"Insufficient credits"}}',
+    });
+  });
+
+  it("describes a non-Error failure", () => {
+    expect(describeLlmError("boom")).toEqual({ message: "boom" });
   });
 
   it("streams the chunks in order after the first one", async () => {
@@ -253,11 +310,50 @@ describe("llm service generate object", () => {
             throw new Error("provider down");
           },
         }),
-      { info: () => {}, warn: () => {} },
+      { info: () => {}, warn: () => {}, error: () => {} },
     );
     const error = await outage.generateObject(objectReq).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(LlmUnavailableError);
     expect(error).not.toBeInstanceOf(LlmOutputInvalidError);
+  });
+
+  it("treats a reply with no text as invalid output and logs why it stopped", async () => {
+    const config = resolvedConfig({ models: { tailor: "vendor/tailor" } });
+    const logs: { message: string; data: unknown }[] = [];
+    const empty = new LlmService(
+      config,
+      new SettingsService(new FakeSettingsRepo(), config),
+      new PersonalInfoService(new FakePersonalInfoRepo(), TEST_PII_KEY),
+      (modelId) =>
+        new MockLanguageModelV4({
+          modelId,
+          doGenerate: async () => ({
+            content: [],
+            finishReason: { unified: "length", raw: "length" },
+            usage: {
+              inputTokens: { total: 3, noCache: 3, cacheRead: undefined, cacheWrite: undefined },
+              outputTokens: { total: 600, text: 0, reasoning: 600 },
+            },
+            warnings: [],
+          }),
+        }),
+      {
+        info: () => {},
+        warn: () => {},
+        error: (message, data) => logs.push({ message, data }),
+      },
+    );
+    const error = await empty.generateObject(objectReq).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LlmOutputInvalidError);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]?.data).toMatchObject({
+      area: "tailor",
+      name: "AI_NoOutputGeneratedError",
+      finishReason: "length",
+      rawFinishReason: "length",
+      outputTokens: 600,
+      reasoningTokens: 600,
+    });
   });
 
   it("refuses a body with pii without calling the provider", async () => {
@@ -281,24 +377,53 @@ describe("LlmService temperature", () => {
   const json = JSON.stringify({ ok: true });
   const schema = TailorOutputSchema;
 
-  it("sends the area's configured temperature on stream, generate and generateObject", async () => {
+  it("sends no temperature when none is set", async () => {
     const { llm, calls } = await setup({ text: json });
     await read((await llm.stream(baseReq)).stream);
     await llm.generate({ ...input, area: "tailor" });
     await llm
       .generateObject({ ...input, area: "recruiter", schema, schemaName: "x" })
       .catch(() => {});
-    expect(calls.map((c) => c.temperature)).toEqual([0.4, 0.1, 0.3]);
+    expect(calls.map((c) => c.temperature)).toEqual([undefined, undefined, undefined]);
   });
 
-  it("uses an override and omits temperature for 'default'", async () => {
+  it("sends an override on stream, generate and generateObject", async () => {
     const { llm, calls } = await setup(
       { text: json },
-      { "temperature.public": "0.9", "temperature.tailor": "default" },
+      { "temperature.public": "0.9", "temperature.tailor": "0" },
     );
     await read((await llm.stream(baseReq)).stream);
     await llm.generate({ ...input, area: "tailor" });
     await llm.generateObject({ ...input, area: "tailor", schema, schemaName: "x" }).catch(() => {});
-    expect(calls.map((c) => c.temperature)).toEqual([0.9, undefined, undefined]);
+    expect(calls.map((c) => c.temperature)).toEqual([0.9, 0, 0]);
+  });
+});
+
+describe("LlmService reasoning effort", () => {
+  const input = { system: "Sys.", body: "Body.", input: "Go.", maxOutputTokens: 50 };
+  const json = JSON.stringify({ ok: true });
+  const schema = TailorOutputSchema;
+
+  it("sends low for tailor by default and nothing for other areas", async () => {
+    const { llm, calls } = await setup({ text: json });
+    await read((await llm.stream(baseReq)).stream);
+    await llm.generate({ ...input, area: "recruiter" });
+    await llm.generateObject({ ...input, area: "tailor", schema, schemaName: "x" }).catch(() => {});
+    expect(calls.map((c) => c.reasoningEffort)).toEqual([undefined, undefined, "low"]);
+  });
+
+  it("sends an override on stream, generate and generateObject, and none for not-sent", async () => {
+    const { llm, calls } = await setup(
+      { text: json },
+      {
+        "reasoning.public": "minimal",
+        "reasoning.recruiter": "high",
+        "reasoning.tailor": "not-sent",
+      },
+    );
+    await read((await llm.stream(baseReq)).stream);
+    await llm.generate({ ...input, area: "recruiter" });
+    await llm.generateObject({ ...input, area: "tailor", schema, schemaName: "x" }).catch(() => {});
+    expect(calls.map((c) => c.reasoningEffort)).toEqual(["minimal", "high", undefined]);
   });
 });

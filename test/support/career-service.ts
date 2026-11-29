@@ -47,6 +47,7 @@ export function careerSetup(
     {
       info: () => {},
       warn: () => {},
+      error: () => {},
     },
   );
   const career = new CareerService(repo, personalInfo, profile, llm);
