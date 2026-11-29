@@ -65,7 +65,9 @@ describe("admin print", () => {
     for (const path of [`/admin/resumes/${id}/print`, "/admin/profile/print"]) {
       const html = await (await get(path)).text();
       expect(html).toContain("@page { size: A4; margin: 18mm 20mm 20mm 20mm;");
-      expect(html).toMatch(/<body>\s*<p class="screen-only">\s*<button id="print-button"/);
+      expect(html).toMatch(
+        /<body>\s*<p[^>]*id="page-note"[^>]*><\/p>\s*<p class="screen-only">\s*<button id="print-button"/,
+      );
       expect(html).toMatch(/<header>\s*<h1>Ada Lovelace<\/h1>/);
       expect(html).toContain('<p class="contact">');
       expect(html).toContain("<main>");
@@ -213,5 +215,16 @@ describe("admin print", () => {
       for (const secret of Object.values(tracking)) expect(out).not.toContain(secret);
       expect(out).not.toContain("jobs.example.com");
     }
+  });
+});
+
+describe("print routes", () => {
+  it("sends the page target for resumes only", async () => {
+    const { get, id } = await withResume();
+    const resume = await (await get(`/admin/resumes/${id}/print`)).text();
+    expect(resume).toMatch(/<p[^>]*id="page-note"[^>]*data-target="2"/);
+    const profile = await (await get("/admin/profile/print")).text();
+    expect(profile).toContain('id="page-note"');
+    expect(profile).not.toContain("data-target");
   });
 });

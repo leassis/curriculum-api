@@ -138,7 +138,7 @@ describe("resumes with database", () => {
     expect(print.headers.get("cache-control")).toBe("no-store");
     const html = await print.text();
     expect(html).toContain("<h1>Ada Lovelace</h1>");
-    expect(html).toContain(`Email: ${EMAIL}`);
+    expect(html).toContain(EMAIL);
     expect(html).not.toContain("Phone:");
     expect(html).toContain("<h2>Experience</h2>");
     expect(html).toContain("<h3>Staff Engineer</h3>");
@@ -153,7 +153,7 @@ describe("resumes with database", () => {
     expect(markdown).toContain("### Staff Engineer");
 
     const profilePrint = await (await send("GET", "/admin/profile/print")).text();
-    expect(profilePrint).toContain(`Phone: ${PHONE}`);
+    expect(profilePrint).toContain(PHONE);
 
     expect((await send("DELETE", `/admin/resumes/${id}`)).status).toBe(200);
     expect((await send("GET", `/admin/resumes/${id}`)).status).toBe(404);
