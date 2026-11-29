@@ -43,3 +43,28 @@ writeFileSync(
   `${banner}/** Base64 woff2 files (latin subset, variable weight) from the pinned @fontsource-variable packages. */\nexport const FONTS: Record<string, string> = {\n${entries.join("\n")}\n};\n`,
 );
 console.log(`wrote fonts.generated.ts (${Object.keys(fonts).length} fonts)`);
+
+// Carlito for the built-in print template. It lives in src/print (a public module), not in the admin bundle.
+const carlitoRanges: Record<string, string> = {
+  latin:
+    "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+  "latin-ext":
+    "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+};
+const carlito: string[] = [];
+for (const subset of Object.keys(carlitoRanges)) {
+  for (const weight of [400, 700]) {
+    for (const style of ["normal", "italic"]) {
+      const file = `@fontsource/carlito/files/carlito-${subset}-${weight}-${style}.woff2`;
+      const base64 = readFileSync(join(root, "node_modules", file)).toString("base64");
+      carlito.push(
+        `  { subset: ${JSON.stringify(subset)}, weight: ${weight}, style: ${JSON.stringify(style)}, unicodeRange: ${JSON.stringify(carlitoRanges[subset])}, base64: ${JSON.stringify(base64)} },`,
+      );
+    }
+  }
+}
+writeFileSync(
+  join(root, "src/print/fonts.generated.ts"),
+  `${banner}export interface CarlitoFont {\n  subset: string;\n  weight: number;\n  style: string;\n  unicodeRange: string;\n  base64: string;\n}\n\n/** Base64 woff2 files (latin and latin-ext) from the pinned @fontsource/carlito package (OFL-1.1). */\nexport const CARLITO_FONTS: CarlitoFont[] = [\n${carlito.join("\n")}\n];\n`,
+);
+console.log(`wrote print/fonts.generated.ts (${carlito.length} fonts)`);
