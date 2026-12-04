@@ -730,7 +730,7 @@ Proof: run unit | ✓ resume pipeline routes > failed re-analyze shows analysis 
 Proof: run unit | ✓ SettingsService > resolves the analyze model with a tailor fallback
 
 **C53b** - `resolveConfig` keeps `models.analyze` and `temperatures.analyze` (AREA-01, AC 1)
-Proof: run unit | ✓ resolveConfig > accepts an analyze model and temperature
+Proof: run unit | ✓ config > accepts an analyze model and temperature
 
 **C54** - With no overrides the analysis call sends no temperature and reasoning effort `low` (AREA-02, AC 2)
 Proof: run unit | ✓ TailorService > the analysis call sends no temperature and low reasoning by default
