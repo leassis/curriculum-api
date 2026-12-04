@@ -560,6 +560,7 @@ Proof: run unit | ✓ job analysis > downgrades a skill-group-only match to part
 
 **C10** - The panel names evidence as "Title at Organisation" and never prints a `cN` id or uuid (ANLZ-10, AC 10)
 Proof: run unit | ✓ resume pipeline views > names evidence by title and organisation
+Proof: run unit | ✓ resume pipeline routes > the editor names evidence by title and organisation
 
 **C11** - Two invalid analysis replies leave the resume without a Job Analysis after exactly two calls (ANLZ-11, AC 11)
 Proof: run unit | ✓ TailorService > retries an invalid analysis once and stores nothing

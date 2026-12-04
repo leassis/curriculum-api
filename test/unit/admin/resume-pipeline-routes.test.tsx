@@ -52,6 +52,15 @@ describe("resume pipeline routes", () => {
     expect(status(html)).toBe("");
   });
 
+  it("the editor names evidence by title and organisation", async () => {
+    const s = await resumeApp({ mock: { replies: [reply()] } });
+    const res = await s.post("/admin/resumes", newResume);
+    const html = await (await s.get(res.headers.get("location") ?? "")).text();
+    expect(text(html)).toContain("Staff Engineer at Globex");
+    expect(html).not.toMatch(/\bc\d+\b/);
+    for (const item of (await s.career.library()).items) expect(html).not.toContain(item.id);
+  });
+
   it("create shows analysis failed with an analyze action", async () => {
     const s = await resumeApp({ mock: { replies: ["{}", "{}"] } });
     const res = await s.post("/admin/resumes", newResume);
