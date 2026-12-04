@@ -28,4 +28,13 @@ describe("node example", () => {
       import: undefined,
     });
   });
+
+  it("reads MODEL_ANALYZE and TEMPERATURE_ANALYZE", () => {
+    const options = serverOptions({ MODEL_ANALYZE: "vendor/analyze", TEMPERATURE_ANALYZE: "0.2" });
+    expect(options.models?.analyze).toBe("vendor/analyze");
+    expect(options.temperatures?.analyze).toBe(0.2);
+    const unset = serverOptions({ MODEL_ANALYZE: "", TEMPERATURE_ANALYZE: "" });
+    expect(unset.models?.analyze).toBeUndefined();
+    expect(unset.temperatures?.analyze).toBeUndefined();
+  });
 });

@@ -11,6 +11,7 @@ export function serverOptions(
   const models = {
     public: env.MODEL_PUBLIC || undefined,
     tailor: env.MODEL_TAILOR || undefined,
+    analyze: env.MODEL_ANALYZE || undefined,
     recruiter: env.MODEL_RECRUITER || undefined,
     import: env.MODEL_IMPORT || undefined,
   };
@@ -18,6 +19,7 @@ export function serverOptions(
   const temperatures = {
     public: temperature(env.TEMPERATURE_PUBLIC),
     tailor: temperature(env.TEMPERATURE_TAILOR),
+    analyze: temperature(env.TEMPERATURE_ANALYZE),
     recruiter: temperature(env.TEMPERATURE_RECRUITER),
     import: temperature(env.TEMPERATURE_IMPORT),
   };
