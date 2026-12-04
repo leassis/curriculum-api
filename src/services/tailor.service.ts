@@ -2,14 +2,23 @@ import type { ResumeRepo } from "../repositories/resume.repository.js";
 import { appendSections, PROFILE_SECTIONS, renderCareerBody } from "./career/body.js";
 import { LlmOutputInvalidError, LlmUnavailableError } from "./errors.js";
 import type { LlmService } from "./llm.service.js";
+import type { PersonalInfoService } from "./personal-info.service.js";
+import type { ProfileService } from "./profile.service.js";
 import {
   type Resume,
   type ResumeLogger,
   type ResumeService,
   tailorInput,
 } from "./resume.service.js";
-import { checkAnalysis, JobAnalysisOutputSchema, type StoredAnalysis } from "./tailor/analysis.js";
+import {
+  type ConfirmedFact,
+  checkAnalysis,
+  JobAnalysisOutputSchema,
+  type StoredAnalysis,
+} from "./tailor/analysis.js";
 import { ANALYZE_SYSTEM_PROMPT } from "./tailor/analysis-prompt.js";
+import { checkAnswers } from "./tailor/answers.js";
+import { COVERAGE_THRESHOLD, keywordCoverage } from "./tailor/coverage.js";
 import { annotate } from "./tailor/output.js";
 
 /** One model call, then one more when its output is rejected. */
@@ -25,6 +34,8 @@ export class TailorService {
   constructor(
     private readonly resumes: ResumeRepo,
     private readonly writer: ResumeService,
+    private readonly profile: ProfileService,
+    private readonly personalInfo: PersonalInfoService,
     private readonly llm: LlmService,
     private readonly now: () => Date = () => new Date(),
     private readonly logger: ResumeLogger = console,
@@ -73,5 +84,64 @@ export class TailorService {
       this.logger.warn("job analysis rejected", { reason });
     }
     throw new LlmUnavailableError();
+  }
+
+  /**
+   * Writes the resume from the stored Job Analysis. A resume with no analysis is analysed and not
+   * written (`analyzed: true`), so the Owner sees the questions first. `skip` writes with no
+   * Confirmed Facts, `answers` are checked and stored as the facts before any model call, and
+   * neither reuses the stored facts. A first draft under the coverage threshold gets one more
+   * writer call with the keywords it missed; the draft with the higher coverage is stored, the
+   * second on a tie.
+   */
+  async generate(
+    id: string,
+    opts: { answers?: Record<string, string>; skip?: boolean; customInstructions?: string },
+  ): Promise<{ resume: Resume; analyzed: boolean }> {
+    const current = await this.writer.get(id);
+    if (!current.jobAnalysis) return { resume: await this.analyze(id), analyzed: true };
+    const stored = current.jobAnalysis;
+    const { analysis } = stored;
+
+    let facts: ConfirmedFact[] = stored.facts;
+    if (opts.skip) facts = [];
+    else if (opts.answers) {
+      const { fullName } = await this.profile.get();
+      facts = checkAnswers(
+        analysis.questions,
+        opts.answers,
+        await this.personalInfo.allValues(),
+        fullName,
+      );
+    }
+    if (opts.skip || opts.answers) {
+      await this.resumes.update(id, { jobAnalysis: { ...stored, facts } satisfies StoredAnalysis });
+    }
+
+    const ctx = { analysis, facts };
+    const first = await this.writer.draft(id, ctx, undefined, opts.customInstructions);
+    const firstCoverage = keywordCoverage(first.finished.doc, analysis);
+    let chosen = first;
+    if (firstCoverage.percent !== null && firstCoverage.percent < COVERAGE_THRESHOLD) {
+      try {
+        const second = await this.writer.draft(
+          id,
+          { ...ctx, keywordsToCover: firstCoverage.uncovered },
+          1,
+        );
+        const secondPercent = keywordCoverage(second.finished.doc, analysis).percent;
+        this.logger.info("tailor coverage regeneration", {
+          firstPercent: firstCoverage.percent,
+          secondPercent,
+        });
+        if ((secondPercent ?? 0) >= firstCoverage.percent) chosen = second;
+      } catch (error) {
+        if (!(error instanceof LlmUnavailableError)) throw error;
+        this.logger.warn("tailor coverage regeneration failed", {
+          firstPercent: firstCoverage.percent,
+        });
+      }
+    }
+    return { resume: await this.writer.store(id, chosen), analyzed: false };
   }
 }

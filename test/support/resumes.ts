@@ -82,7 +82,7 @@ export async function resumeSetup(
     undefined,
     logger,
   );
-  const tailor = new TailorService(repo, resumes, llm, undefined, logger);
+  const tailor = new TailorService(repo, resumes, profile, personalInfo, llm, undefined, logger);
   const addField = (key: string, label: string, value: string, sortOrder = 0) =>
     personalInfo.create({ key, label, value, visibility: "print", sortOrder });
   return {

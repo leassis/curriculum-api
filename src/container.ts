@@ -75,7 +75,7 @@ export function createContainer(config: ResolvedConfig): Services {
       career,
     ),
     resumes,
-    tailor: new TailorService(repos.resumes, resumes, llm),
+    tailor: new TailorService(repos.resumes, resumes, profile, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
   };
 }
