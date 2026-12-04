@@ -224,8 +224,8 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C3..C9, C15, C16, E4a pass
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C3..C9, C15, C16, E4a pass
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
