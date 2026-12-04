@@ -6,6 +6,8 @@ import { LlmUnavailableError, NotFoundError, ValidationError } from "../../servi
 import { EMPTY_LIBRARY, LIBRARY_FULL_NAME, type Resume } from "../../services/resume.service.js";
 import type { JobAnalysis } from "../../services/tailor/analysis.js";
 import { describeItem } from "../../services/tailor/assessment.js";
+import { nameCallIds } from "../../services/tailor/call-ids.js";
+import { annotate } from "../../services/tailor/output.js";
 import { bandFor } from "../../services/tailor/rubric.js";
 import { cardsFrom, formFor } from "../career/model.js";
 import type { FormView } from "../career/view.js";
@@ -99,6 +101,17 @@ async function fullName(c: Ctx): Promise<string> {
 
 const REMOVED = "(removed from the library)";
 
+/** The library items by the per-call id the analysis model saw (`annotate` is positional). */
+function namedByCallId(library: CareerItem[]): Map<string, CareerItem> {
+  const byId = new Map(library.map((item) => [item.id, item]));
+  const named = new Map<string, CareerItem>();
+  for (const [libraryId, call] of annotate(library)) {
+    const found = byId.get(libraryId);
+    if (found) named.set(call, found);
+  }
+  return named;
+}
+
 /** The stored analysis for the panel, evidence named by title and organisation, never by id. */
 function analysisView(analysis: JobAnalysis, library: CareerItem[]): AnalysisView {
   const byId = new Map(library.map((item) => [item.id, item]));
@@ -106,6 +119,7 @@ function analysisView(analysis: JobAnalysis, library: CareerItem[]): AnalysisVie
     const found = byId.get(id);
     return found ? describeItem(found) : REMOVED;
   };
+  const byCall = namedByCallId(library);
   const { requirements, questions: _questions, ...rest } = analysis;
   return {
     ...rest,
@@ -114,7 +128,7 @@ function analysisView(analysis: JobAnalysis, library: CareerItem[]): AnalysisVie
       priority: r.priority,
       keywords: r.keywords,
       status: r.status,
-      evidence: r.evidence,
+      evidence: nameCallIds(r.evidence, byCall),
       evidenceLabels: r.evidenceIds.map(named),
     })),
   };
@@ -138,7 +152,7 @@ async function editor(c: Ctx, resume: Resume) {
     questions: stored
       ? stored.analysis.questions.map((q) => ({
           id: q.id,
-          text: q.text,
+          text: nameCallIds(q.text, namedByCallId(library)),
           answer: stored.facts.find((f) => f.questionId === q.id)?.answer ?? "",
         }))
       : null,

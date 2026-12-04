@@ -31,4 +31,9 @@ describe("analysis prompt", () => {
       expect(ANALYZE_SYSTEM_PROMPT).toContain(field);
     }
   });
+
+  it("forbids item ids in the evidence sentence and the questions", () => {
+    expect(ANALYZE_SYSTEM_PROMPT).toContain("never write an item id such as c3");
+    expect(ANALYZE_SYSTEM_PROMPT).toContain("name the role and the organisation instead");
+  });
 });

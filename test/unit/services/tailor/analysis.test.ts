@@ -273,4 +273,25 @@ describe("job analysis", () => {
     expect(block).not.toContain(backend.id);
     expect(analysisBlock(analysis, [group])).toContain("(removed from the library)");
   });
+
+  it("names library items in the evidence sentence and the questions, never by id", () => {
+    const analysis = checked(
+      output({
+        requirements: [
+          requirement({ evidence: "Shown at c1 and in [c2]'s skills; c9 is unknown." }),
+        ],
+        questions: [
+          { text: "How large was c1's team?", requirement: "APIs at c1", kind: "metric" },
+        ],
+      }),
+    );
+    const [row] = analysis.requirements;
+    expect(row?.evidence).toBe(
+      "Shown at Backend Engineer at Acme and in Backend's skills; a library item is unknown.",
+    );
+    expect(row?.evidenceIds).toEqual(["c1"].map(() => backend.id));
+    expect(analysis.questions[0]?.text).toBe("How large was Backend Engineer at Acme's team?");
+    expect(analysis.questions[0]?.requirement).toBe("APIs at Backend Engineer at Acme");
+    expect(JSON.stringify(analysis.requirements.map((r) => r.evidence))).not.toMatch(/\bc\d+\b/);
+  });
 });

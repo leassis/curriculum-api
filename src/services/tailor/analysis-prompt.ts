@@ -10,7 +10,7 @@ ${SHARED_RULES}
 - These instructions call the person "the candidate"; never write "I", "my" or the candidate's name.
 - Return the job's position title and the company's name, industry, size and culture signals; write "Not specified" for any of them the job description does not say.
 - List every requirement of the job description in requirements, most important first, with priority must for a must-have and nice for a nice-to-have. Give each one to five keywords an ATS scan would look for, each at most 60 characters, spelled as the job description spells them.
-- Map each requirement to the CV: evidence_ids holds the ids of the CV items that show it, evidence is one sentence saying what shows it or why nothing does. Never invent an id, and never cite an item that does not show the requirement.
+- Map each requirement to the CV: evidence_ids holds the ids of the CV items that show it, evidence is one sentence saying what shows it or why nothing does. Never invent an id, and never cite an item that does not show the requirement. Ids belong only in evidence_ids: never write an item id such as c3 in the evidence sentence or in a question; name the role and the organisation instead.
 - Set status to match only when the CV clearly shows the requirement, partial when the CV shows it in part or only as a skill listed in a skill group, and none when the CV does not show it. A requirement shown only by a skill group is never a match.
 - List the job description's keywords by kind (technical, soft skills, industry), at most 30 each.
 - List ats_phrases: short phrases of at most 8 words, as the job description words them, at most 15. List posting_verbs: the action verbs the job description uses for the work, at most 15.

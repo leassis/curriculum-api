@@ -2,6 +2,7 @@ import { z } from "zod";
 import { dataBlock } from "../../llm/data-block.js";
 import type { CareerItem } from "../career/item.js";
 import { describeItem } from "./assessment.js";
+import { nameCallIds } from "./call-ids.js";
 import { cleanLine } from "./document.js";
 
 export const PRIORITIES = ["must", "nice"] as const;
@@ -217,6 +218,13 @@ export function checkAnalysis(
 ): CheckAnalysisResult {
   const byCall = new Map([...ids].map(([libraryId, callId]) => [callId, libraryId]));
   const kinds = new Map(library.map((item) => [item.id, item.kind]));
+  // The model writes ids in its free text too; the Owner reads that text, so it names the items.
+  const items = new Map(library.map((item) => [item.id, item]));
+  const named = new Map<string, CareerItem>();
+  for (const [call, libraryId] of byCall) {
+    const found = items.get(libraryId);
+    if (found) named.set(call, found);
+  }
 
   const requirements: Requirement[] = [];
   for (const row of out.requirements) {
@@ -273,7 +281,22 @@ export function checkAnalysis(
     })),
   };
   const parsed = JobAnalysisSchema.safeParse(candidate);
-  return parsed.success ? { ok: true, analysis: parsed.data } : { ok: false, reason: "schema" };
+  if (!parsed.success) return { ok: false, reason: "schema" };
+  // After the bounds check: a label is longer than the id it replaces and must not fail the reply.
+  const name = (value: string) => nameCallIds(value, named);
+  const analysis = parsed.data;
+  return {
+    ok: true,
+    analysis: {
+      ...analysis,
+      requirements: analysis.requirements.map((r) => ({ ...r, evidence: name(r.evidence) })),
+      questions: analysis.questions.map((q) => ({
+        ...q,
+        text: name(q.text),
+        requirement: name(q.requirement),
+      })),
+    },
+  };
 }
 
 /** The stored value, or null when it is missing or fails the schema. */

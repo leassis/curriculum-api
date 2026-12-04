@@ -143,6 +143,29 @@ describe("resume pipeline routes", () => {
     expect(body).toContain("Write Rust tools Keywords: Rust");
   });
 
+  it("a stored analysis that cites call ids shows the items by title and organisation", async () => {
+    const s = await resumeApp({ analysed: true });
+    const stored = storedAnalysis();
+    const [first, ...rest] = stored.analysis.requirements;
+    if (!first) throw new Error("fixture has no requirement");
+    stored.analysis.requirements = [
+      { ...first, evidence: "Seen in c1 and c10, and in c2's work" },
+      ...rest,
+    ];
+    const [question] = stored.analysis.questions;
+    if (!question) throw new Error("fixture has no question");
+    stored.analysis.questions = [{ ...question, text: "How big was the team at c1?" }];
+    s.repo.defaultJobAnalysis = stored;
+    const { id } = await s.resumes.create(newResume);
+    const html = await (await s.get(`/admin/resumes/${id}`)).text();
+    const page = text(html);
+    expect(page).toContain(
+      "Seen in Staff Engineer at Globex and English, and in Engineer at Initech's work",
+    );
+    expect(page).toContain("How big was the team at Staff Engineer at Globex?");
+    expect(page).not.toMatch(/\bc\d+\b/);
+  });
+
   it("card edits and moves refresh keyword coverage", async () => {
     const s = await resumeApp({ analysed: true });
     s.repo.defaultJobAnalysis = storedAnalysis({
