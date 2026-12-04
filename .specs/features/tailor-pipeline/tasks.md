@@ -578,6 +578,7 @@ Proof: run unit | ✓ resume pipeline routes > analyze shows the analysis and qu
 
 **C14** - The analysis call carries no Personal Info Field value nor the full name, and a leaked value blocks it (ANLZ-14, AC 14)
 Proof: run unit | ✓ TailorService > the analysis call passes the pii guard
+Proof: run unit | ✓ TailorService > the analysis call redacts the full name from the job description
 
 **C15** - A question keeps text up to 300 characters, its requirement and one of the four kinds (QUEST-01, AC 1)
 Proof: run unit | ✓ job analysis > keeps questions with text, requirement and kind
@@ -766,7 +767,7 @@ Proof: run unit | ✓ resume pipeline views > disables both question actions whi
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** 2026-12-04 - user: "só aprova nao implementa" (tasks approved; Execute not started; `validate_tasks.py --execute` green); 2026-12-04 - user: "implement .specs/features/tailor-pipeline using sonnet" (batch workers on Sonnet); T5 - user: "Commit on this branch" (migration 0010 committed alone on feat/tailor-pipeline, not on main)
-**Dispatched:** batch 1 (Phase 1+2, T1-T11) to sonnet worker, 2026-12-04, base HEAD 8f5b12a - returned (HEAD ac70426); batch 2 (Phase 3, T12-T15) to sonnet worker, 2026-12-04, base HEAD ac70426 - returned (HEAD 40dfb0f); batch 3 (Phase 4+5, T16-T21) to sonnet worker, 2026-12-04, base HEAD 40dfb0f
+**Dispatched:** batch 1 (Phase 1+2, T1-T11) to sonnet worker, 2026-12-04, base HEAD 8f5b12a - returned (HEAD ac70426); batch 2 (Phase 3, T12-T15) to sonnet worker, 2026-12-04, base HEAD ac70426 - returned (HEAD 40dfb0f); batch 3 (Phase 4+5, T16-T21) to sonnet worker, 2026-12-04, base HEAD 40dfb0f - returned (HEAD c216e89); Verifier (sonnet, validate.md) 2026-12-04 over HEAD f91d453 - returned (FAIL, V1-V8); fix worker (sonnet, V1-V8) 2026-12-04 over HEAD f91d453
 **Walked:** none
 
 ---

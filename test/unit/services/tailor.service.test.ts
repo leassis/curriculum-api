@@ -89,13 +89,34 @@ describe("TailorService", () => {
     await addField("PHONE", "Phone", "+44 20 7946 0958", 2);
     const { id } = await resumes.create({
       ...draft,
-      jobDescription: `${JD} Write to ada@example.com`,
+      jobDescription: `${JD} Write to ada@example.com or ask for ${FULL_NAME}`,
     });
     await tailor.analyze(id);
     expect(calls).toHaveLength(1);
     for (const secret of ["ada@example.com", "+44 20 7946 0958", FULL_NAME]) {
       expect(calls[0]?.prompt).not.toContain(secret);
     }
+
+    // a value that leaks through the library blocks the call
+    const leaking = await resumeSetup({
+      items: [item("honour", { title: "Award", text: "Reach me at ada@example.com" })],
+    });
+    await leaking.addField("EMAIL", "Email", "ada@example.com", 1);
+    const created = await leaking.resumes.create(draft);
+    await expect(leaking.tailor.analyze(created.id)).rejects.toBeInstanceOf(PiiLeakError);
+    expect(leaking.calls).toHaveLength(0);
+  });
+
+  it("the analysis call redacts the full name from the job description", async () => {
+    const { resumes, tailor, calls, repo } = await resumeSetup({ mock: { replies: [reply()] } });
+    const jobDescription = `${JD} Ask for ${FULL_NAME} or ${FULL_NAME.toUpperCase()}.`;
+    const { id } = await resumes.create({ ...draft, jobDescription });
+    await tailor.analyze(id);
+    expect(calls[0]?.prompt).toContain(JD);
+    expect(calls[0]?.prompt.toLowerCase()).not.toContain(FULL_NAME.toLowerCase());
+    expect(calls[0]?.system.toLowerCase()).not.toContain(FULL_NAME.toLowerCase());
+    // the stored Job Description is untouched
+    expect(repo.rows[0]?.jobDescription).toBe(jobDescription);
   });
 
   it("blocks the analysis call when the library holds a personal info value", async () => {

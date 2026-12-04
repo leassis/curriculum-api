@@ -26,6 +26,16 @@ const ANALYZE_ATTEMPTS = 2;
 /** Reasoning counts against it too; the analyze reasoning effort is a Settings Override. */
 export const ANALYZE_MAX_OUTPUT_TOKENS = 6000;
 
+/** The Owner's full name must not reach the model; a Job Description that holds it says "the Candidate". */
+function redactFullName(text: string, fullName: string): string {
+  const name = fullName.trim();
+  if (name === "") return text;
+  return text.replace(
+    new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"),
+    "the Candidate",
+  );
+}
+
 /**
  * The tailor pipeline: analyse the job description against the Career Library, collect the
  * Candidate's answers, then write. `ResumeService` keeps the writer call itself.
@@ -56,7 +66,11 @@ export class TailorService {
       body: appendSections(renderCareerBody(profile, items, { ids }), [
         { heading: PROFILE_SECTIONS.additionalInformation, text: profile.additionalInformation },
       ]),
-      input: tailorInput(this.now().toISOString().slice(0, 10), "", resume.jobDescription),
+      input: tailorInput(
+        this.now().toISOString().slice(0, 10),
+        "",
+        redactFullName(resume.jobDescription, profile.fullName),
+      ),
       maxOutputTokens: ANALYZE_MAX_OUTPUT_TOKENS,
       schema: JobAnalysisOutputSchema,
       schemaName: "job_analysis",
