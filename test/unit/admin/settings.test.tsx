@@ -212,6 +212,20 @@ describe("admin settings", () => {
   });
 });
 
+describe("settings page", () => {
+  it("shows the job analysis model row", async () => {
+    const { get } = setup({ "model.analyze": "ovr/analyze" });
+    const html = await (await get()).text();
+    const group = html.slice(html.indexOf('data-area="analyze"'));
+    const fieldset = group.slice(0, group.indexOf("</fieldset>"));
+    expect(fieldset).toContain("Job analysis");
+    expect(fieldset).toContain('name="model.analyze"');
+    expect(fieldset).toContain('value="ovr/analyze"');
+    expect(fieldset).toContain('name="temperature.analyze"');
+    expect(fieldset).toContain('name="reasoning.analyze"');
+  });
+});
+
 describe("admin settings import model", () => {
   it("import model is shown and used by the next convert", async () => {
     const s = careerSetup({ mock: { text: "## Experience" } });

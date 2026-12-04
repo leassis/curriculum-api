@@ -30,6 +30,10 @@ const LIMIT_LABELS: Record<(typeof LIMIT_NAMES)[number], string> = {
   sessionTtlMinutes: "Session TTL (minutes)",
 };
 
+const AREA_TITLES: Partial<Record<(typeof MODEL_AREAS)[number], string>> = {
+  analyze: "Job analysis",
+};
+
 /** Mounted at `/admin`. */
 export const settingsRouter = new Hono<Env>();
 
@@ -39,7 +43,7 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
   const pick = (key: string) => submitted?.[key] ?? stored[key] ?? "";
   const models = MODEL_AREAS.map((area) => ({
     area,
-    title: `${area[0]?.toUpperCase()}${area.slice(1)}`,
+    title: AREA_TITLES[area] ?? `${area[0]?.toUpperCase()}${area.slice(1)}`,
     model: {
       key: modelKey(area),
       override: pick(modelKey(area)),
