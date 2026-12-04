@@ -20,21 +20,12 @@ import { ANALYZE_SYSTEM_PROMPT } from "./tailor/analysis-prompt.js";
 import { checkAnswers } from "./tailor/answers.js";
 import { COVERAGE_THRESHOLD, type Coverage, keywordCoverage } from "./tailor/coverage.js";
 import { annotate } from "./tailor/output.js";
+import { redactFullName } from "./tailor/redact.js";
 
 /** One model call, then one more when its output is rejected. */
 const ANALYZE_ATTEMPTS = 2;
 /** Reasoning counts against it too; the analyze reasoning effort is a Settings Override. */
 export const ANALYZE_MAX_OUTPUT_TOKENS = 6000;
-
-/** The Owner's full name must not reach the model; a Job Description that holds it says "the Candidate". */
-function redactFullName(text: string, fullName: string): string {
-  const name = fullName.trim();
-  if (name === "") return text;
-  return text.replace(
-    new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"),
-    "the Candidate",
-  );
-}
 
 /**
  * The tailor pipeline: analyse the job description against the Career Library, collect the

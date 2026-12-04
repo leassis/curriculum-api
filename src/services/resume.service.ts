@@ -50,6 +50,7 @@ import { type FinishResult, finish } from "./tailor/finish.js";
 import { earlyCareerIds, layoutRules } from "./tailor/layout.js";
 import { annotate, TailorOutputSchema } from "./tailor/output.js";
 import { pipelineRules } from "./tailor/pipeline-rules.js";
+import { redactFullName } from "./tailor/redact.js";
 import { TAILOR_ASSESSMENT_RULES } from "./tailor/rubric.js";
 import { SHORT_JD_MAX_CHARS, SHORT_JD_RULES } from "./tailor/short-description.js";
 
@@ -391,7 +392,7 @@ export class ResumeService {
       input: tailorInput(
         this.now().toISOString().slice(0, 10),
         resume.customInstructions,
-        resume.jobDescription,
+        redactFullName(resume.jobDescription, profile.fullName),
         blocks,
       ),
       maxOutputTokens: TAILOR_MAX_OUTPUT_TOKENS,

@@ -374,6 +374,22 @@ describe("resume service pii", () => {
   });
 });
 
+describe("resume service writer redaction", () => {
+  it("redacts the full name from the job description sent to the writer, in any case", async () => {
+    const { resumes, calls, repo } = await resumeSetup();
+    const jobDescription = `${JD} Ask for ${FULL_NAME} or ${FULL_NAME.toUpperCase()}.`;
+    const { id } = await resumes.create({ ...draft, jobDescription });
+    await resumes.generate(id);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.prompt.toLowerCase()).not.toContain(FULL_NAME.toLowerCase());
+    expect(calls[0]?.system.toLowerCase()).not.toContain(FULL_NAME.toLowerCase());
+    expect(calls[0]?.prompt).toContain("the Candidate");
+    expect(calls[0]?.prompt).toContain(JD);
+    // the stored Job Description is untouched
+    expect(repo.rows[0]?.jobDescription).toBe(jobDescription);
+  });
+});
+
 describe("resume service custom instructions", () => {
   it("stores the trimmed custom instructions on create and empty when absent", async () => {
     const { resumes, repo } = await resumeSetup();
