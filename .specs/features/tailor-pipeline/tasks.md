@@ -301,8 +301,8 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C40..C42, C43a, C46a pass
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C40..C42, C43a, C46a pass
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
