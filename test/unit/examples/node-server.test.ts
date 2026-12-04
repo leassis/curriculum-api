@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { serverOptions } from "../../../examples/node/server";
 
@@ -36,5 +37,13 @@ describe("node example", () => {
     const unset = serverOptions({ MODEL_ANALYZE: "", TEMPERATURE_ANALYZE: "" });
     expect(unset.models?.analyze).toBeUndefined();
     expect(unset.temperatures?.analyze).toBeUndefined();
+  });
+
+  it("documents MODEL_ANALYZE and TEMPERATURE_ANALYZE in .env.example and the README", () => {
+    for (const file of [".env.example", "README.md"]) {
+      const text = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
+      expect(text, file).toContain("MODEL_ANALYZE");
+      expect(text, file).toContain("TEMPERATURE_ANALYZE");
+    }
   });
 });

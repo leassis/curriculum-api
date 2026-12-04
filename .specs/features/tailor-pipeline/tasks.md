@@ -744,6 +744,7 @@ Proof: run unit | ✓ settings page > shows the job analysis model row
 
 **C56** - The Node example maps `MODEL_ANALYZE` and `TEMPERATURE_ANALYZE` (AREA-04, AC 4)
 Proof: run unit | ✓ node example > reads MODEL_ANALYZE and TEMPERATURE_ANALYZE
+Proof: run unit | ✓ node example > documents MODEL_ANALYZE and TEMPERATURE_ANALYZE in .env.example and the README
 
 **E1** - An analysis with no questions shows "No questions for this job" and "Generate resume" (edge case 1)
 Proof: run unit | ✓ resume pipeline views > shows no questions for this job
