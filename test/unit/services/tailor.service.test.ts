@@ -296,6 +296,25 @@ describe("TailorService", () => {
     expect(calls[0]?.prompt).toContain(`A: ${fact.answer}`);
   });
 
+  it("a positioning answer reaches the writer's system prompt and a metric one adds none", async () => {
+    const asked = [
+      ...questions,
+      { text: "Backend or full stack?", requirement: "Role", kind: "positioning" },
+    ] as const;
+    const positioned = await analysed({ replies: [writerReply()] }, { questions: [...asked] }, [
+      fact,
+      { questionId: "q3", question: asked[2].text, answer: "Backend platform" },
+    ]);
+    await positioned.tailor.generate(positioned.id, {});
+    expect(positioned.calls[0]?.system).toContain(
+      'Positioning: the candidate chose this positioning: "Backend platform".',
+    );
+
+    const metric = await analysed({ replies: [writerReply()] }, {}, [fact]);
+    await metric.tailor.generate(metric.id, {});
+    expect(metric.calls[0]?.system).not.toContain("Positioning:");
+  });
+
   it("generate without an analysis analyzes and does not write", async () => {
     const { resumes, tailor, calls, repo } = await resumeSetup({
       mock: { replies: [reply({ questions: [...questions] })] },

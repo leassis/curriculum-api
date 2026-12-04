@@ -657,6 +657,7 @@ Proof: run unit | ✓ pipeline rules > writes in the posting language
 
 **C35** - A positioning fact adds the positioning rule; none, no rule (WRITE-08, AC 8)
 Proof: run unit | ✓ pipeline rules > adds the positioning rule only with a positioning fact
+Proof: run unit | ✓ TailorService > a positioning answer reaches the writer's system prompt and a metric one adds none
 
 **C36** - With a writer context the system prompt still holds the assessment and Early Career rules (WRITE-09, AC 9)
 Proof: run unit | ✓ resume service > draft with a context keeps the assessment and early career rules
