@@ -25,7 +25,7 @@ import { redactFullName } from "./tailor/redact.js";
 /** One model call, then one more when its output is rejected. */
 const ANALYZE_ATTEMPTS = 2;
 /** Reasoning counts against it too; the analyze reasoning effort is a Settings Override. */
-export const ANALYZE_MAX_OUTPUT_TOKENS = 6000;
+export const ANALYZE_MAX_OUTPUT_TOKENS = 12000;
 
 /**
  * The tailor pipeline: analyse the job description against the Career Library, collect the

@@ -97,7 +97,7 @@ export interface ResumeLogger {
 }
 
 /** Reasoning counts against it too; the tailor reasoning effort is a Settings Override. */
-export const TAILOR_MAX_OUTPUT_TOKENS = 8000;
+export const TAILOR_MAX_OUTPUT_TOKENS = 16000;
 export const CUSTOM_INSTRUCTIONS_MAX = 2000;
 
 /** Fixed and code-owned so the authority rule holds even for a stored tailor prompt that predates it. */

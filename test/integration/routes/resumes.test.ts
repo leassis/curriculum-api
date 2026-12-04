@@ -137,7 +137,7 @@ describe("resumes with database", () => {
     expect(generated.status).toBe(200);
     expect(await generated.text()).toContain("Staff Engineer");
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.maxOutputTokens).toBe(8000);
+    expect(calls[0]?.maxOutputTokens).toBe(16000);
     for (const secret of [EMAIL, PHONE, "Ada Lovelace"]) {
       expect(calls[0]?.prompt).not.toContain(secret);
     }
