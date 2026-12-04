@@ -8,6 +8,7 @@ import { PersonalInfoService } from "../../src/services/personal-info.service";
 import { ProfileService } from "../../src/services/profile.service";
 import { ResumeService } from "../../src/services/resume.service";
 import { SettingsService } from "../../src/services/settings.service";
+import { TailorService } from "../../src/services/tailor.service";
 import { sampleLibrary, sampleReplyV2 } from "./career";
 import { resolvedConfig, TEST_PII_KEY } from "./config";
 import { FakeCareerRepo } from "./fakes/career.fake";
@@ -81,6 +82,7 @@ export async function resumeSetup(
     undefined,
     logger,
   );
+  const tailor = new TailorService(repo, resumes, llm, undefined, logger);
   const addField = (key: string, label: string, value: string, sortOrder = 0) =>
     personalInfo.create({ key, label, value, visibility: "print", sortOrder });
   return {
@@ -93,6 +95,7 @@ export async function resumeSetup(
     profileRepo,
     llm,
     resumes,
+    tailor,
     career,
     careerRepo,
     calls: recording.calls,

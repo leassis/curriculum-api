@@ -18,6 +18,7 @@ import { PublicChatService } from "./services/public-chat.service.js";
 import { RecruiterChatService } from "./services/recruiter-chat.service.js";
 import { ResumeService } from "./services/resume.service.js";
 import { SettingsService } from "./services/settings.service.js";
+import { TailorService } from "./services/tailor.service.js";
 
 export interface Services {
   config: ResolvedConfig;
@@ -29,6 +30,7 @@ export interface Services {
   publicChat: PublicChatService;
   recruiterChat: RecruiterChatService;
   resumes: ResumeService;
+  tailor: TailorService;
   adminAuth: AdminAuthService;
 }
 
@@ -55,6 +57,7 @@ export function createContainer(config: ResolvedConfig): Services {
     createProvider(config.openrouterApiKey),
   );
   const career = new CareerService(repos.career, personalInfo, profile, llm);
+  const resumes = new ResumeService(repos.resumes, profile, settings, personalInfo, llm, career);
   return {
     config,
     profile,
@@ -71,7 +74,8 @@ export function createContainer(config: ResolvedConfig): Services {
       llm,
       career,
     ),
-    resumes: new ResumeService(repos.resumes, profile, settings, personalInfo, llm, career),
+    resumes,
+    tailor: new TailorService(repos.resumes, resumes, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
   };
 }

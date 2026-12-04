@@ -359,9 +359,9 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C1, C2, C11, C12, C14, C51, C52, E2, E3 pass
-- [ ] `container.ts` exposes `services.tailor`
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C1, C2, C11, C12, C14, C51, C52, E2, E3 pass
+- [x] `container.ts` exposes `services.tailor`
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
