@@ -318,4 +318,28 @@ describe("resume pipeline routes", () => {
     expect(s.calls).toHaveLength(1);
     expect(html).not.toContain('data-toast="success"');
   });
+
+  describe("generate failures answer with an error toast fragment", () => {
+    const failure = async (opts: Parameters<typeof resumeApp>[0]) => {
+      const s = await resumeApp({ analysed: true, ...opts });
+      const { id } = await s.resumes.create(newResume);
+      const res = await s.post(`/admin/resumes/${id}/generate`, { skip: "1" });
+      return { res, html: await res.text(), s };
+    };
+
+    it("provider down", async () => {
+      const { res, html, s } = await failure({ factory: failingFactory });
+      expect(res.status).toBe(503);
+      expect(html).toMatch(/role="alert"[^>]*data-toast="error"/);
+      expect(text(html)).toBe("Generation failed, try again");
+      expect(s.repo.rows[0]?.structured ?? null).toBeNull();
+    });
+
+    it("invalid model output", async () => {
+      const { res, html } = await failure({ mock: { text: "not json" } });
+      expect(res.status).toBe(503);
+      expect(html).toMatch(/role="alert"[^>]*data-toast="error"/);
+      expect(text(html)).toBe("Generation failed, try again");
+    });
+  });
 });

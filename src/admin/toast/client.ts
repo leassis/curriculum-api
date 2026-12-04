@@ -83,6 +83,17 @@ document.addEventListener("htmx:beforeSwap", (e) => {
   }
 });
 
+/**
+ * htmx does not swap 4xx/5xx responses, so a failed generate/analyze (a 502/503 error fragment)
+ * would show nothing. Toast the fragment's error text instead of swapping it in.
+ */
+document.addEventListener("htmx:responseError", (e) => {
+  const { xhr } = (e as CustomEvent<{ xhr: XMLHttpRequest }>).detail;
+  const doc = new DOMParser().parseFromString(xhr.responseText ?? "", "text/html");
+  const fragment = doc.querySelector('[data-toast="error"]');
+  show("error", fragment?.textContent ?? "Something went wrong");
+});
+
 document.addEventListener("htmx:afterSwap", (e) => {
   const detail = (e as CustomEvent<{ target: Element; xhr: XMLHttpRequest }>).detail;
   const target = detail.target;

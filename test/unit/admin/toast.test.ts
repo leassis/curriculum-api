@@ -51,6 +51,7 @@ describe("admin toasts", () => {
     expect(js).toContain("replaceState");
     expect(js).toContain("htmx:beforeSwap");
     expect(js).toContain("data-swap-errors");
+    expect(js).toContain("htmx:responseError");
     expect(js).not.toContain("sessionStorage");
     expect(js).not.toContain("data-keep-scroll");
     for (const banned of ["insertAdjacentHTML", "outerHTML", "eval(", "document.write"]) {
