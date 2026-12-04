@@ -35,6 +35,7 @@ export class FakeResumeRepo implements ResumeRepo {
       missingSkills: [],
       omissions: [],
       jobDescriptionShort: null,
+      jobAnalysis: null,
       createdAt: at,
       updatedAt: at,
     };

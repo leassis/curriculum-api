@@ -71,6 +71,13 @@
       "when": 1795771351754,
       "tag": "0009_ordinary_justin_hammer",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796419748564,
+      "tag": "0010_daily_tag",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,17 @@ describe("resume repository", () => {
     await resetDb(db);
   });
 
+  it("stores and reads job_analysis", async () => {
+    const created = await repo.insert(input("analysed"));
+    expect(created.jobAnalysis).toBeNull();
+    const analysis = { requirements: [{ requirement: "TypeScript", priority: "must" }] };
+    const updated = await repo.update(created.id, { jobAnalysis: analysis });
+    expect(updated?.jobAnalysis).toEqual(analysis);
+    expect((await repo.find(created.id))?.jobAnalysis).toEqual(analysis);
+    const cleared = await repo.update(created.id, { jobAnalysis: null });
+    expect(cleared?.jobAnalysis).toBeNull();
+  });
+
   it("lists newest first", async () => {
     await repo.insert(input("first"));
     await repo.insert(input("second"));

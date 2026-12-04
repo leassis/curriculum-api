@@ -204,9 +204,9 @@ T21
 
 **Done when**:
 
-- [ ] Test named in C2b passes
-- [ ] Migration `drizzle/0010_*.sql` adds only that column
-- [ ] Gate check passes: `pnpm test:unit && pnpm test:int`
+- [x] Test named in C2b passes
+- [x] Migration `drizzle/0010_*.sql` adds only that column
+- [x] Gate check passes: `pnpm test:unit && pnpm test:int`
 
 **Tests**: integration
 **Gate**: full

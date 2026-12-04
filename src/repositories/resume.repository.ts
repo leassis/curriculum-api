@@ -32,6 +32,8 @@ export interface ResumePatch {
   omissions?: unknown;
   /** The Short Job Description, already trimmed and bounded by the service; `null` clears it. */
   jobDescriptionShort?: string | null;
+  /** The Job Analysis, already validated by the service; stored as jsonb, `null` clears it. */
+  jobAnalysis?: unknown;
 }
 
 export interface ResumeRepo {
