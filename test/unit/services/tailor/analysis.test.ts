@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CareerItem } from "../../../../src/services/career/item";
 import {
+  analysisBlock,
   type CheckAnalysisResult,
   checkAnalysis,
   type JobAnalysis,
@@ -219,5 +220,48 @@ describe("job analysis", () => {
     expect(parseStoredAnalysis({ ...stored, version: 2 })).toBeNull();
     expect(parseStoredAnalysis({ ...stored, analysis: { positionTitle: "x" } })).toBeNull();
     expect(parseStoredAnalysis({ ...stored, facts: [{ questionId: "q1" }] })).toBeNull();
+  });
+
+  it("renders the writer block without questions", () => {
+    const analysis = checked(
+      output({
+        requirements: [
+          requirement({ evidence_ids: ["c1", "c2"] }),
+          requirement({
+            requirement: "Mentor engineers",
+            priority: "nice",
+            keywords: ["mentoring"],
+            evidence_ids: [],
+            evidence: "Nothing in the CV.",
+            status: "none",
+          }),
+        ],
+        keywords: { technical: ["Go", "SQL"], soft: ["Mentoring"], industry: ["Payments"] },
+        ats_phrases: ["distributed systems"],
+        posting_verbs: ["Design", "Ship"],
+        responsibilities: ["Design services", "Review code"],
+        language: "Portuguese",
+        questions: [{ text: "How big was the team?", requirement: "Build APIs", kind: "metric" }],
+      }),
+    );
+    const block = analysisBlock(analysis, library);
+    expect(block.startsWith("<<<JOB_ANALYSIS_START>>>")).toBe(true);
+    expect(block.endsWith("<<<JOB_ANALYSIS_END>>>")).toBe(true);
+    expect(block).toContain("[must] Build APIs");
+    expect(block).toContain("status: match");
+    expect(block).toContain("evidence: Backend Engineer at Acme; Backend");
+    expect(block).toContain("[nice] Mentor engineers");
+    expect(block).toContain("keywords: mentoring");
+    expect(block).toContain("Technical keywords: Go, SQL");
+    expect(block).toContain("Soft-skill keywords: Mentoring");
+    expect(block).toContain("Industry keywords: Payments");
+    expect(block).toContain("ATS phrases: distributed systems");
+    expect(block).toContain("Posting verbs: Design, Ship");
+    expect(block).toContain("1. Design services\n2. Review code");
+    expect(block).toContain("Language: Portuguese");
+    expect(block).not.toContain("How big was the team?");
+    expect(block).not.toMatch(/\bc\d+\b/);
+    expect(block).not.toContain(backend.id);
+    expect(analysisBlock(analysis, [group])).toContain("(removed from the library)");
   });
 });

@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { dataBlock } from "../../llm/data-block.js";
 import type { CareerItem } from "../career/item.js";
+import { describeItem } from "./assessment.js";
 import { cleanLine } from "./document.js";
 
 export const PRIORITIES = ["must", "nice"] as const;
@@ -269,4 +271,44 @@ export function checkAnalysis(
 export function parseStoredAnalysis(value: unknown): StoredAnalysis | null {
   const parsed = StoredAnalysisSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+const REMOVED = "(removed from the library)";
+
+/**
+ * The JOB_ANALYSIS data block for the writer: the requirements with their mapping, keywords, ATS
+ * phrases, posting verbs, responsibilities in posting order and language. Evidence is named by
+ * title and organisation, because the writer's own `cN` ids differ from the analysis call's.
+ * The Clarifying Questions stay out: their answers reach the writer as Confirmed Facts.
+ */
+export function analysisBlock(analysis: JobAnalysis, library: CareerItem[]): string {
+  const byId = new Map(library.map((item) => [item.id, item]));
+  const named = (id: string) => {
+    const found = byId.get(id);
+    return found ? describeItem(found) : REMOVED;
+  };
+  const list = (values: string[]) => (values.length > 0 ? values.join(", ") : "none");
+  const rows = analysis.requirements.map((r) => {
+    const evidence = r.evidenceIds.length > 0 ? r.evidenceIds.map(named).join("; ") : "none";
+    return `- [${r.priority}] ${r.requirement} | keywords: ${list(r.keywords)} | status: ${r.status} | evidence: ${evidence} | ${r.evidence}`;
+  });
+  const text = [
+    `Position: ${analysis.positionTitle}`,
+    `Language: ${analysis.language}`,
+    "",
+    "Requirements and their mapping to the CV:",
+    ...(rows.length > 0 ? rows : ["none"]),
+    "",
+    `Technical keywords: ${list(analysis.keywords.technical)}`,
+    `Soft-skill keywords: ${list(analysis.keywords.soft)}`,
+    `Industry keywords: ${list(analysis.keywords.industry)}`,
+    `ATS phrases: ${list(analysis.atsPhrases)}`,
+    `Posting verbs: ${list(analysis.postingVerbs)}`,
+    "",
+    "Responsibilities, in the posting's order:",
+    ...(analysis.responsibilities.length > 0
+      ? analysis.responsibilities.map((r, i) => `${i + 1}. ${r}`)
+      : ["none"]),
+  ].join("\n");
+  return dataBlock("JOB_ANALYSIS", text);
 }
