@@ -165,6 +165,14 @@
 - **Date**: 2026-11-29
 - **Status**: active (AD-020)
 
+### AD-021
+- **Decision**: The `analyze` model area sends no temperature unless the Owner or host sets one, like every other area; its reasoning effort defaults to `low`, like `tailor`. `tailor-pipeline` AREA-02 is amended to say so.
+- **Reason**: The approved spec said temperature 0.1, but no area has a code default temperature and some models reject one when routed with `require_parameters`. Question: "Corrijo a spec?" Option chosen: "Sem temperatura padrão".
+- **Trade-off**: An unset `analyze` temperature uses the model's own default.
+- **Scope**: `tailor-pipeline` AREA-02; `src/services/settings-keys.ts`.
+- **Date**: 2026-12-04
+- **Status**: active (AD-021)
+
 ## Handoff
 
 - **Feature**: `owner-notes` on branch `feat/owner-notes` (local, not pushed): T1-T12 done and marked in tasks.md (2f560ca..c1ef0f6, migration `drizzle/0008_lazy_ben_urich.sql`). Verifier F1-F5 closed: b8444f6 (F2, F5), bdcbf85 (F3, F4; new checks C42-C44, C23 narrowed to the tailor), 685b625 (F1: OWN-22 narrowed, user: "Allow model wording (Recommended)"). Proofs 47/47 at 0ed1010. Commit 3ae7e12 on this branch is another session's chat-list UI work, not owner-notes.
