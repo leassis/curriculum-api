@@ -437,8 +437,8 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C18, C27, E1, E5 pass
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C18, C27, E1, E5 pass
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

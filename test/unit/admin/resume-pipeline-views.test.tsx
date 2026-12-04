@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type AnalysisView, JobAnalysisPanel } from "../../../src/admin/resumes/analysis-view";
-import { decode } from "../../support/html";
+import { QuestionsPanel } from "../../../src/admin/resumes/questions-view";
+import { button, decode, formFields, gesture, tags } from "../../support/html";
 
 const text = (html: string) =>
   decode(
@@ -78,5 +79,66 @@ describe("resume pipeline views", () => {
     expect(body).toContain("Size Not specified");
     expect(body).toContain("ATS phrases distributed systems");
     expect(body).toContain("Posting verbs Design, Lead");
+  });
+
+  const URL = "/admin/resumes/r1";
+  const questions = [
+    { id: "q1", text: "How many engineers did you lead?", answer: "" },
+    { id: "q2", text: "Where did you run Postgres?", answer: "" },
+  ];
+  const panel = (props: { questions?: typeof questions; hasDocument?: boolean } = {}) =>
+    String(
+      <QuestionsPanel
+        url={URL}
+        questions={props.questions ?? questions}
+        hasDocument={props.hasDocument ?? false}
+      />,
+    );
+
+  it("shows each question with an answer field and both actions", () => {
+    const html = panel();
+    expect(tags(html, "details")).toHaveLength(0);
+    expect(tags(html, "label").map((l) => l.text)).toEqual(questions.map((q) => q.text));
+    const form = tags(html, "form")[0]?.html ?? "";
+    expect(Object.keys(formFields(form))).toEqual(["answer.q1", "answer.q2"]);
+    const generate = gesture(button(html, "Generate resume"));
+    expect(generate).toEqual({ method: "POST", path: `${URL}/generate`, fields: {} });
+    const skip = gesture(button(html, "Skip questions"));
+    expect(skip).toEqual({ method: "POST", path: `${URL}/generate`, fields: { skip: "1" } });
+  });
+
+  it("collapses the answered questions once a document exists", () => {
+    const answered = questions.map((q, i) => ({ ...q, answer: `Answer ${i + 1}` }));
+    const html = panel({ questions: answered, hasDocument: true });
+    const details = tags(html, "details");
+    expect(details).toHaveLength(1);
+    expect(details[0]?.attrs).not.toHaveProperty("open");
+    expect(tags(details[0]?.html ?? "", "summary")[0]?.text).toBe("Clarifying questions");
+    expect(formFields(details[0]?.html ?? "")).toEqual({
+      "answer.q1": "Answer 1",
+      "answer.q2": "Answer 2",
+    });
+    expect(gesture(button(html, "Generate resume")).path).toBe(`${URL}/generate`);
+  });
+
+  it("shows no questions for this job", () => {
+    const html = panel({ questions: [] });
+    expect(text(html)).toContain("No questions for this job");
+    expect(tags(html, "textarea")).toHaveLength(0);
+    expect(gesture(button(html, "Generate resume")).path).toBe(`${URL}/generate`);
+  });
+
+  it("disables both question actions while a request runs", () => {
+    const html = panel();
+    const form = tags(html, "form")[0];
+    expect(form?.attrs.id).toBe("questions-form");
+    const inForm = tags(form?.html ?? "", "button").map((b) => b.text);
+    expect(inForm).toEqual(["Generate resume", "Skip questions"]);
+    for (const label of ["Generate resume", "Skip questions"]) {
+      const found = button(html, label);
+      // "#questions-form button" selects exactly the two buttons checked above.
+      expect(found.attrs["hx-disabled-elt"]).toBe("#questions-form button");
+      expect(found.attrs["hx-indicator"]).toBe("#questions-indicator");
+    }
   });
 });
