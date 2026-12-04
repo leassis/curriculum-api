@@ -14,6 +14,7 @@ import { EDITOR_JS } from "../static/resumes-js.generated.js";
 import type { AnalysisView } from "./analysis-view.js";
 import { Editor, EditorPage, ResumeCards, ResumesPage } from "./view.js";
 
+const ANSWER_PREFIX = "answer.";
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 /** `undefined` when the field was not posted, so the stored value is kept. */
 const optionalText = (value: unknown) => (typeof value === "string" ? value : undefined);
@@ -182,10 +183,17 @@ resumesRouter.get("/resumes/:id", async (c) => {
 resumesRouter.post("/resumes/:id/generate", async (c) => {
   try {
     const body = await c.req.parseBody();
-    const resume = await c.var.services.resumes.generate(
-      c.req.param("id"),
-      optionalText(body.customInstructions),
+    // `answer.<qid>` fields; none posted keeps the stored Confirmed Facts.
+    const answers = Object.fromEntries(
+      Object.entries(body)
+        .filter(([key, value]) => key.startsWith(ANSWER_PREFIX) && typeof value === "string")
+        .map(([key, value]) => [key.slice(ANSWER_PREFIX.length), value as string]),
     );
+    const { resume } = await c.var.services.tailor.generate(c.req.param("id"), {
+      answers: Object.keys(answers).length > 0 ? answers : undefined,
+      skip: text(body.skip) !== "",
+      customInstructions: optionalText(body.customInstructions),
+    });
     return c.html(Editor(await editor(c, resume)));
   } catch (error) {
     if (error instanceof LlmUnavailableError) {

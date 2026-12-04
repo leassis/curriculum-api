@@ -8,6 +8,8 @@ import { LlmService } from "../../../src/services/llm.service";
 import { PersonalInfoService } from "../../../src/services/personal-info.service";
 import { ProfileService } from "../../../src/services/profile.service";
 import { ResumeService } from "../../../src/services/resume.service";
+import { TailorService } from "../../../src/services/tailor.service";
+import { analysisReply } from "../../support/analysis";
 import { sampleReplyV2 } from "../../support/career";
 import { resolvedConfig } from "../../support/config";
 import { resetDb, testDb } from "../../support/db";
@@ -54,21 +56,31 @@ async function setup() {
     organisation: "State University",
   });
   const library = (await services.career.library()).items;
-  const { factory, calls } = createRecordingModel({ text: JSON.stringify(sampleReplyV2(library)) });
+  // Create analyses the job (the first reply); every later call is a writer call.
+  const { factory, calls } = createRecordingModel({
+    replies: [JSON.stringify(analysisReply()), JSON.stringify(sampleReplyV2(library))],
+  });
   const llm = new LlmService(config, services.settings, services.personalInfo, factory, {
     info: () => {},
     warn: () => {},
     error: () => {},
   });
+  const resumeRepo = new ResumeRepository(db);
+  const profile = new ProfileService(new ProfileRepository(db));
+  const personalInfo = new PersonalInfoService(
+    new PersonalInfoRepository(db),
+    config.piiEncryptionKey,
+  );
   const resumes = new ResumeService(
-    new ResumeRepository(db),
-    new ProfileService(new ProfileRepository(db)),
+    resumeRepo,
+    profile,
     services.settings,
-    new PersonalInfoService(new PersonalInfoRepository(db), config.piiEncryptionKey),
+    personalInfo,
     llm,
     services.career,
   );
-  const { app } = createTestApp({ config: options, services: { llm, resumes } });
+  const tailor = new TailorService(resumeRepo, resumes, profile, personalInfo, llm);
+  const { app } = createTestApp({ config: options, services: { llm, resumes, tailor } });
   await services.personalInfo.create({
     key: "EMAIL",
     label: "Email",
@@ -104,7 +116,7 @@ async function setup() {
       ...extra,
     });
     expect(res.status).toBe(303);
-    // Create now generates once; these tests count the model calls of their own explicit generate.
+    // Create now analyses once; these tests count the model calls of their own explicit generate.
     calls.length = 0;
     return (res.headers.get("location") ?? "").split("/").pop() as string;
   };

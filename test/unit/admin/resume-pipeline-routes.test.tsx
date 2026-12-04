@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { REANALYZE_CONFIRM } from "../../../src/admin/resumes/view";
 import { analysisReply, requirementOut, storedAnalysis } from "../../support/analysis";
 import { sampleReplyV2 } from "../../support/career";
-import { button, decode, type Gesture, gesture, tags } from "../../support/html";
-import { failingFactory, JD, resumeApp } from "../../support/resumes";
+import { button, decode, formFields, type Gesture, gesture, tags } from "../../support/html";
+import { FULL_NAME, failingFactory, JD, resumeApp } from "../../support/resumes";
 
 const newResume = { title: "Backend at Acme", company: "Acme", jobDescription: JD };
 const reply = (overrides?: Parameters<typeof analysisReply>[0]) =>
@@ -188,5 +188,97 @@ describe("resume pipeline routes", () => {
     expect(res.status).toBe(503);
     expect(text(await res.text())).toContain("Analysis failed, try again");
     expect(s.repo.rows[0]?.jobAnalysis).toEqual(before);
+  });
+
+  const FACT = {
+    questionId: "q1",
+    question: "How many engineers did you lead?",
+    answer: "Six engineers",
+  };
+
+  /** An analysed resume with no document, its questions form, and the click on one of its actions. */
+  async function questionsStep(opts: Parameters<typeof resumeApp>[0] = {}) {
+    const s = await resumeApp({ analysed: true, ...opts });
+    const { id } = await s.resumes.create(newResume);
+    const html = await (await s.get(`/admin/resumes/${id}`)).text();
+    const form = tags(html, "form").find((f) => f.attrs.id === "questions-form");
+    if (!form) throw new Error("no questions form");
+    const click = (label: string, answers: Record<string, string>) => {
+      const { method, path, fields } = gesture(button(html, label));
+      return send(s, { method, path, fields: { ...formFields(form.html), ...answers, ...fields } });
+    };
+    return { ...s, id, click };
+  }
+
+  it("generate resume stores answers and shows the cards", async () => {
+    const s = await questionsStep();
+    const res = await s.click("Generate resume", { "answer.q1": FACT.answer });
+    expect(res.status).toBe(200);
+    expect((await s.resumes.get(s.id)).jobAnalysis?.facts).toEqual([FACT]);
+    expect(s.calls).toHaveLength(1);
+    expect(s.calls[0]?.prompt).toContain("CONFIRMED_FACTS");
+    expect(s.calls[0]?.prompt).toContain(FACT.answer);
+    const html = await res.text();
+    expect(html.startsWith('<div id="editor"')).toBe(true);
+    expect(html).toContain("BSc Computer Science");
+    expect(s.repo.rows[0]?.structured).toMatchObject({ version: 2 });
+    expect(html).toContain(FACT.answer);
+  });
+
+  it("skip questions generates with no facts", async () => {
+    const s = await questionsStep();
+    const res = await s.click("Skip questions", { "answer.q1": FACT.answer });
+    expect(res.status).toBe(200);
+    expect((await s.resumes.get(s.id)).jobAnalysis?.facts).toEqual([]);
+    expect(s.calls).toHaveLength(1);
+    expect(s.calls[0]?.prompt).not.toContain("CONFIRMED_FACTS");
+    expect(s.calls[0]?.prompt).not.toContain(FACT.answer);
+    expect(await res.text()).toContain("BSc Computer Science");
+  });
+
+  /** A rejected answer: 400 with the message, the stored facts as they were, no model call. */
+  async function rejects(
+    answer: string,
+    message: string,
+    prepare?: (s: Awaited<ReturnType<typeof questionsStep>>) => Promise<void>,
+  ) {
+    const s = await questionsStep();
+    await s.repo.update(s.id, { jobAnalysis: storedAnalysis({}, [FACT]) });
+    await prepare?.(s);
+    const res = await s.click("Generate resume", { "answer.q1": answer });
+    expect(res.status).toBe(400);
+    expect(decode(await res.text())).toContain(message);
+    expect((await s.resumes.get(s.id)).jobAnalysis?.facts).toEqual([FACT]);
+    expect(s.calls).toHaveLength(0);
+  }
+
+  it("rejects a long answer with 400 and no model call", async () => {
+    await rejects("a".repeat(501), "Answers must be at most 500 characters");
+  });
+
+  it("rejects an answer with personal info with 400 and no model call", async () => {
+    await rejects(
+      "Mail me at ada@example.com",
+      "Your Email is in an answer — keep contact data in Personal info",
+      async (s) => {
+        await s.addField("EMAIL", "Email", "ada@example.com", 1);
+      },
+    );
+  });
+
+  it("rejects an answer with the full name with 400 and no model call", async () => {
+    await rejects(`I am ${FULL_NAME}`, "Your full name is in an answer — it is added when printed");
+  });
+
+  it("generate on an unanalysed resume shows the questions step", async () => {
+    const s = await resumeApp({ mock: { replies: [reply()] } });
+    const { id } = await s.resumes.create(newResume);
+    const res = await s.post(`/admin/resumes/${id}/generate`);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(text(html)).toContain("How many engineers did you lead?");
+    expect(button(html, "Generate resume")).toBeDefined();
+    expect(s.repo.rows[0]).toMatchObject({ structured: null, model: null });
+    expect(s.calls).toHaveLength(1);
   });
 });

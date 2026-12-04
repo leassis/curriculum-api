@@ -495,8 +495,8 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C19a, C21a, C22a, C23a, C24a pass
-- [ ] Gate check passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+- [x] Tests named in C19a, C21a, C22a, C23a, C24a pass
+- [x] Gate check passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
 
 **Tests**: unit
 **Gate**: build
