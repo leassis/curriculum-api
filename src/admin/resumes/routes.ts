@@ -3,7 +3,7 @@ import type { Env } from "../../env.js";
 import { KINDS, type Kind } from "../../services/career/item.js";
 import { leftOut } from "../../services/career/ops.js";
 import { LlmUnavailableError, NotFoundError, ValidationError } from "../../services/errors.js";
-import type { Resume } from "../../services/resume.service.js";
+import { EMPTY_LIBRARY, LIBRARY_FULL_NAME, type Resume } from "../../services/resume.service.js";
 import { bandFor } from "../../services/tailor/rubric.js";
 import { cardsFrom, formFor } from "../career/model.js";
 import type { FormView } from "../career/view.js";
@@ -50,7 +50,8 @@ resumesRouter.get("/resumes", async (c) =>
 resumesRouter.post("/resumes", async (c) => {
   const body = await c.req.parseBody({ all: true });
   const first = (value: unknown) => text(Array.isArray(value) ? value[0] : value);
-  const { resume, error } = await c.var.services.resumes.createAndGenerate({
+  const { resumes } = c.var.services;
+  const resume = await resumes.create({
     title: first(body.title),
     company: first(body.company),
     jobDescription: first(body.jobDescription),
@@ -60,6 +61,16 @@ resumesRouter.post("/resumes", async (c) => {
     notes: first(body.notes),
     headerKeys: body.headerFieldsPosted === undefined ? undefined : headerKeys(body.headerFields),
   });
+  // Interim until the create route analyses first: a failed generation keeps the resume.
+  let error: string | undefined;
+  try {
+    await resumes.generate(resume.id);
+  } catch (e) {
+    if (e instanceof LlmUnavailableError) error = "generate";
+    else if (e instanceof ValidationError && e.message === EMPTY_LIBRARY) error = "empty-library";
+    else if (e instanceof ValidationError && e.message === LIBRARY_FULL_NAME) error = "full-name";
+    else throw e;
+  }
   const query = error ? `?error=${error}` : "";
   return c.redirect(`${c.var.config.basePath}/admin/resumes/${resume.id}${query}`, 303);
 });

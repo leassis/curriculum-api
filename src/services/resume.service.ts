@@ -30,7 +30,16 @@ import type {
 } from "./personal-info.service.js";
 import type { Profile, ProfileService } from "./profile.service.js";
 import type { SettingsService } from "./settings.service.js";
+import {
+  analysisBlock,
+  type ConfirmedFact,
+  type JobAnalysis,
+  parseStoredAnalysis,
+  type StoredAnalysis,
+} from "./tailor/analysis.js";
+import { confirmedFactsBlock } from "./tailor/answers.js";
 import type { Assessment } from "./tailor/assessment.js";
+import { keywordsBlock, type UncoveredRequirement } from "./tailor/coverage.js";
 import {
   parseDocument,
   type ResumeDocument,
@@ -40,13 +49,14 @@ import {
 import { type FinishResult, finish } from "./tailor/finish.js";
 import { earlyCareerIds, layoutRules } from "./tailor/layout.js";
 import { annotate, TailorOutputSchema } from "./tailor/output.js";
+import { pipelineRules } from "./tailor/pipeline-rules.js";
 import { TAILOR_ASSESSMENT_RULES } from "./tailor/rubric.js";
 import { SHORT_JD_MAX_CHARS, SHORT_JD_RULES } from "./tailor/short-description.js";
 
 /** A stored resume with its Resume Document parsed; the raw jsonb never leaves the service. */
 export type Resume = Omit<
   ResumeRow,
-  "structured" | "score" | "scoreRationale" | "missingSkills" | "omissions"
+  "structured" | "score" | "scoreRationale" | "missingSkills" | "omissions" | "jobAnalysis"
 > & {
   /** The parsed Resume Document; null when not generated yet or when the stored value is invalid. */
   document: ResumeDocument | null;
@@ -54,9 +64,30 @@ export type Resume = Omit<
   invalid: boolean;
   /** The last generation's assessment; null until the first successful generation. */
   assessment: Assessment | null;
+  /** The stored Job Analysis with its Confirmed Facts; null when none or when the stored value is invalid. */
+  jobAnalysis: StoredAnalysis | null;
 };
 
 const StoredOmissions = z.array(z.object({ what: z.string(), reason: z.string() }));
+
+/** What a Job Analysis adds to a writer call. */
+export interface WriterContext {
+  analysis: JobAnalysis;
+  facts: ConfirmedFact[];
+  keywordsToCover?: UncoveredRequirement[];
+}
+
+/** An accepted writer reply, not yet stored. */
+export interface Draft {
+  finished: Extract<FinishResult, { ok: true }>;
+  model: string;
+}
+
+/** The Candidate's answer to a positioning question, if one was asked and answered. */
+function positioningOf(ctx: WriterContext): string | null {
+  const kinds = new Map(ctx.analysis.questions.map((q) => [q.id, q.kind]));
+  return ctx.facts.find((f) => kinds.get(f.questionId) === "positioning")?.answer ?? null;
+}
 
 export interface ResumeLogger {
   info(message: string, data?: unknown): void;
@@ -86,25 +117,29 @@ function cleanInstructions(value: string): string {
 
 /**
  * The tailor `input`: date, then the Custom Instructions (if any) under the preamble inside
- * `<custom_instructions>` tags (AD-007), then the Job Description.
+ * `<custom_instructions>` tags (AD-007), then the Job Description, then any extra data blocks.
  */
-export function tailorInput(date: string, instructions: string, jobDescription: string): string {
+export function tailorInput(
+  date: string,
+  instructions: string,
+  jobDescription: string,
+  blocks: string[] = [],
+): string {
   const steering =
     instructions === ""
       ? ""
       : `${CUSTOM_INSTRUCTIONS_PREAMBLE}\n<custom_instructions>\n${cleanInstructions(instructions)}\n</custom_instructions>\n\n`;
-  return `Today's date: ${date}\n\n${steering}${dataBlock("JOB_DESCRIPTION", jobDescription)}`;
+  const extra = blocks.map((block) => `\n\n${block}`).join("");
+  return `Today's date: ${date}\n\n${steering}${dataBlock("JOB_DESCRIPTION", jobDescription)}${extra}`;
 }
 
-const EMPTY_LIBRARY = "Add Career Items to your profile before generating";
+export const EMPTY_LIBRARY = "Add Career Items to your profile before generating";
 const NOT_GENERATED = "Generate the resume before editing it";
 const ITEM_NOT_FOUND = "Resume item not found";
 const NOT_LEFT_OUT = "That item is not left out";
 const RESUME_FULL_NAME = "Your full name is in the resume — it is added when printed";
-const LIBRARY_FULL_NAME = "Your full name is in the career library — it is added when printed";
-
-/** The create flow's error codes; the editor maps each to its message. */
-export type CreateError = "generate" | "empty-library" | "full-name";
+export const LIBRARY_FULL_NAME =
+  "Your full name is in the career library — it is added when printed";
 
 /** The Owner's full name appears in a string, ignoring case (it must never reach the model). */
 function containsFullName(strings: string[], fullName: string): boolean {
@@ -268,23 +303,6 @@ export class ResumeService {
     );
   }
 
-  /** Creates the resume, then generates it. A failed generation keeps the resume and reports why. */
-  async createAndGenerate(input: ResumeInput): Promise<{ resume: Resume; error?: CreateError }> {
-    const created = await this.create(input);
-    try {
-      return { resume: await this.generate(created.id) };
-    } catch (error) {
-      if (error instanceof LlmUnavailableError) return { resume: created, error: "generate" };
-      if (error instanceof ValidationError && error.message === EMPTY_LIBRARY) {
-        return { resume: created, error: "empty-library" };
-      }
-      if (error instanceof ValidationError && error.message === LIBRARY_FULL_NAME) {
-        return { resume: created, error: "full-name" };
-      }
-      throw error;
-    }
-  }
-
   async delete(id: string): Promise<void> {
     await this.get(id);
     await this.resumes.delete(id);
@@ -296,16 +314,10 @@ export class ResumeService {
   }
 
   /**
-   * Tailors the Career Library to the Job Description as a Resume Document. The model sees the
-   * Career Body with an id per item and rewrites bodies only; a rejected reply gets one more call,
-   * and a second rejection leaves the stored document and model unchanged.
+   * The Career Library items and Profile a model call may see: throws when the library is empty or
+   * holds the Owner's full name.
    */
-  async generate(id: string, customInstructions?: string): Promise<Resume> {
-    let resume = await this.get(id);
-    const instructions =
-      customInstructions === undefined
-        ? undefined
-        : this.checkInstructions(customInstructions, await this.personalInfo.allValues());
+  async checkedLibrary(): Promise<{ items: CareerItem[]; profile: Profile }> {
     const { items } = await this.career.library();
     if (items.length === 0) throw new ValidationError(EMPTY_LIBRARY);
     const profile = await this.profile.get();
@@ -318,6 +330,36 @@ export class ResumeService {
     if (containsFullName(strings, profile.fullName)) {
       throw new ValidationError(LIBRARY_FULL_NAME);
     }
+    return { items, profile };
+  }
+
+  /**
+   * Tailors the Career Library to the Job Description as a Resume Document. The model sees the
+   * Career Body with an id per item and rewrites bodies only; a rejected reply gets one more call,
+   * and a second rejection leaves the stored document and model unchanged.
+   */
+  async generate(id: string, customInstructions?: string): Promise<Resume> {
+    const drafted = await this.draft(id, undefined, TAILOR_ATTEMPTS, customInstructions);
+    return this.store(id, drafted);
+  }
+
+  /**
+   * One writer run without the store: up to `attempts` model calls, the first accepted reply
+   * wins. With a `ctx` the system prompt gets the pipeline rules and the input the Job Analysis,
+   * Confirmed Facts and keywords to cover. Custom Instructions, when given, are stored first.
+   */
+  async draft(
+    id: string,
+    ctx?: WriterContext,
+    attempts: number = TAILOR_ATTEMPTS,
+    customInstructions?: string,
+  ): Promise<Draft> {
+    let resume = await this.get(id);
+    const instructions =
+      customInstructions === undefined
+        ? undefined
+        : this.checkInstructions(customInstructions, await this.personalInfo.allValues());
+    const { items, profile } = await this.checkedLibrary();
     if (instructions !== undefined) {
       resume = await this.update(id, { customInstructions: instructions });
     }
@@ -330,9 +372,19 @@ export class ResumeService {
       earlyCareerTags,
       maxOlderBullets: await this.settings.olderRoleBullets(),
     });
+    const pipeline = ctx
+      ? `\n\n${pipelineRules({ hasFacts: ctx.facts.length > 0, positioning: positioningOf(ctx) })}`
+      : "";
+    const blocks = ctx
+      ? [
+          analysisBlock(ctx.analysis, items),
+          confirmedFactsBlock(ctx.facts),
+          keywordsBlock(ctx.keywordsToCover ?? []),
+        ].filter((block) => block !== "")
+      : [];
     const request = {
       area: "tailor" as const,
-      system: `${profile.tailorSystemPrompt}\n\n${TAILOR_ASSESSMENT_RULES}\n\n${SHORT_JD_RULES}\n\n${rules}`,
+      system: `${profile.tailorSystemPrompt}\n\n${TAILOR_ASSESSMENT_RULES}\n\n${SHORT_JD_RULES}\n\n${rules}${pipeline}`,
       body: appendSections(renderCareerBody(profile, items, { ids }), [
         { heading: PROFILE_SECTIONS.additionalInformation, text: profile.additionalInformation },
       ]),
@@ -340,32 +392,24 @@ export class ResumeService {
         this.now().toISOString().slice(0, 10),
         resume.customInstructions,
         resume.jobDescription,
+        blocks,
       ),
       maxOutputTokens: TAILOR_MAX_OUTPUT_TOKENS,
       schema: TailorOutputSchema,
       schemaName: "tailored_resume",
     };
-    for (let attempt = 1; attempt <= TAILOR_ATTEMPTS; attempt++) {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       let reason: Extract<FinishResult, { ok: false }>["reason"];
       try {
         const { object, model } = await this.llm.generateObject(request);
         const finished = finish(items, ids, object, { earlyCareer });
         if (finished.ok) {
-          const { assessment } = finished;
           if (finished.restored > 0) {
             this.logger.info("tailor assessment notes", {
               restored: finished.restored,
             });
           }
-          return this.update(id, {
-            structured: finished.doc,
-            model,
-            score: assessment.score,
-            scoreRationale: assessment.rationale,
-            missingSkills: assessment.missingSkills,
-            omissions: assessment.omissions,
-            jobDescriptionShort: finished.jobDescriptionShort,
-          });
+          return { finished, model };
         }
         reason = finished.reason;
       } catch (error) {
@@ -375,6 +419,20 @@ export class ResumeService {
       this.logger.warn("tailor output rejected", { reason });
     }
     throw new LlmUnavailableError();
+  }
+
+  /** Stores an accepted draft: its document, model and Assessment. */
+  store(id: string, { finished, model }: Draft): Promise<Resume> {
+    const { assessment } = finished;
+    return this.update(id, {
+      structured: finished.doc,
+      model,
+      score: assessment.score,
+      scoreRationale: assessment.rationale,
+      missingSkills: assessment.missingSkills,
+      omissions: assessment.omissions,
+      jobDescriptionShort: finished.jobDescriptionShort,
+    });
   }
 
   /** Stores the header fields to print and, when given, the Custom Instructions, company and tracking fields. */
@@ -595,7 +653,9 @@ export class ResumeService {
 
   /** Parses the stored document; an invalid one is logged by id and path, never by content. */
   private toResume(row: ResumeRow): Resume {
-    const { structured, score, scoreRationale, missingSkills, omissions, ...rest } = row;
+    const { structured, score, scoreRationale, missingSkills, omissions, jobAnalysis, ...rest } =
+      row;
+    const stored = parseStoredAnalysis(jobAnalysis);
     const parsedOmissions = StoredOmissions.safeParse(omissions);
     const assessment: Assessment | null =
       score === null
@@ -607,12 +667,13 @@ export class ResumeService {
             omissions: parsedOmissions.success ? parsedOmissions.data : [],
           };
     if (structured === null || structured === undefined) {
-      return { ...rest, document: null, invalid: false, assessment };
+      return { ...rest, document: null, invalid: false, assessment, jobAnalysis: stored };
     }
     const parsed = parseDocument(structured);
-    if (parsed.ok) return { ...rest, document: parsed.doc, invalid: false, assessment };
+    if (parsed.ok)
+      return { ...rest, document: parsed.doc, invalid: false, assessment, jobAnalysis: stored };
     this.logger.error("stored resume document invalid", { id: row.id, path: parsed.path });
-    return { ...rest, document: null, invalid: true, assessment };
+    return { ...rest, document: null, invalid: true, assessment, jobAnalysis: stored };
   }
 
   private async loadProfile(): Promise<Profile | null> {

@@ -9,6 +9,7 @@ import {
   tailorInput,
 } from "../../../src/services/resume.service";
 import type { ResumeDocument } from "../../../src/services/tailor/document";
+import { storedAnalysis } from "../../support/analysis";
 import { item, sampleDocumentV2, sampleLibrary, sampleReplyV2 } from "../../support/career";
 import { SAMPLE_MARKDOWN } from "../../support/career-markdown";
 import { FULL_NAME, failingFactory, JD, resumeSetup, TAILOR_PROMPT } from "../../support/resumes";
@@ -236,6 +237,86 @@ describe("resume service", () => {
     expect(slugify("Sênior Backend / Acme, Inc.!")).toBe("senior-backend-acme-inc");
     expect(slugify("  ../etc/passwd  ")).toBe("etc-passwd");
     expect(slugify("日本語")).toBe("resume");
+  });
+
+  it("draft with a context keeps the assessment and early career rules", async () => {
+    const items = [...sampleLibrary().items, crefisa()];
+    const { resumes, calls, repo } = await resumeSetup({ items });
+    const { id } = await resumes.create(draft);
+    const { analysis } = storedAnalysis();
+    const fact = { questionId: "q1", question: "How many engineers did you lead?", answer: "Six" };
+    await resumes.draft(id, {
+      analysis,
+      facts: [fact],
+      keywordsToCover: [{ requirement: "Run Terraform", keywords: ["Terraform"] }],
+    });
+    const system = calls[0]?.system ?? "";
+    expect(system).toContain(TAILOR_PROMPT);
+    expect(system).toContain("## Assessment and honesty rules");
+    expect(system).toContain(`Early Career roles (c${items.length})`);
+    expect(system).toContain("## Job analysis rules");
+    expect(system).toContain("Confirmed Facts");
+    const prompt = calls[0]?.prompt ?? "";
+    expect(prompt).toContain("<<<JOB_ANALYSIS_START>>>");
+    expect(prompt).toContain("Q: How many engineers did you lead?\nA: Six");
+    expect(prompt).toContain("<<<KEYWORDS_TO_COVER_START>>>");
+    expect(prompt.indexOf("<<<JOB_DESCRIPTION_START>>>")).toBeLessThan(
+      prompt.indexOf("<<<JOB_ANALYSIS_START>>>"),
+    );
+    // a draft is not stored
+    expect(repo.rows[0]).toMatchObject({ structured: null, model: null });
+  });
+
+  it("draft without a context sends no pipeline rules and no analysis blocks", async () => {
+    const { resumes, calls } = await resumeSetup();
+    const { id } = await resumes.create(draft);
+    await resumes.draft(id);
+    expect(calls[0]?.system).not.toContain("## Job analysis rules");
+    expect(calls[0]?.prompt).not.toContain("JOB_ANALYSIS_START");
+  });
+
+  it("draft makes at most the given number of writer calls", async () => {
+    const { resumes, calls } = await resumeSetup({ mock: { text: "{}" } });
+    const { id } = await resumes.create(draft);
+    await expect(resumes.draft(id, undefined, 1)).rejects.toBeInstanceOf(LlmUnavailableError);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("store saves the draft's document, model and assessment", async () => {
+    const { resumes, repo } = await resumeSetup();
+    const { id } = await resumes.create(draft);
+    const stored = await resumes.store(id, await resumes.draft(id));
+    expect(shape(stored.document)).toEqual(sampleShape());
+    expect(repo.rows[0]).toMatchObject({ model: "vendor/tailor", score: 70 });
+  });
+
+  it("parses the stored job analysis and reads an invalid one as null", async () => {
+    const { resumes, repo } = await resumeSetup();
+    const { id } = await resumes.create(draft);
+    expect((await resumes.get(id)).jobAnalysis).toBeNull();
+    const stored = storedAnalysis();
+    await repo.update(id, { jobAnalysis: stored });
+    expect((await resumes.get(id)).jobAnalysis).toEqual(stored);
+    await repo.update(id, { jobAnalysis: { version: 1 } });
+    expect((await resumes.get(id)).jobAnalysis).toBeNull();
+  });
+
+  it("keeps skill groups to library skills despite confirmed facts", async () => {
+    const reply = sampleReplyV2();
+    reply.skill_groups = [{ title: "Backend", skills: ["TypeScript", "Haskell"] }];
+    const { resumes, calls } = await resumeSetup({ mock: { text: JSON.stringify(reply) } });
+    const { id } = await resumes.create(draft);
+    const fact = {
+      questionId: "q1",
+      question: "Where did you use Haskell?",
+      answer: "I used Haskell at Initech",
+    };
+    const drafted = await resumes.draft(id, { analysis: storedAnalysis().analysis, facts: [fact] });
+    const saved = await resumes.store(id, drafted);
+    expect(calls[0]?.prompt).toContain("I used Haskell at Initech");
+    const groups = saved.document?.items.filter((i) => i.kind === "skill_group") ?? [];
+    expect(groups.flatMap((g) => g.skills)).toEqual(["TypeScript"]);
+    expect(saved.document?.items.flatMap((i) => i.skills)).not.toContain("Haskell");
   });
 });
 
@@ -520,11 +601,8 @@ describe("resume service create flow", () => {
 
   it("creates then generates with the generate input", async () => {
     const { resumes, repo, calls } = await resumeSetup();
-    const { resume, error } = await resumes.createAndGenerate({
-      ...draft,
-      customInstructions: " One page ",
-    });
-    expect(error).toBeUndefined();
+    const created = await resumes.create({ ...draft, customInstructions: " One page " });
+    const resume = await resumes.generate(created.id);
     expect(shape(resume.document)).toEqual(sampleShape());
     expect(resume.model).toBe("vendor/tailor");
     expect(repo.rows).toHaveLength(1);
@@ -550,22 +628,22 @@ describe("resume service create flow", () => {
       { ...draft, customInstructions: "x".repeat(2001) },
       { ...draft, customInstructions: "write to ada@example.com" },
     ]) {
-      await expect(resumes.createAndGenerate(bad)).rejects.toMatchObject({ status: 400 });
+      await expect(resumes.create(bad)).rejects.toMatchObject({ status: 400 });
     }
     expect(repo.rows).toHaveLength(0);
     expect(calls).toHaveLength(0);
   });
 
-  it("keeps the resume with error generate when the llm is unavailable", async () => {
+  it("keeps the resume and throws when the llm is unavailable", async () => {
     const { resumes, repo, addField } = await resumeSetup({ factory: failingFactory });
     await addField("EMAIL", "Email", "ada@example.com", 1);
     await addField("PHONE", "Phone", "+44 20 7946 0958", 2);
-    const { resume, error } = await resumes.createAndGenerate({
+    const resume = await resumes.create({
       ...draft,
       customInstructions: "Short",
       headerKeys: ["EMAIL"],
     });
-    expect(error).toBe("generate");
+    await expect(resumes.generate(resume.id)).rejects.toBeInstanceOf(LlmUnavailableError);
     expect(repo.rows).toHaveLength(1);
     expect(resume.id).toBe(repo.rows[0]?.id);
     expect(repo.rows[0]).toMatchObject({
@@ -578,21 +656,23 @@ describe("resume service create flow", () => {
     });
   });
 
-  it("keeps the resume with error empty-library when the library is empty", async () => {
+  it("keeps the resume and throws the empty library error when the library is empty", async () => {
     const { resumes, repo, calls } = await resumeSetup({ items: [] });
-    const { error } = await resumes.createAndGenerate(draft);
-    expect(error).toBe("empty-library");
+    const created = await resumes.create(draft);
+    await expect(resumes.generate(created.id)).rejects.toMatchObject({ message: EMPTY_LIBRARY });
     expect(repo.rows).toHaveLength(1);
     expect(repo.rows[0]).toMatchObject({ structured: null, model: null });
     expect(calls).toHaveLength(0);
   });
 
-  it("keeps the resume with error full-name when the library holds the full name", async () => {
+  it("keeps the resume and throws the full name error when the library holds the full name", async () => {
     const { resumes, repo, calls } = await resumeSetup({
       items: [item("honour", { title: `Award for ${FULL_NAME}` })],
     });
-    const { error } = await resumes.createAndGenerate(draft);
-    expect(error).toBe("full-name");
+    const created = await resumes.create(draft);
+    await expect(resumes.generate(created.id)).rejects.toMatchObject({
+      message: "Your full name is in the career library — it is added when printed",
+    });
     expect(repo.rows[0]).toMatchObject({ structured: null, model: null });
     expect(calls).toHaveLength(0);
   });
@@ -601,7 +681,8 @@ describe("resume service create flow", () => {
     const { resumes, calls, addField } = await resumeSetup();
     await addField("EMAIL", "Email", "ada@example.com", 1);
     await addField("PHONE", "Phone", "+44 20 7946 0958", 2);
-    await resumes.createAndGenerate({ ...draft, customInstructions: "Tone: direct" });
+    const created = await resumes.create({ ...draft, customInstructions: "Tone: direct" });
+    await resumes.generate(created.id);
     expect(calls).toHaveLength(1);
     const prompt = calls[0]?.prompt ?? "";
     for (const secret of ["ada@example.com", "+44 20 7946 0958", FULL_NAME]) {

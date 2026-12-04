@@ -61,6 +61,7 @@ export class FakeResumeRepo implements ResumeRepo {
     if (patch.jobDescriptionShort !== undefined) {
       next.jobDescriptionShort = patch.jobDescriptionShort;
     }
+    if (patch.jobAnalysis !== undefined) next.jobAnalysis = structuredClone(patch.jobAnalysis);
     if (patch.omissions !== undefined) next.omissions = structuredClone(patch.omissions);
     next.updatedAt = new Date();
     this.rows[index] = next;
