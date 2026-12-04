@@ -103,6 +103,10 @@ describe("job analysis", () => {
     const analysis = checked(output({ ats_phrases: many, posting_verbs: many }));
     expect(analysis.atsPhrases).toEqual(many.slice(0, 15));
     expect(analysis.postingVerbs).toEqual(many.slice(0, 15));
+
+    const valid = Array.from({ length: 15 }, (_, n) => `valid ${n}`);
+    const filtered = checked(output({ ats_phrases: [nine, ...valid] }));
+    expect(filtered.atsPhrases).toEqual(valid);
   });
 
   it("stores each requirement with its mapping", () => {
