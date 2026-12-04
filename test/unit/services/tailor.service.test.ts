@@ -353,6 +353,9 @@ describe("TailorService", () => {
     expect(low.calls[1]?.prompt).toContain("Missing 0 | keywords: Terraform0");
     const toCover = low.calls[1]?.prompt.split("<<<KEYWORDS_TO_COVER_START>>>")[1] ?? "";
     expect(toCover).not.toContain("Known 0");
+    const logged = low.logs.find((l) => l.message === "tailor coverage regeneration");
+    expect(logged?.level).toBe("info");
+    expect(logged?.data).toEqual({ firstPercent: 69, secondPercent: 69 });
     // 7 of 10 is 70 percent: no regeneration
     const enough = await analysed({ replies: [writerReply()] }, { requirements: musts(7, 3) });
     await enough.tailor.generate(enough.id, { skip: true });
