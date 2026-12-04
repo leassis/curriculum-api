@@ -417,9 +417,9 @@ T21
 
 **Done when**:
 
-- [ ] Test named in C10 passes
-- [ ] `check-architecture.ts` passes (view is pure props)
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Test named in C10 passes
+- [x] `check-architecture.ts` passes (view is pure props)
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
@@ -766,7 +766,7 @@ Proof: run unit | ✓ resume pipeline views > disables both question actions whi
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** 2026-12-04 - user: "só aprova nao implementa" (tasks approved; Execute not started; `validate_tasks.py --execute` green); 2026-12-04 - user: "implement .specs/features/tailor-pipeline using sonnet" (batch workers on Sonnet); T5 - user: "Commit on this branch" (migration 0010 committed alone on feat/tailor-pipeline, not on main)
-**Dispatched:** batch 1 (Phase 1+2, T1-T11) to sonnet worker, 2026-12-04, base HEAD 8f5b12a - returned (HEAD ac70426); batch 2 (Phase 3, T12-T15) to sonnet worker, 2026-12-04, base HEAD ac70426
+**Dispatched:** batch 1 (Phase 1+2, T1-T11) to sonnet worker, 2026-12-04, base HEAD 8f5b12a - returned (HEAD ac70426); batch 2 (Phase 3, T12-T15) to sonnet worker, 2026-12-04, base HEAD ac70426 - returned (HEAD 40dfb0f); batch 3 (Phase 4+5, T16-T21) to sonnet worker, 2026-12-04, base HEAD 40dfb0f
 **Walked:** none
 
 ---
