@@ -27,7 +27,7 @@ const STATUS: Record<RequirementView["status"], { label: string; badge: string }
 };
 
 const Requirements = ({ title, rows }: { title: string; rows: RequirementView[] }) => (
-  <section>
+  <div>
     <h3 class="field-label">{title}</h3>
     {rows.length === 0 ? (
       <p class="muted">None</p>
@@ -46,7 +46,7 @@ const Requirements = ({ title, rows }: { title: string; rows: RequirementView[] 
         ))}
       </ul>
     )}
-  </section>
+  </div>
 );
 
 const Words = ({ title, words }: { title: string; words: string[] }) => (
@@ -58,7 +58,7 @@ const Words = ({ title, words }: { title: string; words: string[] }) => (
 
 /** The Job Analysis of a resume: company, requirements by priority with their mapping, and keywords. */
 export const JobAnalysisPanel = ({ analysis }: { analysis: AnalysisView }) => (
-  <article class="card-pad flex flex-col gap-4" id="job-analysis">
+  <div class="card-pad flex flex-col gap-4" id="job-analysis">
     <h2 class="section-title">Job analysis</h2>
     <p>
       <strong>{analysis.positionTitle}</strong>
@@ -86,5 +86,5 @@ export const JobAnalysisPanel = ({ analysis }: { analysis: AnalysisView }) => (
     <Words title="Industry keywords" words={analysis.keywords.industry} />
     <Words title="ATS phrases" words={analysis.atsPhrases} />
     <Words title="Posting verbs" words={analysis.postingVerbs} />
-  </article>
+  </div>
 );

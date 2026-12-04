@@ -8,6 +8,8 @@ import type {
 export class FakeResumeRepo implements ResumeRepo {
   rows: ResumeRow[] = [];
   inserts = 0;
+  /** The `job_analysis` every inserted row starts with; tests that need an analysed resume set it. */
+  defaultJobAnalysis: unknown = null;
   private tick = 0;
 
   async list(): Promise<ResumeRow[]> {
@@ -35,7 +37,7 @@ export class FakeResumeRepo implements ResumeRepo {
       missingSkills: [],
       omissions: [],
       jobDescriptionShort: null,
-      jobAnalysis: null,
+      jobAnalysis: structuredClone(this.defaultJobAnalysis),
       createdAt: at,
       updatedAt: at,
     };

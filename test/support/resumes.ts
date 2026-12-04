@@ -9,6 +9,7 @@ import { ProfileService } from "../../src/services/profile.service";
 import { ResumeService } from "../../src/services/resume.service";
 import { SettingsService } from "../../src/services/settings.service";
 import { TailorService } from "../../src/services/tailor.service";
+import { storedAnalysis } from "./analysis";
 import { sampleLibrary, sampleReplyV2 } from "./career";
 import { resolvedConfig, TEST_PII_KEY } from "./config";
 import { FakeCareerRepo } from "./fakes/career.fake";
@@ -40,10 +41,13 @@ export async function resumeSetup(
     items?: unknown[];
     seed?: boolean;
     config?: Partial<CurriculumApiConfig>;
+    /** Every created resume starts with a stored Job Analysis of `sampleLibrary`. */
+    analysed?: boolean;
   } = {},
 ) {
   const config = resolvedConfig({ models: { tailor: "vendor/tailor" }, ...opts.config });
   const repo = new FakeResumeRepo();
+  if (opts.analysed) repo.defaultJobAnalysis = storedAnalysis();
   const profileRepo = new FakeProfileRepo();
   if (opts.seed !== false) {
     await profileRepo.upsert({
@@ -116,6 +120,7 @@ export async function resumeApp(opts: Parameters<typeof resumeSetup>[0] = {}) {
       personalInfo: setup.personalInfo,
       settings: setup.settings,
       llm: setup.llm,
+      tailor: setup.tailor,
     },
   });
   const token = await signSession({ scope: "admin" }, setup.config.sessionSecret, 60);

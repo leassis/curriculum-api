@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INVALID_DOCUMENT, NOT_GENERATED } from "../../../src/admin/resumes/view";
 import type { ResumeDocument } from "../../../src/services/tailor/document";
+import { analysisReply } from "../../support/analysis";
 import { item, SAMPLE_IDS, sampleLibrary, sampleReplyV2 } from "../../support/career";
 import {
   button,
@@ -200,7 +201,7 @@ describe("admin resumes", () => {
   });
 
   it("generate returns the editor fragment with the cards from the library", async () => {
-    const { post, resumes, repo } = await resumeApp();
+    const { post, resumes, repo } = await resumeApp({ analysed: true });
     const { id } = await resumes.create(newResume);
     const res = await post(`/admin/resumes/${id}/generate`);
     expect(res.status).toBe(200);
@@ -423,7 +424,7 @@ describe("admin resumes custom instructions", () => {
   });
 
   it("answers 400 with the length and personal info messages", async () => {
-    const { post, put, resumes, repo, addField } = await resumeApp();
+    const { post, put, resumes, repo, addField } = await resumeApp({ analysed: true });
     await addField("EMAIL", "Email", "ada@example.com", 1);
     const length = "Custom instructions must be at most 2000 characters";
     const pii = "Your Email is in the custom instructions — keep contact data in Personal info";
@@ -456,7 +457,7 @@ describe("admin resumes custom instructions", () => {
   });
 
   it("generate saves the posted custom instructions", async () => {
-    const { post, resumes, repo, calls } = await resumeApp();
+    const { post, resumes, repo, calls } = await resumeApp({ analysed: true });
     const { id } = await resumes.create(newResume);
     const res = await post(`/admin/resumes/${id}/generate`, {
       customInstructions: " Write in Portuguese ",
@@ -514,8 +515,10 @@ describe("admin resumes custom instructions", () => {
 });
 
 describe("admin resumes create flow", () => {
-  it("create generates from the library and redirects to the editor", async () => {
-    const { post, repo, calls } = await resumeApp();
+  it("create analyzes the job and redirects to the editor", async () => {
+    const { post, repo, calls } = await resumeApp({
+      mock: { text: JSON.stringify(analysisReply()) },
+    });
     const res = await post("/admin/resumes", newResume);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`/admin/resumes/${repo.rows[0]?.id}`);
@@ -523,13 +526,14 @@ describe("admin resumes create flow", () => {
     expect(repo.rows[0]).toMatchObject({
       title: "Backend at Acme",
       company: "Acme",
-      model: "vendor/tailor",
-      structured: { version: 2 },
+      model: null,
+      structured: null,
+      jobAnalysis: { version: 1 },
     });
     expect(calls).toHaveLength(1);
   });
 
-  it("keeps the resume and redirects with error generate when the llm fails", async () => {
+  it("keeps the resume and redirects with error analyze when the llm fails", async () => {
     const { post, repo, addField } = await resumeApp({ factory: failingFactory });
     await addField("EMAIL", "Email", "ada@example.com", 1);
     await addField("PHONE", "Phone", "+44 20 7946 0958", 2);
@@ -540,7 +544,7 @@ describe("admin resumes create flow", () => {
     });
     expect(res.status).toBe(303);
     expect(repo.rows).toHaveLength(1);
-    expect(res.headers.get("location")).toBe(`/admin/resumes/${repo.rows[0]?.id}?error=generate`);
+    expect(res.headers.get("location")).toBe(`/admin/resumes/${repo.rows[0]?.id}?error=analyze`);
     expect(repo.rows[0]).toMatchObject({ structured: null, model: null, headerFields: ["EMAIL"] });
   });
 
@@ -584,7 +588,7 @@ describe("admin resumes create flow", () => {
     const { get, resumes } = await resumeApp();
     const { id } = await resumes.create(newResume);
     const expected: Record<string, string> = {
-      generate: "Generation failed, try again",
+      analyze: "Analysis failed, try again",
       "empty-library": "Add Career Items to your profile before generating",
       "full-name": "Your full name is in the career library — it is added when printed",
     };
@@ -608,7 +612,7 @@ describe("admin resumes create flow", () => {
   });
 
   it("generate works on the editor opened after a failed create", async () => {
-    const { post, get, repo, careerRepo } = await resumeApp({ items: [] });
+    const { post, get, repo, careerRepo } = await resumeApp({ items: [], analysed: true });
     const created = await post("/admin/resumes", newResume);
     const location = created.headers.get("location") ?? "";
     expect(location).toContain("?error=empty-library");

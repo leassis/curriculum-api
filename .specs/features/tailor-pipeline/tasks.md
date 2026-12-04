@@ -475,9 +475,9 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C2a, C11a, C12a, C13, C49, C50, C50a, C52a, E4 pass
-- [ ] No existing route test deleted; moved tests listed in the commit body
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C2a, C11a, C12a, C13, C49, C50, C50a, C52a, E4 pass
+- [x] No existing route test deleted; moved tests listed in the commit body
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

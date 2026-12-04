@@ -95,9 +95,9 @@ export const QuestionsPanel = ({
     );
   }
   return (
-    <article class="card-pad flex flex-col gap-4" id="questions">
+    <div class="card-pad flex flex-col gap-4" id="questions">
       <h2 class="section-title">Clarifying questions</h2>
       {form}
-    </article>
+    </div>
   );
 };

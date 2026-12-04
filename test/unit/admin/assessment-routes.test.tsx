@@ -29,6 +29,7 @@ describe("assessment panels", () => {
 
   it("generate swaps in the new assessment", async () => {
     const s = await resumeApp({
+      analysed: true,
       mock: {
         replies: [
           reply({ score: 85, score_rationale: "First rationale.", missing_skills: ["Terraform"] }),

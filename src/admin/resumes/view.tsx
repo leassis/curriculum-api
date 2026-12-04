@@ -1,6 +1,8 @@
 import { type CardView, CareerCards, type FormView } from "../career/view.js";
 import { Icon } from "../icons.js";
 import { Layout, PageHeader } from "../layout.js";
+import { type AnalysisView, JobAnalysisPanel } from "./analysis-view.js";
+import { QuestionsPanel, type QuestionView } from "./questions-view.js";
 
 /** The slice of a tailored resume the pages show. */
 export interface ResumeView {
@@ -280,7 +282,7 @@ const HeaderCard = ({
 );
 
 const CoveragePanel = ({ coverage }: { coverage: CoverageView }) => (
-  <article class="card-pad" id="keyword-coverage">
+  <div class="card-pad" id="keyword-coverage">
     {coverage.percent === null ? (
       <p>
         <strong>Keyword coverage: no evidenced must-haves</strong>
@@ -304,7 +306,7 @@ const CoveragePanel = ({ coverage }: { coverage: CoverageView }) => (
         ))}
       </ul>
     )}
-  </article>
+  </div>
 );
 
 /** The Header card and the item cards of a generated resume; the unit every control swaps. */
@@ -417,6 +419,67 @@ export const AssessmentPanels = ({ assessment }: { assessment: AssessmentView | 
   );
 };
 
+const AnalyzeButton = ({
+  url,
+  label,
+  confirm,
+}: {
+  url: string;
+  label: string;
+  confirm?: string;
+}) => (
+  <>
+    <button
+      type="button"
+      class={confirm ? "btn-ghost" : "btn"}
+      hx-post={`${url}/analyze`}
+      hx-target="#editor"
+      hx-swap="outerHTML"
+      hx-indicator="#analyze-indicator"
+      hx-disabled-elt="this"
+      hx-confirm={confirm}
+    >
+      {label}
+    </button>{" "}
+    <span id="analyze-indicator" class="htmx-indicator muted">
+      Analyzing…
+    </span>
+  </>
+);
+
+export const REANALYZE_CONFIRM =
+  "Re-analyze this job? Your answers to the current questions will be cleared.";
+
+/** The Job Analysis and its questions, or the Analyze action while there is no analysis. */
+const AnalysisSection = ({
+  url,
+  analysis,
+  questions,
+  hasDocument,
+}: {
+  url: string;
+  analysis: AnalysisView | null;
+  questions: QuestionView[] | null;
+  hasDocument: boolean;
+}) =>
+  analysis && questions ? (
+    <>
+      <JobAnalysisPanel analysis={analysis} />
+      <div class="actions">
+        <AnalyzeButton url={url} label="Re-analyze" confirm={REANALYZE_CONFIRM} />
+      </div>
+      <QuestionsPanel url={url} questions={questions} hasDocument={hasDocument} />
+    </>
+  ) : (
+    <div class="card-pad flex flex-col gap-4" id="job-analysis">
+      <h2 class="section-title">Job analysis</h2>
+      <p class="muted">This resume has not been analysed yet.</p>
+      <div class="actions">
+        <AnalyzeButton url={url} label="Analyze" />
+      </div>
+    </div>
+  );
+
 export const Editor = ({
   basePath,
   resume,
@@ -424,6 +487,9 @@ export const Editor = ({
   fullName,
   cards,
   assessment,
+  analysis,
+  questions,
+  coverage,
   error,
 }: {
   basePath: string;
@@ -432,6 +498,11 @@ export const Editor = ({
   fullName: string;
   cards: CardView[];
   assessment: AssessmentView | null;
+  /** The stored Job Analysis; null when the resume has none or the stored value is invalid. */
+  analysis: AnalysisView | null;
+  /** The Clarifying Questions with their stored answers; null without a Job Analysis. */
+  questions: QuestionView[] | null;
+  coverage: CoverageView | null;
   error?: string;
 }) => {
   const url = `${basePath}/admin/resumes/${resume.id}`;
@@ -562,7 +633,19 @@ export const Editor = ({
           </p>
         </form>
         <AssessmentPanels assessment={assessment} />
-        <ResumeCards basePath={basePath} resume={resume} fullName={fullName} cards={cards} />
+        <AnalysisSection
+          url={url}
+          analysis={analysis}
+          questions={questions}
+          hasDocument={resume.document !== null}
+        />
+        <ResumeCards
+          basePath={basePath}
+          resume={resume}
+          fullName={fullName}
+          cards={cards}
+          coverage={coverage}
+        />
       </div>
     </div>
   );
@@ -576,6 +659,9 @@ export const EditorPage = (p: {
   fullName: string;
   cards: CardView[];
   assessment: AssessmentView | null;
+  analysis: AnalysisView | null;
+  questions: QuestionView[] | null;
+  coverage: CoverageView | null;
   error?: string;
 }) => (
   <Layout title={p.resume.title} basePath={p.basePath} faviconUrl={p.faviconUrl} section="resumes">

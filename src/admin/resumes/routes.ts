@@ -1,14 +1,17 @@
 import { type Context, Hono } from "hono";
 import type { Env } from "../../env.js";
-import { KINDS, type Kind } from "../../services/career/item.js";
+import { type CareerItem, KINDS, type Kind } from "../../services/career/item.js";
 import { leftOut } from "../../services/career/ops.js";
 import { LlmUnavailableError, NotFoundError, ValidationError } from "../../services/errors.js";
 import { EMPTY_LIBRARY, LIBRARY_FULL_NAME, type Resume } from "../../services/resume.service.js";
+import type { JobAnalysis } from "../../services/tailor/analysis.js";
+import { describeItem } from "../../services/tailor/assessment.js";
 import { bandFor } from "../../services/tailor/rubric.js";
 import { cardsFrom, formFor } from "../career/model.js";
 import type { FormView } from "../career/view.js";
 import { ErrorFragment } from "../error-fragment.js";
 import { EDITOR_JS } from "../static/resumes-js.generated.js";
+import type { AnalysisView } from "./analysis-view.js";
 import { Editor, EditorPage, ResumeCards, ResumesPage } from "./view.js";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -16,7 +19,7 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 const optionalText = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 const CREATE_ERRORS: Record<string, string> = {
-  generate: "Generation failed, try again",
+  analyze: "Analysis failed, try again",
   "empty-library": "Add Career Items to your profile before generating",
   "full-name": "Your full name is in the career library — it is added when printed",
 };
@@ -50,7 +53,7 @@ resumesRouter.get("/resumes", async (c) =>
 resumesRouter.post("/resumes", async (c) => {
   const body = await c.req.parseBody({ all: true });
   const first = (value: unknown) => text(Array.isArray(value) ? value[0] : value);
-  const { resumes } = c.var.services;
+  const { resumes, tailor } = c.var.services;
   const resume = await resumes.create({
     title: first(body.title),
     company: first(body.company),
@@ -61,12 +64,12 @@ resumesRouter.post("/resumes", async (c) => {
     notes: first(body.notes),
     headerKeys: body.headerFieldsPosted === undefined ? undefined : headerKeys(body.headerFields),
   });
-  // Interim until the create route analyses first: a failed generation keeps the resume.
+  // A failed analysis keeps the created resume; the editor offers "Analyze" again.
   let error: string | undefined;
   try {
-    await resumes.generate(resume.id);
+    await tailor.analyze(resume.id);
   } catch (e) {
-    if (e instanceof LlmUnavailableError) error = "generate";
+    if (e instanceof LlmUnavailableError) error = "analyze";
     else if (e instanceof ValidationError && e.message === EMPTY_LIBRARY) error = "empty-library";
     else if (e instanceof ValidationError && e.message === LIBRARY_FULL_NAME) error = "full-name";
     else throw e;
@@ -93,9 +96,33 @@ async function fullName(c: Ctx): Promise<string> {
   }
 }
 
+const REMOVED = "(removed from the library)";
+
+/** The stored analysis for the panel, evidence named by title and organisation, never by id. */
+function analysisView(analysis: JobAnalysis, library: CareerItem[]): AnalysisView {
+  const byId = new Map(library.map((item) => [item.id, item]));
+  const named = (id: string) => {
+    const found = byId.get(id);
+    return found ? describeItem(found) : REMOVED;
+  };
+  const { requirements, questions: _questions, ...rest } = analysis;
+  return {
+    ...rest,
+    requirements: requirements.map((r) => ({
+      requirement: r.requirement,
+      priority: r.priority,
+      keywords: r.keywords,
+      status: r.status,
+      evidence: r.evidence,
+      evidenceLabels: r.evidenceIds.map(named),
+    })),
+  };
+}
+
 async function editor(c: Ctx, resume: Resume) {
   const items = resume.document?.items ?? [];
   const library = (await c.var.services.career.library()).items;
+  const stored = resume.jobAnalysis;
   return {
     basePath: c.var.config.basePath,
     resume,
@@ -106,6 +133,15 @@ async function editor(c: Ctx, resume: Resume) {
       leftOut(library, items).filter((i) => i.kind !== "skill_group"),
     ),
     options: await c.var.services.resumes.headerOptions(),
+    analysis: stored ? analysisView(stored.analysis, library) : null,
+    questions: stored
+      ? stored.analysis.questions.map((q) => ({
+          id: q.id,
+          text: q.text,
+          answer: stored.facts.find((f) => f.questionId === q.id)?.answer ?? "",
+        }))
+      : null,
+    coverage: c.var.services.tailor.coverage(resume),
     assessment: resume.assessment && {
       score: resume.assessment.score,
       band: bandFor(resume.assessment.score).label,
@@ -154,6 +190,18 @@ resumesRouter.post("/resumes/:id/generate", async (c) => {
   } catch (error) {
     if (error instanceof LlmUnavailableError) {
       return c.html(ErrorFragment({ message: "Generation failed, try again", toast: true }), 503);
+    }
+    throw error;
+  }
+});
+
+resumesRouter.post("/resumes/:id/analyze", async (c) => {
+  try {
+    const resume = await c.var.services.tailor.analyze(c.req.param("id"));
+    return c.html(Editor(await editor(c, resume)));
+  } catch (error) {
+    if (error instanceof LlmUnavailableError) {
+      return c.html(ErrorFragment({ message: "Analysis failed, try again", toast: true }), 503);
     }
     throw error;
   }
