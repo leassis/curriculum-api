@@ -189,12 +189,12 @@ resumesRouter.post("/resumes/:id/generate", async (c) => {
         .filter(([key, value]) => key.startsWith(ANSWER_PREFIX) && typeof value === "string")
         .map(([key, value]) => [key.slice(ANSWER_PREFIX.length), value as string]),
     );
-    const { resume } = await c.var.services.tailor.generate(c.req.param("id"), {
+    const { resume, analyzed } = await c.var.services.tailor.generate(c.req.param("id"), {
       answers: Object.keys(answers).length > 0 ? answers : undefined,
       skip: text(body.skip) !== "",
       customInstructions: optionalText(body.customInstructions),
     });
-    return c.html(Editor(await editor(c, resume)));
+    return c.html(Editor({ ...(await editor(c, resume)), generated: !analyzed }));
   } catch (error) {
     if (error instanceof LlmUnavailableError) {
       return c.html(ErrorFragment({ message: "Generation failed, try again", toast: true }), 503);

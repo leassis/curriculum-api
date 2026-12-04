@@ -491,6 +491,7 @@ export const Editor = ({
   questions,
   coverage,
   error,
+  generated,
 }: {
   basePath: string;
   resume: ResumeView;
@@ -504,6 +505,8 @@ export const Editor = ({
   questions: QuestionView[] | null;
   coverage: CoverageView | null;
   error?: string;
+  /** The resume was just written: shows a success line the toast script upgrades. */
+  generated?: boolean;
 }) => {
   const url = `${basePath}/admin/resumes/${resume.id}`;
   const selected = resume.headerFields;
@@ -630,6 +633,7 @@ export const Editor = ({
           </div>
           <p id="editor-status" class="status" role="status">
             {error && <span class="text-danger">{error}</span>}
+            {generated && <span data-toast="success">Resume generated</span>}
           </p>
         </form>
         <AssessmentPanels assessment={assessment} />

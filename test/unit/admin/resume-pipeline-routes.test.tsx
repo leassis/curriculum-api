@@ -258,6 +258,7 @@ describe("resume pipeline routes", () => {
     expect(html).toContain("BSc Computer Science");
     expect(s.repo.rows[0]?.structured).toMatchObject({ version: 2 });
     expect(html).toContain(FACT.answer);
+    expect(html).toMatch(/<span data-toast="success">Resume generated<\/span>/);
   });
 
   it("skip questions generates with no facts", async () => {
@@ -315,5 +316,6 @@ describe("resume pipeline routes", () => {
     expect(button(html, "Generate resume")).toBeDefined();
     expect(s.repo.rows[0]).toMatchObject({ structured: null, model: null });
     expect(s.calls).toHaveLength(1);
+    expect(html).not.toContain('data-toast="success"');
   });
 });
