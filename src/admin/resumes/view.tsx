@@ -34,6 +34,14 @@ export interface AssessmentView {
   omissions: { what: string; reason: string }[];
 }
 
+/** Keyword Coverage of the current document; `percent` is null when no must-have is evidenced. */
+export interface CoverageView {
+  evidenced: number;
+  covered: number;
+  percent: number | null;
+  uncovered: { requirement: string; keywords: string[] }[];
+}
+
 export const NOT_GENERATED = "Not generated yet";
 export const INVALID_DOCUMENT = "This resume's stored data is invalid; generate it again";
 
@@ -271,6 +279,34 @@ const HeaderCard = ({
   </details>
 );
 
+const CoveragePanel = ({ coverage }: { coverage: CoverageView }) => (
+  <article class="card-pad" id="keyword-coverage">
+    {coverage.percent === null ? (
+      <p>
+        <strong>Keyword coverage: no evidenced must-haves</strong>
+      </p>
+    ) : (
+      <p>
+        <strong>
+          Keyword coverage: {coverage.covered} of {coverage.evidenced} must-haves (
+          {coverage.percent}
+          %)
+        </strong>
+      </p>
+    )}
+    {coverage.uncovered.length > 0 && (
+      <ul class="flex flex-col gap-3">
+        {coverage.uncovered.map((u) => (
+          <li>
+            <strong>{u.requirement}</strong>
+            <span class="muted"> Keywords: {u.keywords.join(", ")}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </article>
+);
+
 /** The Header card and the item cards of a generated resume; the unit every control swaps. */
 export const ResumeCards = ({
   basePath,
@@ -280,12 +316,15 @@ export const ResumeCards = ({
   form,
   headerError,
   leftOutError,
+  coverage,
 }: {
   basePath: string;
   resume: ResumeView;
   fullName: string;
   /** One card per kind, empty ones included. */
   cards: CardView[];
+  /** Null without a Job Analysis; shown above the cards so card edits refresh it. */
+  coverage?: CoverageView | null;
   form?: FormView;
   headerError?: string;
   leftOutError?: string;
@@ -305,6 +344,7 @@ export const ResumeCards = ({
           {leftOutError}
         </div>
       ) : null}
+      {coverage ? <CoveragePanel coverage={coverage} /> : null}
       <HeaderCard
         url={url}
         fullName={fullName}

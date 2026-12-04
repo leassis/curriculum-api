@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type AnalysisView, JobAnalysisPanel } from "../../../src/admin/resumes/analysis-view";
 import { QuestionsPanel } from "../../../src/admin/resumes/questions-view";
+import { type CoverageView, ResumeCards } from "../../../src/admin/resumes/view";
 import { button, decode, formFields, gesture, tags } from "../../support/html";
 
 const text = (html: string) =>
@@ -140,5 +141,46 @@ describe("resume pipeline views", () => {
       expect(found.attrs["hx-disabled-elt"]).toBe("#questions-form button");
       expect(found.attrs["hx-indicator"]).toBe("#questions-indicator");
     }
+  });
+
+  const resume = {
+    id: "r1",
+    title: "Backend",
+    company: null,
+    model: null,
+    updatedAt: new Date(0),
+    jobDescription: "jd",
+    jobDescriptionShort: null,
+    customInstructions: "",
+    jobLink: "",
+    recruiterName: "",
+    notes: "",
+    headerFields: null,
+    document: { headline: "Engineer", summary: "Builds." },
+    invalid: false,
+  };
+  const cardsWith = (coverage: CoverageView) =>
+    String(
+      <ResumeCards basePath="" resume={resume} fullName="Ada" cards={[]} coverage={coverage} />,
+    );
+
+  it("shows keyword coverage with the uncovered must-haves", () => {
+    const html = cardsWith({
+      evidenced: 3,
+      covered: 2,
+      percent: 67,
+      uncovered: [{ requirement: "Run Kubernetes", keywords: ["Kubernetes", "k8s"] }],
+    });
+    const body = text(html);
+    expect(body).toContain("Keyword coverage: 2 of 3 must-haves (67%)");
+    expect(body).toContain("Run Kubernetes Keywords: Kubernetes, k8s");
+    expect(tags(html, "li")).toHaveLength(1);
+  });
+
+  it("shows no evidenced must-haves", () => {
+    const html = cardsWith({ evidenced: 0, covered: 0, percent: null, uncovered: [] });
+    expect(text(html)).toContain("Keyword coverage: no evidenced must-haves");
+    expect(text(html)).not.toContain("must-haves (");
+    expect(tags(html, "li")).toHaveLength(0);
   });
 });
