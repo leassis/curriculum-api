@@ -81,6 +81,7 @@ describe("admin settings", () => {
     expect(groups.map((g) => g.slice(0, g.indexOf('"')))).toEqual([
       "public",
       "tailor",
+      "analyze",
       "recruiter",
       "import",
     ]);
@@ -93,7 +94,9 @@ describe("admin settings", () => {
       expect(group).toContain(">Temperature<");
       expect(group).toContain(`name="reasoning.${area}"`);
       expect(group).toContain(">Reasoning effort<");
-      expect(group).toContain(`Default (${area === "tailor" ? "low" : "not sent"})`);
+      expect(group).toContain(
+        `Default (${area === "tailor" || area === "analyze" ? "low" : "not sent"})`,
+      );
     }
     for (const label of [
       "Public questions per IP per day",

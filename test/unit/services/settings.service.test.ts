@@ -38,6 +38,59 @@ describe("SettingsService", () => {
     expect(error.fields).toEqual(["model.import"]);
   });
 
+  it("resolves the analyze model with a tailor fallback", async () => {
+    const config = resolvedConfig({ models: { analyze: "cfg/analyze", tailor: "cfg/tailor" } });
+    const overridden = new SettingsService(
+      new FakeSettingsRepo({ "model.analyze": "ovr/analyze" }),
+      config,
+    );
+    expect(await overridden.model("analyze")).toBe("ovr/analyze");
+    expect(await new SettingsService(new FakeSettingsRepo(), config).model("analyze")).toBe(
+      "cfg/analyze",
+    );
+
+    const tailorOnly = resolvedConfig({ models: { tailor: "cfg/tailor" } });
+    expect(await new SettingsService(new FakeSettingsRepo(), tailorOnly).model("analyze")).toBe(
+      "cfg/tailor",
+    );
+    const tailorOverride = new SettingsService(
+      new FakeSettingsRepo({ "model.tailor": "ovr/tailor" }),
+      tailorOnly,
+    );
+    expect(await tailorOverride.model("analyze")).toBe("ovr/tailor");
+
+    const error = await new SettingsService(new FakeSettingsRepo(), resolvedConfig())
+      .model("analyze")
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(ConfigError);
+    expect(error.fields).toEqual(["model.analyze"]);
+  });
+
+  it("gives the analyze area low reasoning and no temperature by default", async () => {
+    const service = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
+    expect(await service.temperature("analyze")).toBeUndefined();
+    expect(await service.reasoningEffort("analyze")).toBe("low");
+    const overridden = new SettingsService(
+      new FakeSettingsRepo({ "temperature.analyze": "0.3", "reasoning.analyze": "high" }),
+      resolvedConfig(),
+    );
+    expect(await overridden.temperature("analyze")).toBe(0.3);
+    expect(await overridden.reasoningEffort("analyze")).toBe("high");
+  });
+
+  it("accepts the analyze override keys", async () => {
+    const repo = new FakeSettingsRepo();
+    const service = new SettingsService(repo, resolvedConfig());
+    await service.set("model.analyze", "a/b");
+    await service.set("temperature.analyze", "0.2");
+    await service.set("reasoning.analyze", "medium");
+    expect(repo.rows).toEqual({
+      "model.analyze": "a/b",
+      "temperature.analyze": "0.2",
+      "reasoning.analyze": "medium",
+    });
+  });
+
   it("limit prefers override then config", async () => {
     const repo = new FakeSettingsRepo({ "limits.maxQuestionChars": "250" });
     const service = new SettingsService(

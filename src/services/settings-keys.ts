@@ -1,7 +1,7 @@
 import type { LimitName } from "../config.js";
 import type { ReasoningEffort } from "../llm/reasoning.js";
 
-export const MODEL_AREAS = ["public", "tailor", "recruiter", "import"] as const;
+export const MODEL_AREAS = ["public", "tailor", "analyze", "recruiter", "import"] as const;
 export type ModelArea = (typeof MODEL_AREAS)[number];
 
 export const LIMIT_NAMES = [
@@ -42,6 +42,7 @@ export const REASONING_NOT_SENT = "not-sent";
  */
 export const DEFAULT_REASONING_EFFORTS: Partial<Record<ModelArea, ReasoningEffort>> = {
   tailor: "low",
+  analyze: "low",
 };
 
 /** Every key a Settings Override may use. */

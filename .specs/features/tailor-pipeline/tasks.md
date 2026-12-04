@@ -127,9 +127,9 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C53, C54 pass
-- [ ] `SETTINGS_KEYS` lists `model.analyze`, `temperature.analyze`, `reasoning.analyze`
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C53, C54 pass
+- [x] `SETTINGS_KEYS` lists `model.analyze`, `temperature.analyze`, `reasoning.analyze`
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick

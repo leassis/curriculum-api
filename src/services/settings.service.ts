@@ -42,6 +42,11 @@ export class SettingsService {
     if (override) return override;
     const fallback = this.config.models[area];
     if (fallback) return fallback;
+    // Job analysis uses the tailor model until the Owner picks one for it (AREA-01).
+    if (area === "analyze") {
+      const tailor = await this.model("tailor").catch(() => undefined);
+      if (tailor) return tailor;
+    }
     throw new ConfigError([modelKey(area)]);
   }
 
