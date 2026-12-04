@@ -12,6 +12,7 @@ import type { ResolvedConfig } from "../config.js";
 import { firstChunk } from "../llm/first-chunk.js";
 import type { ModelFactory } from "../llm/openrouter.js";
 import { findPii, type PiiField, redactPii } from "../llm/pii-guard.js";
+import type { ReasoningEffort } from "../llm/reasoning.js";
 import { LlmOutputInvalidError, LlmUnavailableError, PiiLeakError } from "./errors.js";
 import type { PersonalInfoService } from "./personal-info.service.js";
 import type { SettingsService } from "./settings.service.js";
@@ -52,6 +53,9 @@ export interface LlmLogger {
 
 /** Provider responses are capped so a large HTML error page does not flood the log. */
 const MAX_RESPONSE_BODY = 1000;
+
+/** Logged as the effort when none was sent; same word as the Settings Override that disables it. */
+const NOT_SENT = "not-sent";
 
 /**
  * The fields worth logging from a failed model call. Only error metadata: never the prompt,
@@ -109,11 +113,11 @@ export class LlmService {
     const stream = await firstChunk(result.fullStream, {
       onDone: () => {
         void Promise.resolve(result.totalUsage).then(
-          (usage) => this.logCall(model, usage, started),
+          (usage) => this.logCall(model, usage, started, reasoningEffort),
           () => {},
         );
       },
-      onError: (error) => this.logFailure(req.area, model, error, started),
+      onError: (error) => this.logFailure(req.area, model, error, started, reasoningEffort),
     });
     return { stream, model };
   }
@@ -131,10 +135,10 @@ export class LlmService {
         maxOutputTokens: req.maxOutputTokens,
         ...sampling,
       });
-      this.logCall(model, result.totalUsage, started);
+      this.logCall(model, result.totalUsage, started, reasoningEffort);
       return { text: result.text, model, truncated: result.finishReason === "length" };
     } catch (error) {
-      this.logFailure(req.area, model, error, started);
+      this.logFailure(req.area, model, error, started, reasoningEffort);
       throw new LlmUnavailableError(undefined, { cause: error });
     }
   }
@@ -165,7 +169,7 @@ export class LlmService {
         object = result.output as T;
       } catch (error) {
         if (!NoOutputGeneratedError.isInstance(error)) throw error;
-        this.logFailure(req.area, model, error, started, {
+        this.logFailure(req.area, model, error, started, reasoningEffort, {
           finishReason: result.finishReason,
           rawFinishReason: result.rawFinishReason,
           outputTokens: result.totalUsage.outputTokens,
@@ -173,11 +177,11 @@ export class LlmService {
         });
         throw new LlmOutputInvalidError(undefined, { cause: error });
       }
-      this.logCall(model, result.totalUsage, started);
+      this.logCall(model, result.totalUsage, started, reasoningEffort);
       return { object, model };
     } catch (error) {
       if (error instanceof LlmOutputInvalidError) throw error;
-      this.logFailure(req.area, model, error, started);
+      this.logFailure(req.area, model, error, started, reasoningEffort);
       if (NoObjectGeneratedError.isInstance(error)) {
         throw new LlmOutputInvalidError(undefined, { cause: error });
       }
@@ -213,11 +217,13 @@ export class LlmService {
     model: string,
     error: unknown,
     started: number,
+    reasoningEffort: ReasoningEffort | undefined,
     extra: Record<string, unknown> = {},
   ): void {
     this.logger.error("llm call failed", {
       area,
       model,
+      reasoningEffort: reasoningEffort ?? NOT_SENT,
       latencyMs: Date.now() - started,
       ...describeLlmError(error),
       ...extra,
@@ -228,9 +234,11 @@ export class LlmService {
     model: string,
     usage: { inputTokens?: number; outputTokens?: number; totalTokens?: number },
     started: number,
+    reasoningEffort: ReasoningEffort | undefined,
   ): void {
     this.logger.info("llm call", {
       model,
+      reasoningEffort: reasoningEffort ?? NOT_SENT,
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
       totalTokens: usage.totalTokens,

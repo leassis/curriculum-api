@@ -430,4 +430,84 @@ describe("LlmService reasoning effort", () => {
     await llm.generateObject({ ...input, area: "tailor", schema, schemaName: "x" }).catch(() => {});
     expect(calls.map((c) => c.reasoningEffort)).toEqual(["minimal", "high", undefined]);
   });
+
+  describe("in the logs", () => {
+    const objectReq = {
+      area: "tailor" as const,
+      system: "Tailor the CV.",
+      body: "## Experience\n### Engineer [c1]",
+      input: "Today's date: 2026-11-23",
+      maxOutputTokens: 600,
+      schema: TailorOutputSchema,
+      schemaName: "tailored_resume",
+    };
+    function emptyLengthService(overrides: Record<string, string>) {
+      const config = resolvedConfig({ models: { tailor: "vendor/tailor" } });
+      const logs: { level: string; message: string; data: unknown }[] = [];
+      const llm = new LlmService(
+        config,
+        new SettingsService(new FakeSettingsRepo(overrides), config),
+        new PersonalInfoService(new FakePersonalInfoRepo(), TEST_PII_KEY),
+        (modelId) =>
+          new MockLanguageModelV4({
+            modelId,
+            doGenerate: async () => ({
+              content: [],
+              finishReason: { unified: "length", raw: "length" },
+              usage: {
+                inputTokens: { total: 3, noCache: 3, cacheRead: undefined, cacheWrite: undefined },
+                outputTokens: { total: 600, text: 0, reasoning: 600 },
+              },
+              warnings: [],
+            }),
+          }),
+        {
+          info: (message, data) => logs.push({ level: "info", message, data }),
+          warn: () => {},
+          error: (message, data) => logs.push({ level: "error", message, data }),
+        },
+      );
+      return { llm, logs };
+    }
+
+    it("names the effort sent on a stopped structured call", async () => {
+      const { llm, logs } = emptyLengthService({ "reasoning.tailor": "medium" });
+      await llm.generateObject(objectReq).catch(() => {});
+      expect(logs.find((l) => l.message === "llm call failed")?.data).toMatchObject({
+        area: "tailor",
+        finishReason: "length",
+        reasoningEffort: "medium",
+      });
+    });
+
+    it("names the default effort when no override is set", async () => {
+      const { llm, logs } = emptyLengthService({});
+      await llm.generateObject(objectReq).catch(() => {});
+      expect(logs.find((l) => l.message === "llm call failed")?.data).toMatchObject({
+        reasoningEffort: "low",
+      });
+    });
+
+    it("logs not-sent when no effort is sent", async () => {
+      const { llm, logs } = emptyLengthService({ "reasoning.tailor": "not-sent" });
+      await llm.generateObject(objectReq).catch(() => {});
+      expect(logs.find((l) => l.message === "llm call failed")?.data).toMatchObject({
+        reasoningEffort: "not-sent",
+      });
+    });
+
+    it("names the effort when a stream fails and on the usage log", async () => {
+      const failing = await setup({ failBeforeFirstChunk: true }, { "reasoning.public": "high" });
+      await failing.llm.stream(baseReq).catch(() => {});
+      expect(failing.logs.find((l) => l.level === "error")?.data).toMatchObject({
+        reasoningEffort: "high",
+      });
+      const ok = await setup({ text: "hi" }, { "reasoning.public": "minimal" });
+      await read((await ok.llm.stream(baseReq)).stream);
+      await vi.waitFor(() => expect(ok.logs.some((l) => l.message === "llm call")).toBe(true));
+      expect(ok.logs.find((l) => l.message === "llm call")?.data).toMatchObject({
+        reasoningEffort: "minimal",
+      });
+    });
+  });
 });
