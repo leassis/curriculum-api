@@ -4,6 +4,7 @@ import {
   DEFAULT_RECRUITER_SYSTEM_PROMPT,
   DEFAULT_TAILOR_SYSTEM_PROMPT,
 } from "../../src/llm/default-prompts";
+import { ANALYZE_SYSTEM_PROMPT } from "../../src/services/tailor/analysis-prompt";
 import { publicChatSetup, readAll } from "../support/public-chat";
 
 const PII = [
@@ -47,7 +48,13 @@ describe("default prompts with the PII guard on", () => {
       system: DEFAULT_TAILOR_SYSTEM_PROMPT,
       input: "Today's date: 2026-11-22\n\nJD",
     });
-    expect(calls).toHaveLength(3);
+    await llm.generate({
+      ...base,
+      area: "analyze",
+      system: ANALYZE_SYSTEM_PROMPT,
+      input: "Today's date: 2026-11-22\n\nJD",
+    });
+    expect(calls).toHaveLength(4);
     for (const call of calls) {
       for (const [, , value] of PII) {
         expect(call.prompt.toLowerCase()).not.toContain(value.toLowerCase());

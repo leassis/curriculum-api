@@ -262,9 +262,9 @@ T21
 
 **Done when**:
 
-- [ ] Test named in C17 passes
-- [ ] `test/unit/default-prompts-pii.test.ts` covers the new prompt
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Test named in C17 passes
+- [x] `test/unit/default-prompts-pii.test.ts` covers the new prompt
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
