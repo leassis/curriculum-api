@@ -26,7 +26,13 @@ export interface CurriculumApiConfig {
   /** Host component that renders the print page; unset uses the built-in template. */
   printTemplate?: PrintTemplate;
   /** OpenRouter model IDs; the settings table overrides them. */
-  models?: { public?: string; tailor?: string; recruiter?: string; import?: string };
+  models?: {
+    public?: string;
+    tailor?: string;
+    analyze?: string;
+    recruiter?: string;
+    import?: string;
+  };
   limits?: Partial<Limits>;
   /**
    * Sampling temperature per area, 0..2; the settings table overrides them. An area with no value
@@ -38,6 +44,7 @@ export interface CurriculumApiConfig {
 export interface Temperatures {
   public: number;
   tailor: number;
+  analyze: number;
   recruiter: number;
   import: number;
 }
@@ -66,7 +73,13 @@ export interface ResolvedConfig {
   secureCookies: boolean;
   faviconUrl?: string;
   printTemplate?: PrintTemplate;
-  models: { public?: string; tailor?: string; recruiter?: string; import?: string };
+  models: {
+    public?: string;
+    tailor?: string;
+    analyze?: string;
+    recruiter?: string;
+    import?: string;
+  };
   limits: Limits;
   temperatures: Partial<Temperatures>;
 }
@@ -115,6 +128,7 @@ const schema = z.object({
     .object({
       public: z.string().optional(),
       tailor: z.string().optional(),
+      analyze: z.string().optional(),
       recruiter: z.string().optional(),
       import: z.string().optional(),
     })
@@ -134,6 +148,7 @@ const schema = z.object({
     .object({
       public: temperature,
       tailor: temperature,
+      analyze: temperature,
       recruiter: temperature,
       import: temperature,
     })

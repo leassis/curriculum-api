@@ -50,6 +50,15 @@ describe("config", () => {
     );
   });
 
+  it("accepts an analyze model and temperature", () => {
+    const resolved = resolveConfig(
+      validConfig({ models: { analyze: "vendor/analyze" }, temperatures: { analyze: 0.2 } }),
+    );
+    expect(resolved.models.analyze).toBe("vendor/analyze");
+    expect(resolved.temperatures.analyze).toBe(0.2);
+    expect(failure(validConfig({ temperatures: { analyze: 3 } })).message).toContain("analyze");
+  });
+
   it("applies documented defaults", () => {
     const { secureCookies: _omit, ...rest } = validConfig();
     const resolved = resolveConfig(rest);
