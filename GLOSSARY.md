@@ -102,6 +102,26 @@ _Avoid_: JD (in UI), vacancy
 The Job Description cut to what a Recruiter Chat needs (role, company, location, required qualifications and nice-to-haves), at most 2000 characters, made by the tailor model in the same call as the resume and stored with the Tailored Resume (`job_description_short`). The Owner can edit it in the resume editor; the next successful generation replaces it. Picking a Tailored Resume in the New chat form copies it into the chat's Job Description field unless that field holds the Owner's own text; the chat keeps its own copy. Shown only in the admin; never printed or downloaded.
 _Avoid_: Summary, short JD, JD short
 
+**Job Analysis**:
+The model's reading of one Job Description against the Career Library, made before the resume is written: requirements, keywords, ATS phrases, posting verbs, responsibilities, language, the Requirement Mapping and the Clarifying Questions. Stored on the Tailored Resume.
+_Avoid_: Assessment, JD analysis
+
+**Requirement Mapping**:
+The Job Analysis rows linking each requirement to the Career Items that evidence it, with status match, partial or none.
+_Avoid_: Experience Mapping (skill term), gap table
+
+**Clarifying Question**:
+A question of the Job Analysis asking the Owner for a fact the Career Library lacks (metric, title, evidence, positioning).
+_Avoid_: Prompt, quiz
+
+**Confirmed Fact**:
+The Owner's answer to a Clarifying Question, stored on one Tailored Resume and given to the writer as a fact; never written to the Career Library.
+_Avoid_: Note, custom instruction
+
+**Keyword Coverage**:
+The share of evidenced must-haves whose keywords appear in a Resume Document, computed by code.
+_Avoid_: ATS score, match percentage
+
 **Job Link**:
 The http(s) address of the job ad behind one Tailored Resume, set by the Owner for their own tracking. Shown only in the admin; never sent to an LLM, printed, downloaded or given to a Recruiter Chat.
 _Avoid_: Job URL, posting link, source

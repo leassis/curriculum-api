@@ -514,8 +514,8 @@ T21
 
 **Done when**:
 
-- [ ] The five entries exist with their _Avoid_ lists
-- [ ] Gate check passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
+- [x] The five entries exist with their _Avoid_ lists
+- [x] Gate check passes: `pnpm build && pnpm typecheck && pnpm lint && pnpm test`
 
 **Tests**: none
 **Gate**: build
