@@ -146,6 +146,11 @@ describe("job analysis", () => {
       output({ requirements: [requirement({ evidence_ids: ["c2", "c9", backend.id, "c1"] })] }),
     );
     expect(analysis.requirements[0]?.evidenceIds).toEqual([group.id, backend.id]);
+
+    const echoed = checked(
+      output({ requirements: [requirement({ evidence_ids: ["[c1]", "C2", " [c1] "] })] }),
+    );
+    expect(echoed.requirements[0]?.evidenceIds).toEqual([backend.id, group.id]);
   });
 
   it("stores a status without evidence as none", () => {

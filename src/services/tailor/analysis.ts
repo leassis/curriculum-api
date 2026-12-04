@@ -196,6 +196,15 @@ function wordCount(phrase: string): number {
   return phrase.split(/\s+/).filter(Boolean).length;
 }
 
+/** The id as the model may echo it: the CV prints `[c3]`, so brackets and case are tolerated. */
+function callId(id: string): string {
+  return id
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .trim()
+    .toLowerCase();
+}
+
 /**
  * Turns the model's analysis into a stored one: maps the per-call ids of the annotated library
  * (`ids`, library id to `cN`) back to library ids and drops unknown ones, downgrades statuses the
@@ -218,7 +227,7 @@ export function checkAnalysis(
 
     const evidenceIds = [
       ...new Set(
-        row.evidence_ids.map((id) => byCall.get(id.trim())).filter((id) => id !== undefined),
+        row.evidence_ids.map((id) => byCall.get(callId(id))).filter((id) => id !== undefined),
       ),
     ];
     let status = row.status;
