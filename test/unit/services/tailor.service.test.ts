@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { LlmUnavailableError, PiiLeakError } from "../../../src/services/errors";
 import { analysisReply, requirementOut, storedAnalysis } from "../../support/analysis";
-import { item, sampleDocumentV2, sampleLibrary, sampleReplyV2 } from "../../support/career";
+import {
+  item,
+  SAMPLE_IDS,
+  sampleDocumentV2,
+  sampleLibrary,
+  sampleReplyV2,
+} from "../../support/career";
 import { FULL_NAME, failingFactory, JD, resumeSetup } from "../../support/resumes";
 
 const draft = { title: "Backend at Acme", company: "Acme", jobDescription: JD };
@@ -387,5 +393,38 @@ describe("TailorService", () => {
     const accepted = await analysed({ replies: ["{}", writerReply()] }, { requirements });
     await accepted.tailor.generate(accepted.id, { skip: true });
     expect(accepted.calls).toHaveLength(3);
+  });
+
+  it("coverage follows the current document", async () => {
+    const requirements = [
+      requirementOut({ requirement: "Postgres", keywords: ["Postgres"] }),
+      requirementOut({ requirement: "Rust", keywords: ["Rust"] }),
+      requirementOut({ requirement: "Terraform", keywords: ["Terraform"] }),
+    ];
+    const { resumes, tailor, repo } = await resumeSetup();
+    const { id } = await resumes.create(draft);
+    // no analysis, no document
+    expect(tailor.coverage(await resumes.get(id))).toBeNull();
+    // analysis without a document
+    await repo.update(id, { jobAnalysis: storedAnalysis({ requirements }) });
+    expect(tailor.coverage(await resumes.get(id))).toBeNull();
+    // document without an analysis
+    const bare = await resumes.create(draft);
+    await repo.update(bare.id, { structured: sampleDocumentV2() });
+    expect(tailor.coverage(await resumes.get(bare.id))).toBeNull();
+    // both: Postgres and Rust are in the sample document, Terraform is not
+    await repo.update(id, { structured: sampleDocumentV2() });
+    expect(tailor.coverage(await resumes.get(id))).toEqual({
+      evidenced: 3,
+      covered: 2,
+      percent: 67,
+      uncovered: [{ requirement: "Terraform", keywords: ["Terraform"] }],
+    });
+    // removing the card that held Rust lowers it
+    const doc = sampleDocumentV2();
+    await repo.update(id, {
+      structured: { ...doc, items: doc.items.filter((i) => i.sourceId !== SAMPLE_IDS.platform) },
+    });
+    expect(tailor.coverage(await resumes.get(id))).toMatchObject({ covered: 1, percent: 33 });
   });
 });

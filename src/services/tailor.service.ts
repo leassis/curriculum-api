@@ -18,7 +18,7 @@ import {
 } from "./tailor/analysis.js";
 import { ANALYZE_SYSTEM_PROMPT } from "./tailor/analysis-prompt.js";
 import { checkAnswers } from "./tailor/answers.js";
-import { COVERAGE_THRESHOLD, keywordCoverage } from "./tailor/coverage.js";
+import { COVERAGE_THRESHOLD, type Coverage, keywordCoverage } from "./tailor/coverage.js";
 import { annotate } from "./tailor/output.js";
 
 /** One model call, then one more when its output is rejected. */
@@ -143,5 +143,14 @@ export class TailorService {
       }
     }
     return { resume: await this.writer.store(id, chosen), analyzed: false };
+  }
+
+  /**
+   * The editor's Keyword Coverage of the resume's current document; null without a Job Analysis or
+   * a document. It is computed on every call, so card edits move it.
+   */
+  coverage(resume: Resume): Coverage | null {
+    if (!resume.jobAnalysis || !resume.document) return null;
+    return keywordCoverage(resume.document, resume.jobAnalysis.analysis);
   }
 }
