@@ -282,8 +282,8 @@ T21
 
 **Done when**:
 
-- [ ] Tests named in C20, C22..C25 pass
-- [ ] Gate check passes: `pnpm test:unit`
+- [x] Tests named in C20, C22..C25 pass
+- [x] Gate check passes: `pnpm test:unit`
 
 **Tests**: unit
 **Gate**: quick
