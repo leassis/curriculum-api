@@ -134,6 +134,32 @@ describe("resume pipeline routes", () => {
     expect(body).toContain("Write Rust tools Keywords: Rust");
   });
 
+  it("card edits and moves refresh keyword coverage", async () => {
+    const s = await resumeApp({ analysed: true });
+    s.repo.defaultJobAnalysis = storedAnalysis({
+      requirements: [
+        requirementOut({ requirement: "Run on-call", keywords: ["on-call"] }),
+        requirementOut({ requirement: "Write Rust tools", keywords: ["Rust"] }),
+      ],
+    });
+    const { id } = await s.resumes.create(newResume);
+    await s.resumes.generate(id);
+    const page = await (await s.get(`/admin/resumes/${id}`)).text();
+    expect(text(page)).toContain("Keyword coverage: 2 of 2 must-haves (100%)");
+
+    const moved = await send(s, gesture(button(page, "Move Open source CLI up")));
+    expect(moved.status).toBe(200);
+    expect(text(await moved.text())).toContain("Keyword coverage: 2 of 2 must-haves (100%)");
+
+    const form = await (await send(s, gesture(button(page, "Edit Open source CLI")))).text();
+    const edit = tags(form, "form").find((f) => f.attrs["hx-put"]?.includes("/items/"))?.attrs[
+      "hx-put"
+    ];
+    const edited = await s.put(edit ?? "", { ...formFields(form), stack: "Go" });
+    expect(edited.status).toBe(200);
+    expect(text(await edited.text())).toContain("Keyword coverage: 1 of 2 must-haves (50%)");
+  });
+
   it("re-analyze asks for confirmation", async () => {
     const s = await resumeApp({ analysed: true });
     const { id } = await s.resumes.create(newResume);

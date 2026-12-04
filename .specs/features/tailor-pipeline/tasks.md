@@ -712,6 +712,7 @@ Proof: run unit | ✓ resume pipeline views > shows keyword coverage with the un
 
 **C49** - Removing the card that held a keyword lowers the coverage in the returned cards fragment (COV-10, AC 10)
 Proof: run unit | ✓ resume pipeline routes > card edits refresh keyword coverage
+Proof: run unit | ✓ resume pipeline routes > card edits and moves refresh keyword coverage
 
 **C50** - "Re-analyze" carries the confirmation "Re-analyze this job? Your answers to the current questions will be cleared." (REAN-01, AC 1)
 Proof: run unit | ✓ resume pipeline routes > re-analyze asks for confirmation
