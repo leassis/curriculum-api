@@ -313,7 +313,7 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Build gate passes
+- [x] Build gate passes
 
 **Tests**: none
 **Gate**: build
