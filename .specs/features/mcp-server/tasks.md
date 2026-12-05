@@ -149,9 +149,9 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Unknown id, failed assembly and failed assessment each return `{ ok: false, reason }`
-- [ ] Title, organisation, dates and stack come from the library whatever the input says
-- [ ] Quick gate passes; 7+ new unit tests
+- [x] Unknown id, failed assembly and failed assessment each return `{ ok: false, reason }`
+- [x] Title, organisation, dates and stack come from the library whatever the input says
+- [x] Quick gate passes; 7+ new unit tests
 
 **Tests**: unit
 **Gate**: quick
