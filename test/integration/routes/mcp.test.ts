@@ -594,5 +594,62 @@ describe("mcp route", () => {
         }
       }
     });
+
+    it("no read tool returns personal data that was stored outside the MCP write guards", async () => {
+      const { call, services } = await setup();
+      const ADDRESS = "12 Analytical Engine Road";
+      // Saved before its Personal Info Field existed, so no guard saw it.
+      await services.career.add("experience", {
+        title: "Consultant",
+        organisation: "Babbage Ltd",
+        startYear: "2017",
+        endYear: "2019",
+        details: `Worked from ${ADDRESS}.`,
+      });
+      await services.personalInfo.create({
+        key: "ADDRESS",
+        label: "Address",
+        value: ADDRESS,
+        visibility: "print",
+        sortOrder: 3,
+      });
+      // The admin's create path does not guard these fields.
+      const created = await services.resumes.create({
+        title: `For ${FULL_NAME}`,
+        company: `${FULL_NAME} Ltd`,
+        jobDescription: `Dear ${FULL_NAME}, reply to ${EMAIL} or ${PHONE} today.`,
+        recruiterName: FULL_NAME,
+        notes: `Mail ${EMAIL}, ${FULL_NAME.toUpperCase()}`,
+      });
+      const results = [
+        await call("get_career_library"),
+        await call("list_resumes"),
+        await call("get_resume", { id: created.id }),
+        await call("update_resume", { id: created.id, company: "Acme" }),
+      ];
+      for (const result of results) {
+        expect(result.isError).toBeUndefined();
+        const text = JSON.stringify(result);
+        for (const secret of [
+          FULL_NAME,
+          FULL_NAME.toUpperCase(),
+          "Lovelace",
+          EMAIL,
+          PHONE,
+          ADDRESS,
+        ]) {
+          expect(text).not.toContain(secret);
+        }
+      }
+      // The text is still there, with the value replaced.
+      const got = resultJson(results[2] as Awaited<ReturnType<typeof call>>);
+      expect(got.title).toBe("For the Candidate");
+      expect(got.jobDescription).toBe(
+        "Dear the Candidate, reply to [redacted] or [redacted] today.",
+      );
+      expect(resultJson(results[0] as Awaited<ReturnType<typeof call>>).markdown).toContain(
+        "Worked from [redacted].",
+      );
+    });
   });
 });
