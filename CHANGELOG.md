@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.9.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.8.0...curriculum-api-v0.9.0) (2026-12-05)
+
+
+### Features
+
+* **admin:** add the MCP access page ([eaf4711](https://github.com/leassis/curriculum-api/commit/eaf47116a3daf9600aa8a380910fd2b705e967cd))
+* **admin:** show the MCP setup snippets on every visit ([2dc2c60](https://github.com/leassis/curriculum-api/commit/2dc2c60178fb367fccf0558f6ef29cf04c61d8de))
+* **db:** add the mcp_tokens table ([7154ff3](https://github.com/leassis/curriculum-api/commit/7154ff38bf186f8f5014b6126588f9697725d246))
+* **mcp:** create and update tailored resumes over MCP ([82618a4](https://github.com/leassis/curriculum-api/commit/82618a4b77b1b17369933bee7a5218f3641e7502))
+* **mcp:** generate, revoke and verify the MCP token ([a23351d](https://github.com/leassis/curriculum-api/commit/a23351da806b5952b339bc93295da7c5c9fb46e5))
+* **mcp:** serve the career library over MCP ([7ab861a](https://github.com/leassis/curriculum-api/commit/7ab861ae4bdb60fdfb782d97c6478f4aaf9201a3))
+* **mcp:** store the MCP token hash ([42c1030](https://github.com/leassis/curriculum-api/commit/42c1030246ab6bf3c07d0d7548226d2cff0bf432))
+* **resumes:** create a resume from an agent's tailored document ([2490a65](https://github.com/leassis/curriculum-api/commit/2490a651380d960b4fd8c1d0d6dc7d96ee6951dc))
+* **resumes:** update a resume from an agent ([2c8487d](https://github.com/leassis/curriculum-api/commit/2c8487d9df76ef5fd956e006927e7adcb19f1163))
+* **tailor:** accept an agent's job analysis and confirmed facts ([b8944c3](https://github.com/leassis/curriculum-api/commit/b8944c394a0622edd9f4bfb0899f6a3abd7651f9))
+* **tailor:** assemble an agent's tailored document under the tailor rules ([d6bbf0f](https://github.com/leassis/curriculum-api/commit/d6bbf0f360b67cc4d5cc543d1841edeb0ea6c229))
+
+
+### Bug Fixes
+
+* **mcp:** log tool calls the SDK rejects ([d78e7a3](https://github.com/leassis/curriculum-api/commit/d78e7a381066457fe7ea95ed9d2bfe23fbef1c83))
+* **mcp:** redact personal data from every tool result ([4354149](https://github.com/leassis/curriculum-api/commit/435414983fda81fb413b43c9dc214c08a9d83d8f))
+
 ## [0.8.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.7.0...curriculum-api-v0.8.0) (2026-12-05)
 
 
