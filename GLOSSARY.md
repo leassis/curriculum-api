@@ -185,3 +185,11 @@ _Avoid_: Filter, sanitizer
 **Settings Override**:
 A model ID, limit, temperature or reasoning effort stored in the database that wins over the deployment configuration (or, for reasoning effort, the code default) without a redeploy.
 _Avoid_: Config (for DB values), env
+
+**MCP Server**:
+The `/mcp` endpoint where the Owner's own agent (Claude Code, Gemini CLI) reads the Career Library and creates and updates Tailored Resumes over HTTP, so the agent's model writes the resume instead of the app's tailor. It never returns a Personal Info Field value and applies the tailor's rules to what it stores.
+_Avoid_: Agent API, plugin
+
+**MCP Token**:
+The one bearer token that lets an agent call the MCP Server. The Owner generates it on the admin MCP access page, sees it once, and only its SHA-256 hash is stored; generating again or revoking stops the old one at once.
+_Avoid_: API key, access key, password

@@ -70,6 +70,30 @@ Migration `0004` drops the generated markdown of every Tailored Resume (and clea
 - `/api/openapi.json` - OpenAPI document
 - Public chat: `POST /api/public/session` then `POST /api/public/chat`, `GET /api/public/profile`
 - Recruiter link: `/r/:token` on the site origin; API at `/api/r/:token` (`GET`, `POST /session`, `POST /chat`)
+- MCP server: `POST /mcp` (bearer token from `/admin/mcp`), see [Connect an agent over MCP](#connect-an-agent-over-mcp)
+
+## Connect an agent over MCP
+
+The app serves an [MCP](https://modelcontextprotocol.io) server at `POST <basePath>/mcp` (Streamable HTTP, stateless, JSON responses) so your own agent can read the Career Library and write Tailored Resumes with its own model, with no OpenRouter call.
+
+1. Sign in to the admin, open **MCP access** and use **Generate token**. The token is shown once and only its hash is stored; generating again or **Revoke** stops the old one at once.
+2. Add the server to your agent with the commands the page shows:
+
+   ```bash
+   # Claude Code
+   claude mcp add --transport http curriculum https://your-site.example/mcp \
+     --header "Authorization: Bearer <token>"
+   ```
+
+   ```json
+   // Gemini CLI, settings.json
+   { "mcpServers": { "curriculum": {
+     "httpUrl": "https://your-site.example/mcp",
+     "headers": { "Authorization": "Bearer <token>" }
+   } } }
+   ```
+
+Six tools are listed: `get_career_library`, `save_career_library` (the Career Items markdown of the admin editor), `list_resumes`, `get_resume`, `create_resume` and `update_resume`. Item ids are Career Item ids from `get_career_library`; title, organisation, dates and Tech stack of a resume item are copied from the library, and any text with your full name or a Personal Info Field value is rejected. No tool returns personal data. A resume created over MCP records its model as `mcp:<client>`, taken from the client's `User-Agent` (`mcp:unknown` without one). Each tool call logs only its name, outcome and duration.
 
 ## Custom print templates
 
