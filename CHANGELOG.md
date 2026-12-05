@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.8.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.7.0...curriculum-api-v0.8.0) (2026-12-05)
+
+
+### Features
+
+* **admin:** analyze the job when a resume is created ([bb684d5](https://github.com/leassis/curriculum-api/commit/bb684d51b419ccac01bd53586feedfdf78e59531))
+* **admin:** generate the resume from the clarifying answers ([4c708df](https://github.com/leassis/curriculum-api/commit/4c708dfe81b2ae6868c0076f5f3522da3d729698))
+* **admin:** show keyword coverage on the resume cards ([8d56500](https://github.com/leassis/curriculum-api/commit/8d565003c4b349532b8faeef764f844163bcd463))
+* **admin:** show the clarifying questions ([02a3931](https://github.com/leassis/curriculum-api/commit/02a39318777767ac96be93023ca629cd0fd089c3))
+* **admin:** show the job analysis model on the settings page ([016cfce](https://github.com/leassis/curriculum-api/commit/016cfcef3570fbebe59c2505a0dd77082e6934c3))
+* **admin:** show the job analysis panel ([535b709](https://github.com/leassis/curriculum-api/commit/535b709183fce52d22d9061a14c061faa82c52ef))
+* **admin:** split the resume editor into tabs ([97c4511](https://github.com/leassis/curriculum-api/commit/97c4511c3507d743ac55607e731e4a360b0470af))
+* **admin:** toast when a resume is generated ([e403b2e](https://github.com/leassis/curriculum-api/commit/e403b2e5c0e321d11fee1cf5a6ec3a2f30f0f6ba))
+* **config:** accept an analyze model and temperature ([6ecf0b2](https://github.com/leassis/curriculum-api/commit/6ecf0b275e11d71394e632aba650ce5f75ec3e65))
+* **db:** add job_analysis to tailored resumes ([2b18efb](https://github.com/leassis/curriculum-api/commit/2b18efb11c292ca4ba4c6c4eaaa8a5916feffc99))
+* **examples:** read MODEL_ANALYZE and TEMPERATURE_ANALYZE ([ec0b9ac](https://github.com/leassis/curriculum-api/commit/ec0b9accb674cdf594261f7b0861049b79c841d8))
+* **llm:** log the reasoning effort on failed and stopped calls ([d9e1109](https://github.com/leassis/curriculum-api/commit/d9e1109dbbe5a0fed011fa55103df6abb0992095))
+* **settings:** add the analyze model area ([e8c3fa1](https://github.com/leassis/curriculum-api/commit/e8c3fa1680022289d74d350923808a93f38a847e))
+* **tailor:** add the job analysis prompt ([ea19334](https://github.com/leassis/curriculum-api/commit/ea19334d8af53cf929aa4d8c82b694cf884e362d))
+* **tailor:** add the job analysis schema and checks ([9a5ae2e](https://github.com/leassis/curriculum-api/commit/9a5ae2ed39fc81049e6a7d913c519a0b8e1e0a31))
+* **tailor:** add the pipeline writing rules ([ac70426](https://github.com/leassis/curriculum-api/commit/ac7042666818391bdd7283d3aacc15a18bdec4d7))
+* **tailor:** analyze a job description before writing ([bc0e6d3](https://github.com/leassis/curriculum-api/commit/bc0e6d355f935ea4bb348436fab58243a7779ab2))
+* **tailor:** check answers into confirmed facts ([ef06fa1](https://github.com/leassis/curriculum-api/commit/ef06fa1eeaf7aa9c65d596f4bc5ec47442081157))
+* **tailor:** compute keyword coverage ([94a8ff1](https://github.com/leassis/curriculum-api/commit/94a8ff1a05fd2e52750d2cd539e8062dedaf47c2))
+* **tailor:** expose keyword coverage for the editor ([40dfb0f](https://github.com/leassis/curriculum-api/commit/40dfb0fbd858f263ce06c02c9163080fcc58e88c))
+* **tailor:** render the job analysis block ([9620f65](https://github.com/leassis/curriculum-api/commit/9620f65515ff76b3ab5a9dc040dfeb2146801262))
+* **tailor:** write the resume from the job analysis ([b1463db](https://github.com/leassis/curriculum-api/commit/b1463db6f16464e380d0df2b755ad8fc359f88f6))
+
+
+### Bug Fixes
+
+* **admin:** toast when resume generation fails ([6261774](https://github.com/leassis/curriculum-api/commit/6261774b41706cbcb8045d006c1fd76af7cc1478))
+* **resumes:** redact the full name from the job description before writing ([6ed0e62](https://github.com/leassis/curriculum-api/commit/6ed0e62a491d178bb7eb31e22b6f487271a78ab2))
+* **tailor:** accept bracketed and upper case evidence ids ([05b3415](https://github.com/leassis/curriculum-api/commit/05b3415a7152e3f76d1f9d4e0b31269d1a629f32))
+* **tailor:** name library items instead of ids in the analysis text ([2ce0cf4](https://github.com/leassis/curriculum-api/commit/2ce0cf44ed0493c6b9cea34cff7ce91edf12f4d0))
+* **tailor:** raise the writer and analysis output budgets ([55d4e25](https://github.com/leassis/curriculum-api/commit/55d4e25a7bd79eb97301bc1065a9d0229bc418aa))
+* **tailor:** redact the full name from the job description before analysis ([315b25d](https://github.com/leassis/curriculum-api/commit/315b25d7f5216095a0bdf486c52305416dd8f774))
+
 ## [0.7.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.6.0...curriculum-api-v0.7.0) (2026-11-29)
 
 
