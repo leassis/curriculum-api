@@ -232,8 +232,8 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Integration tests drive JSON-RPC over `app.request("/mcp")` with a generated token
-- [ ] Full gate passes; 12+ new integration tests
+- [x] Integration tests drive JSON-RPC over `app.request("/mcp")` with a generated token
+- [x] Full gate passes; 12+ new integration tests
 
 **Tests**: integration
 **Gate**: full
@@ -469,7 +469,7 @@ Proof: run int | ✓ mcp route > create_resume > with a job analysis the editor 
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** batch 1 (T1-T7, sonnet worker) at the specs commit on `feat/mcp-server`
+**Dispatched:** batch 1 (T1-T7, sonnet worker) at d6419ca - returned, e87d147..d7d12e0; batch 2 (T8-T12, sonnet worker) at d7d12e0
 **Walked:** none
 
 ---

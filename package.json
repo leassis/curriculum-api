@@ -57,6 +57,7 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.3",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@openrouter/ai-sdk-provider": "3.1.0",
     "ai": "7.0.180",
     "bcryptjs": "3.0.3",

@@ -5,6 +5,7 @@ import { createContainer, type Services } from "./container.js";
 import type { Env } from "./env.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { healthRouter } from "./routes/health.js";
+import { mcpHandler } from "./routes/mcp.js";
 import { mountOpenApi } from "./routes/openapi.js";
 import { publicRouter } from "./routes/public.js";
 import { recruiterRouter } from "./routes/recruiter.js";
@@ -62,6 +63,7 @@ export function buildApp(config: ResolvedConfig, services: Services, extend?: Ex
     await next();
   });
   routes.route("/api", api);
+  routes.all("/mcp", mcpHandler);
   // Internal page: only redirects into `/admin`, where the admin session is checked.
   routes.get("/r/:token", (c) => {
     c.header("Cache-Control", "no-store");
