@@ -173,7 +173,7 @@
 - **Date**: 2026-12-04
 - **Status**: active (AD-021)
 
-### AD-021
+### AD-022
 - **Decision**: A resume written through MCP stores its model as `mcp:<product token of the User-Agent>` (`claude-code/2.1.0 (cli)` gives `mcp:claude-code`; characters outside `[A-Za-z0-9_.-]` removed, at most 40), or `mcp:unknown` without a User-Agent. Amends `mcp-server` MCP-25, which read the name from the MCP `initialize` request.
 - **Reason**: `/mcp` is stateless, so a `tools/call` never sees the `initialize` that carried `clientInfo`, and the SDK rejects an `initialize` batched with other messages. Question: "Accept that as the spec?" Option chosen: "Accept User-Agent (Recommended)".
 - **Trade-off**: A client that sends no or a generic User-Agent shows as `mcp:unknown` or under that generic name.

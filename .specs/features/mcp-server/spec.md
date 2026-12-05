@@ -44,7 +44,7 @@ The app tailors resumes with a cheap OpenRouter model chosen for cost. The Owner
 | Write scope | Library markdown, resume create and update (document, Assessment, Short Job Description, Job Link, Recruiter Name, Resume Notes, title, company, Job Description) | User picked "Assessment + Short JD" and "Tracking fields", and the markdown write for the library | y |
 | Library write | `save_career_library` takes the same markdown the admin's markdown editor saves and replaces the Career Items through `CareerService.saveMarkdown`; Profile text (headline, summary, Additional Information) is read-only through MCP | User: "full write but mcp will use the mardown write"; that markdown holds items only | y |
 | Header fields of a resume created through MCP | All Personal Info Fields, as when the admin form offers none | Same default the create flow stores today; the Owner changes it in the editor | y |
-| Resume `model` value | The product token of the `User-Agent` (e.g. `claude-code`), prefixed `mcp:`; `mcp:unknown` when absent (AD-021, replaces "from the `initialize` request") | The editor shows which model wrote a resume; this tells MCP resumes apart | y |
+| Resume `model` value | The product token of the `User-Agent` (e.g. `claude-code`), prefixed `mcp:`; `mcp:unknown` when absent (AD-022, replaces "from the `initialize` request") | The editor shows which model wrote a resume; this tells MCP resumes apart | y |
 | Assessment through MCP | Optional on create and update; when given it must pass the same checks as the tailor's (score 0-100, rationale non-empty); when absent on create the resume has none | User picked "Assessment + Short JD" | y |
 | Throttling the token | None | The token is 256 bits of randomness; guessing is not feasible, and the admin login throttle protects the password, not this | y |
 | Job Analysis input shape | Same fields as the analysis model's output (`JobAnalysisOutputSchema`), with library item ids in `evidence_ids`; question ids `q1..q5` assigned in order, as the analysis step does | Same check (`checkAnalysis`) as the app's analysis; user: "podemos adicionar job analysis como corpo na criacao do resume?" | y |
@@ -76,6 +76,7 @@ The app tailors resumes with a cheap OpenRouter model chosen for cost. The Owner
 8. The system SHALL compare token hashes in constant time.
 9. WHEN an MCP client sends `initialize` then `tools/list` with a valid token THEN the system SHALL list the tools `get_career_library`, `save_career_library`, `list_resumes`, `get_resume`, `create_resume` and `update_resume`, each with a description and a JSON input schema.
 10. WHILE the admin bundle is not loaded the system SHALL still serve `/mcp`.
+11. WHILE a token exists the MCP access page SHALL show the Claude Code command and the Gemini CLI `settings.json` snippet with the `/mcp` URL and the literal `<your token>` in place of the token, on every visit.
 
 **Independent Test**: Generate a token in the admin, run `claude mcp add` with the shown command, and see the six tools listed; revoke it and see 401.
 
@@ -116,7 +117,7 @@ The app tailors resumes with a cheap OpenRouter model chosen for cost. The Owner
 7. WHERE `create_resume` is given a company, Job Link, Recruiter Name or Resume Notes the system SHALL store them under the admin's validation (Job Link starts with `http://` or `https://`; 2000, 200 and 10000 characters at most).
 8. WHERE `create_resume` is given an Assessment (score, rationale, Missing Skills, Omissions) the system SHALL store it when it passes the tailor's Assessment checks, and return a tool error storing nothing when it does not.
 9. WHERE `create_resume` is given a Short Job Description the system SHALL store it when it holds at most 2000 characters, and return a tool error storing nothing when it holds more.
-10. WHEN a resume is created through MCP THEN the system SHALL store its model as `mcp:<client name>`, the client name being the product token of the request's `User-Agent` (characters outside `[A-Za-z0-9_.-]` removed, at most 40), or `mcp:unknown` when there is none (AD-021).
+10. WHEN a resume is created through MCP THEN the system SHALL store its model as `mcp:<client name>`, the client name being the product token of the request's `User-Agent` (characters outside `[A-Za-z0-9_.-]` removed, at most 40), or `mcp:unknown` when there is none (AD-022).
 11. WHEN a resume is created through MCP THEN the system SHALL store all Personal Info Fields as its header fields.
 
 **Independent Test**: In Claude Code, run the tailor skill on a job ad, call `create_resume`, open the returned URL and see the resume with its Fit Score and Short Job Description.
@@ -188,6 +189,7 @@ The app tailors resumes with a cheap OpenRouter model chosen for cost. The Owner
 | MCP-09 | P1: Connect - initialize + tools/list six tools | Design | Pending |
 | MCP-10 | P1: Connect - works without admin bundle | Design | Pending |
 | MCP-11 | P1: Library - get_career_library | Design | Pending |
+| MCP-42 | P1: Connect - setup snippets with placeholder on every visit | Design | Pending |
 | MCP-12 | P1: Library - no personal data in any result | Design | Pending |
 | MCP-13 | P1: Library - save_career_library replaces items | Design | Pending |
 | MCP-14 | P1: Library - parse error unchanged | Design | Pending |
@@ -219,7 +221,7 @@ The app tailors resumes with a cheap OpenRouter model chosen for cost. The Owner
 | MCP-40 | P1: Analysis - PII in analysis rejected | Design | Pending |
 | MCP-41 | P1: Analysis - editor shows questions, facts, coverage | Design | Pending |
 
-**Coverage:** 41 total, 0 mapped to tasks, 41 unmapped ⚠️ (tasks not written yet)
+**Coverage:** 42 total, 0 mapped to tasks, 42 unmapped ⚠️ (tasks not written yet)
 
 ---
 
@@ -227,7 +229,7 @@ The app tailors resumes with a cheap OpenRouter model chosen for cost. The Owner
 
 - User, 2026-12-04: "eu posso carregar o curriculum usar como input no tailor-resume skill [...] para isso eu preciso de um MCP da app"
 - User: "a ideia é criar um resume la"; "eu nao queria conectar direto no banco, eu queria que fosse por http a gente gera um auth bearer token"; "escopo: curriculum e resume full write"
-- User answers: token "Admin page (Recommended)"; resume rules "Enforce same rules (Recommended)"; personal data "Keep out + keep guard (Recommended)"; write scope "Assessment + Short JD, Tracking fields"; library "full write but mcp will use the mardown write"; then "podemos adicionar job analysis como corpo na criacao do resume?", facts "Analysis + facts", read back "Yes, return both (Recommended)"
+- User answers: token "Admin page (Recommended)"; resume rules "Enforce same rules (Recommended)"; personal data "Keep out + keep guard (Recommended)"; write scope "Assessment + Short JD, Tracking fields"; library "full write but mcp will use the mardown write"; then "podemos adicionar job analysis como corpo na criacao do resume?", facts "Analysis + facts", read back "Yes, return both (Recommended)"; after the walk: "we should be able to see again how to configure the token in other agents. now it a single view", setup view "Snippets with placeholder (Recommended)"
 - `GLOSSARY.md` - Career Library, Tailored Resume, Resume Document, Assessment, Short Job Description, Job Link, Recruiter Name, Resume Notes, Personal Info Field
 - `src/services/career.service.ts` (`saveMarkdown`, PII guard), `src/services/resume.service.ts` (`generate`, `create`, tracking limits), `src/services/tailor/{output,finish,assemble}.ts` (tailor rules), `src/services/tailor/{analysis,answers,coverage}.ts` (Job Analysis, Confirmed Facts, Keyword Coverage)
 

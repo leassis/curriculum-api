@@ -70,7 +70,7 @@ T8 → T9 → T10
 ### Phase 4: Admin page and docs
 
 ```
-T11 → T12
+T11 → T12 → T13
 ```
 
 ---
@@ -320,6 +320,25 @@ T11 → T12
 
 **Commit**: `docs(mcp): document connecting an agent over MCP`
 
+### T13: Setup snippets on every visit
+
+**What**: While a token exists, `/admin/mcp` shows the Claude Code command and Gemini snippet with the literal `<your token>` and the `/mcp` URL on every GET; the real token still appears only in the Generate response.
+**Where**: `src/admin/mcp/view.tsx` (+ `src/admin/mcp/routes.ts` if the URL needs passing)
+**Depends on**: T12
+**Reuses**: the snippet markup T11 renders after Generate
+**Requirement**: MCP-42
+
+**Done when**:
+
+- [ ] Integration test: after Generate, a later GET shows both snippets with `<your token>` and not the token
+- [ ] No-token state shows no snippets
+- [ ] Full gate passes; 1+ new integration test
+
+**Tests**: integration
+**Gate**: full
+
+**Commit**: `feat(admin): show the MCP setup snippets on every visit`
+
 ---
 
 ## Checks
@@ -462,14 +481,17 @@ Proof: run unit | ✓ agentAnalysis > rejects personal data in the analysis
 **C46** - An MCP resume with analysis and document shows questions, facts and Keyword Coverage in the editor, and get_resume returns them (MCP-41, Analysis AC 8)
 Proof: run int | ✓ mcp route > create_resume > with a job analysis the editor shows questions, facts and coverage
 
+**C47** - While a token exists every visit to the MCP access page shows both setup snippets with `<your token>` and the `/mcp` URL, never the token (MCP-42, AC 11)
+Proof: run int | ✓ admin mcp page > shows the setup snippets with a token placeholder on every visit
+
 ---
 
 ## Handoff
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** none
-**Dispatched:** batch 1 (T1-T7, sonnet worker) at d6419ca - returned, e87d147..d7d12e0; batch 2 (T8-T12, sonnet worker) at d7d12e0 - returned, e54a245..905fcfc; Verifier at HEAD after the walk commit
+**Settled mid-build:** 2026-12-05 - user: "we should be able to see again how to configure the token in other agents. now it a single view"; chose "Snippets with placeholder (Recommended)": while a token exists the MCP access page always shows the Claude Code command and Gemini snippet with `<your token>` in place of the token; the real token still shows once. Recorded as MCP-42 (Connect AC 11), C47, T13.
+**Dispatched:** batch 1 (T1-T7, sonnet worker) at d6419ca - returned, e87d147..d7d12e0; batch 2 (T8-T12, sonnet worker) at d7d12e0 - returned, e54a245..905fcfc; Verifier at 179e2c2 - returned, 4a8b7d5 (FAIL, F1-F4); fix worker (sonnet) for F1-F3, partly checks and T13
 **Walked:** 2026-12-05, dev server `pnpm dev` (localhost:3001, dev DB migrated to 0011), Owner signed in at `/admin/login`, viewport 1280x900. Connect (P1): `/admin/mcp` showed "No token yet" + Generate token; Generate showed the token once with the Claude Code command and Gemini `settings.json` snippet (URL `http://localhost:3001/mcp`) and Created / Last used "Never"; a later GET showed Created and Last used only, no token. With that token over HTTP (User-Agent `claude-code/2.1.0 (cli)`): `initialize` answered protocol 2025-06-18; `tools/list` gave the six tools; no token -> 401; GET -> 405. Library (P1): `get_career_library` returned headline, summary, additionalInformation, markdown and 27 items with ids. Create + Analysis (P1): `create_resume` with tailored document, Job Analysis, answer q1, assessment 70 and short JD returned id + editorUrl; the editor (`/admin/resumes/5b66c8a5-bb18-4ec9-aad0-f88f646c614d`, title "MCP walk test", kept in the dev DB) showed `mcp:claude-code`, Fit 70, two Early Career roles, Questions 1/1 answered, Keyword coverage 1/1. Revoke (P1): Revoke asked "Revoke the token? Agents that use it lose access at once."; confirming showed the no-token state and the old token then got 401 with `WWW-Authenticate: Bearer`. P2 update/list/get not walked by hand (covered by integration tests).
 
 ---
@@ -482,7 +504,7 @@ Phase 1 → Phase 2 → Phase 3 → Phase 4
 Phase 1:  T1 ------→ T2 ------→ T3
 Phase 2:  T4 ------→ T5 ------→ T6 ------→ T7
 Phase 3:  T8 ------→ T9 ------→ T10
-Phase 4:  T11 -----→ T12
+Phase 4:  T11 -----→ T12 -----→ T13
 ```
 
 Execution is strictly sequential. 12 tasks pack into two batches (Phases 1-2: 7 tasks; Phases 3-4: 5 tasks), so Execute starts with the sub-agent offer.
