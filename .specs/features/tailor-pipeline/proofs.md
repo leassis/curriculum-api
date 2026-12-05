@@ -1,9 +1,9 @@
 # tailor-pipeline proofs
 
-**HEAD**: 97c4511
+**HEAD**: f903f40
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 85 pass, 1 fail
+**Result**: 86 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -44,7 +44,7 @@
 | C24 | `run unit / ✓ resume pipeline routes > rejects an answer with the full name with 400 and no model call` | pass |
 | C25 | `run unit / ✓ confirmed facts > renders each fact as a question and answer in the block` | pass |
 | C26 | `run unit / ✓ TailorService > never writes confirmed facts to the career library` | pass |
-| C27 | `run unit / ✓ resume pipeline views > collapses the answered questions once a document exists` | **no test ran** |
+| C27 | `run unit / ✓ resume pipeline views > marks each question answered or open and regenerates with answers once a ` | pass |
 | C28 | `run unit / ✓ job analysis > renders the writer block without questions` | pass |
 | C29 | `run unit / ✓ pipeline rules > treats confirmed facts as cv facts` | pass |
 | C30 | `run unit / ✓ pipeline rules > mirrors verbs and ats phrases only with support` | pass |
@@ -108,30 +108,30 @@
  ✓ |unit| test/unit/services/tailor/pipeline-rules.test.ts > pipeline rules > adds the positioning rule only with a positioning fact 0ms
  ✓ |unit| test/unit/examples/node-server.test.ts > node example > uses port 3001 and insecure cookies 1ms
  ✓ |unit| test/unit/examples/node-server.test.ts > node example > reads MODEL_ANALYZE and TEMPERATURE_ANALYZE 0ms
- ✓ |unit| test/unit/examples/node-server.test.ts > node example > documents MODEL_ANALYZE and TEMPERATURE_ANALYZE in .env.example and the README 2ms
+ ✓ |unit| test/unit/examples/node-server.test.ts > node example > documents MODEL_ANALYZE and TEMPERATURE_ANALYZE in .env.example and the README 0ms
 
  Test Files  72 passed (72)
       Tests  843 passed (843)
-   Start at  09:05:52
-   Duration  6.75s (import 70%, tests 25%, transform 4%, worker 1%)
+   Start at  09:06:23
+   Duration  6.69s (import 70%, tests 25%, transform 3%, worker 1%)
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores and reads job_analysis 44ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > lists newest first 14ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores headerFields on insert and reads them back unchanged 15ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores and updates the tracking fields 16ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > inserts, finds, updates and deletes a resume 21ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > reads custom instructions as empty by default 33ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores and updates custom instructions 35ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores null and array header fields 17ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > deletes a resume linked to a recruiter chat and nulls the link 16ms
- ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > writes and reads back the resume document 18ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores and reads job_analysis 41ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > lists newest first 18ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores headerFields on insert and reads them back unchanged 17ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores and updates the tracking fields 24ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > inserts, finds, updates and deletes a resume 26ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > reads custom instructions as empty by default 12ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores and updates custom instructions 11ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > stores null and array header fields 14ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > deletes a resume linked to a recruiter chat and nulls the link 12ms
+ ✓ |integration| test/integration/repositories/resume.repository.test.ts > resume repository > writes and reads back the resume document 15ms
 
  Test Files  1 passed (1)
       Tests  10 passed (10)
-   Start at  09:05:59
-   Duration  2.66s (import 49%, tests 49%, transform 2%, worker 1%)
+   Start at  09:06:31
+   Duration  2.63s (import 55%, tests 43%, transform 2%, worker 1%)
 ```
