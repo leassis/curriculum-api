@@ -24,6 +24,7 @@ const TABLES = [
   "recruiter_chat_messages",
   "public_usage",
   "admin_login_attempts",
+  "mcp_tokens",
 ];
 
 /** Wipes the run's Testcontainers postgres container data (never the dev database: its URL is injected by global setup). */
