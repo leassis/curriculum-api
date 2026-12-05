@@ -415,6 +415,23 @@ describe("mcp route", () => {
       expect(await modelOf(await ctx.call("create_resume", args))).toBe("mcp:unknown");
     });
 
+    it("keeps only letters, digits, dots, dashes and underscores of the client name, at most 40", async () => {
+      const ctx = await setup();
+      const args = await resumeArgs(ctx);
+      const modelFor = async (userAgent: string) => {
+        const result = await ctx.call("create_resume", args, {
+          authorization: `Bearer ${ctx.token}`,
+          "user-agent": userAgent,
+        });
+        return (await ctx.services.resumes.get(resultJson(result).id)).model;
+      };
+      expect(await modelFor("a<b>c;d/1")).toBe("mcp:abcd");
+      expect(await modelFor("@scope/pkg 1.0")).toBe("mcp:scope");
+      expect(await modelFor("my_client-2.x/1")).toBe("mcp:my_client-2.x");
+      expect(await modelFor("<>;/1")).toBe("mcp:unknown");
+      expect(await modelFor(`${"x".repeat(60)}/1`)).toBe(`mcp:${"x".repeat(40)}`);
+    });
+
     it("rejects an unknown library id and a failed check, storing nothing", async () => {
       const ctx = await setup();
       const args = await resumeArgs(ctx);

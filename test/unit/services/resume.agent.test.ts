@@ -70,6 +70,34 @@ describe("resume agent writes", () => {
     expect(marked).toEqual([SAMPLE_IDS.initech]);
   });
 
+  it("createFromAgent marks early career by the settings year", async () => {
+    const earlyFor = async (year: string) => {
+      const { resumes, settingsRepo } = await resumeSetup();
+      settingsRepo.rows[EARLY_CAREER_YEAR_KEY] = year;
+      const created = await resumes.createFromAgent(input(), MODEL);
+      return created.document?.items.filter((i) => i.earlyCareer).map((i) => i.sourceId);
+    };
+    // Initech ends in 2020; Globex is current and never early.
+    expect(await earlyFor("2019")).toEqual([]);
+    expect(await earlyFor("2020")).toEqual([SAMPLE_IDS.initech]);
+    expect(await earlyFor("2021")).toEqual([SAMPLE_IDS.initech]);
+  });
+
+  it("createFromAgent rejects a failed tailor check and stores nothing", async () => {
+    const { resumes, repo } = await resumeSetup();
+    const first = input().tailored.items[0] as AgentResumeInput["tailored"]["items"][number];
+    const twice = input({ tailored: { ...input().tailored, items: [first, first] } });
+    const duplicate = await rejected(resumes.createFromAgent(twice, MODEL));
+    expect(duplicate.message).toContain("Tailored document rejected");
+    expect(duplicate.message).toContain("twice");
+    const tooLong = input({ tailored: { ...input().tailored, headline: "x".repeat(201) } });
+    const limits = await rejected(resumes.createFromAgent(tooLong, MODEL));
+    expect(limits.message).toContain("Tailored document rejected");
+    expect(limits.message).toContain("limits");
+    expect(repo.rows).toEqual([]);
+    expect(repo.inserts).toBe(0);
+  });
+
   it("createFromAgent rejects an unknown library id and stores nothing", async () => {
     const { resumes, repo } = await resumeSetup();
     const bad = input({
