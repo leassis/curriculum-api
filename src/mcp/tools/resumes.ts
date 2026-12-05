@@ -74,7 +74,7 @@ function summary(r: Resume) {
 }
 
 export function registerResumeTools(server: McpServer, ctx: McpContext): void {
-  const { services, logger } = ctx;
+  const { services } = ctx;
   const editorUrl = (id: string) => `${ctx.origin}${ctx.basePath}/admin/resumes/${id}`;
 
   server.registerTool(
@@ -84,7 +84,7 @@ export function registerResumeTools(server: McpServer, ctx: McpContext): void {
         "List the Tailored Resumes, newest first, each with its id, title, company, Fit Score, model and last update time.",
     },
     () =>
-      runTool(logger, "list_resumes", async () => ({
+      runTool(ctx, "list_resumes", async () => ({
         resumes: (await services.resumes.list()).map(summary),
       })),
   );
@@ -97,7 +97,7 @@ export function registerResumeTools(server: McpServer, ctx: McpContext): void {
       inputSchema: { id: z.string().describe("The resume id, from list_resumes") },
     },
     ({ id }) =>
-      runTool(logger, "get_resume", async () => {
+      runTool(ctx, "get_resume", async () => {
         const r = await services.resumes.get(id);
         return {
           ...summary(r),
@@ -148,7 +148,7 @@ export function registerResumeTools(server: McpServer, ctx: McpContext): void {
       },
     },
     (args) =>
-      runTool(logger, "create_resume", async () => {
+      runTool(ctx, "create_resume", async () => {
         const input: AgentResumeInput = {
           title: args.title,
           jobDescription: args.job_description,
@@ -188,7 +188,7 @@ export function registerResumeTools(server: McpServer, ctx: McpContext): void {
       },
     },
     (args) =>
-      runTool(logger, "update_resume", async () => {
+      runTool(ctx, "update_resume", async () => {
         const patch: AgentResumePatch = {
           title: args.title,
           jobDescription: args.job_description,
