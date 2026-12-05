@@ -9,7 +9,7 @@ const TOAST_JS_VERSION = (() => {
   return (h >>> 0).toString(16);
 })();
 
-export type Section = "profile" | "settings" | "personal-info" | "resumes" | "chats";
+export type Section = "profile" | "settings" | "personal-info" | "resumes" | "chats" | "mcp";
 
 export interface LayoutProps {
   title: string;
@@ -45,6 +45,7 @@ const NAV_ICON_PATHS: Record<Section, string[]> = {
     "M16 17H8",
   ],
   chats: ["M7.9 20A9 9 0 1 0 4 16.1L2 22z"],
+  mcp: ["M2 12h4", "M18 12h4", "M6 8h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H6z", "M9 8V5", "M13 8V5"],
 };
 
 const NavIcon: FC<{ name: Section }> = ({ name }) => (
@@ -137,6 +138,10 @@ export const Layout: FC<PropsWithChildren<LayoutProps>> = ({
                 <a href={`${admin}/chats`}>
                   <NavIcon name="chats" />
                   Chats
+                </a>
+                <a href={`${admin}/mcp`}>
+                  <NavIcon name="mcp" />
+                  MCP access
                 </a>
               </nav>
               <div class="sidebar-foot">

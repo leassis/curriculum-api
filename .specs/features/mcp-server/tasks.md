@@ -292,9 +292,9 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Integration tests cover each control and state, and that the token never appears on a later GET
+- [x] Integration tests cover each control and state, and that the token never appears on a later GET
 - [ ] Browser walk: generate, copy, revoke at 1280 px
-- [ ] Full gate passes; 6+ new integration tests
+- [x] Full gate passes; 6+ new integration tests
 
 **Tests**: integration
 **Gate**: full
