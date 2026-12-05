@@ -252,8 +252,8 @@ T11 → T12
 
 **Done when**:
 
-- [ ] `tools/list` returns exactly the six tools with descriptions and input schemas
-- [ ] Full gate passes; 10+ new integration tests
+- [x] `tools/list` returns exactly the six tools with descriptions and input schemas
+- [x] Full gate passes; 10+ new integration tests
 
 **Tests**: integration
 **Gate**: full

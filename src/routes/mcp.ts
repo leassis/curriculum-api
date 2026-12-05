@@ -12,7 +12,13 @@ export const mcpHandler: Handler<Env> = async (c) => {
   if (!(await services.mcpToken.verify(c.req.header("Authorization")))) {
     return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
   }
-  const server = buildMcpServer({ services, logger: console });
+  const server = buildMcpServer({
+    services,
+    logger: console,
+    basePath: c.var.config.basePath,
+    origin: new URL(c.req.url).origin,
+    userAgent: c.req.header("User-Agent"),
+  });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

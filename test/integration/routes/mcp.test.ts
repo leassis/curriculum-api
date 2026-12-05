@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { analysisReply, requirementOut } from "../../support/analysis";
 import { resetDb, testDb } from "../../support/db";
 import { mcpApp, resultJson } from "../../support/mcp";
 
@@ -51,6 +52,48 @@ async function setup() {
     sortOrder: 2,
   });
   return ctx;
+}
+
+type Setup = Awaited<ReturnType<typeof setup>>;
+
+/** A `create_resume` argument set naming the two library items, with text the agent wrote. */
+async function resumeArgs({ services }: Setup, extra: Record<string, unknown> = {}) {
+  const [work, school] = (await services.career.library()).items;
+  return {
+    title: "Backend at Acme",
+    company: "Acme",
+    job_description: "Senior backend engineer, TypeScript and Postgres.",
+    tailored: {
+      headline: "Backend engineer",
+      summary: "Ten years building payment systems.",
+      items: [
+        {
+          source_id: work?.id,
+          text: "Led the platform team.",
+          bullets: ["Cut p99 latency by 40%"],
+          skills: ["TypeScript"],
+        },
+        { source_id: school?.id, text: "", bullets: [], skills: [] },
+      ],
+      skill_groups: [],
+    },
+    ...extra,
+  };
+}
+
+/** The agent's Job Analysis of `resumeArgs`, with library ids as evidence. */
+async function jobAnalysisArgs({ services }: Setup) {
+  const work = (await services.career.library()).items[0]?.id as string;
+  return analysisReply({
+    requirements: [
+      requirementOut({ evidence_ids: [work] }),
+      requirementOut({
+        requirement: "Run Postgres in production",
+        keywords: ["Postgres"],
+        evidence_ids: [work],
+      }),
+    ],
+  });
 }
 
 describe("mcp route", () => {
@@ -250,10 +293,291 @@ describe("mcp route", () => {
     });
   });
 
+  describe("tools", () => {
+    it("lists the six tools with descriptions and input schemas", async () => {
+      const { rpc } = await setup();
+      const init = await rpc("initialize", {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "test-client", version: "1.0.0" },
+      });
+      expect(init.json.result.serverInfo.name).toBeTruthy();
+      const { json } = await rpc("tools/list");
+      const tools = json.result.tools as {
+        name: string;
+        description: string;
+        inputSchema: { type: string };
+      }[];
+      expect(tools.map((t) => t.name).sort()).toEqual([
+        "create_resume",
+        "get_career_library",
+        "get_resume",
+        "list_resumes",
+        "save_career_library",
+        "update_resume",
+      ]);
+      for (const tool of tools) {
+        expect(tool.description.length).toBeGreaterThan(20);
+        expect(tool.inputSchema.type).toBe("object");
+      }
+    });
+
+    it("answers a tool failure that is not a domain error with a generic message and logs no arguments", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { call, services } = await setup();
+      vi.spyOn(services.resumes, "list").mockRejectedValue(new Error("db secret details"));
+      const result = await call("list_resumes");
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toBe("Something went wrong");
+      expect(JSON.stringify(error.mock.calls)).not.toContain("db secret details");
+      error.mockRestore();
+    });
+
+    it("logs the tool name, outcome and duration only", async () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const ctx = await setup();
+      await ctx.call("save_career_library", { markdown: "### Orphan\nno section" });
+      const [message, data] = info.mock.calls.at(-1) ?? [];
+      expect(message).toBe("mcp tool");
+      expect(Object.keys(data as object).sort()).toEqual(["durationMs", "outcome", "tool"]);
+      expect(data).toMatchObject({ tool: "save_career_library", outcome: "error" });
+      info.mockRestore();
+    });
+  });
+
+  describe("create_resume", () => {
+    it("stores the resume and returns its id and editor URL", async () => {
+      const ctx = await setup();
+      const args = await resumeArgs(ctx, {
+        job_link: "https://acme.example/jobs/1",
+        assessment: {
+          score: 80,
+          score_rationale: "Covers the core requirements.",
+          missing_skills: [],
+          omissions: [],
+        },
+        job_description_short: "- Backend engineer",
+      });
+      const result = await ctx.call("create_resume", args);
+      expect(result.isError).toBeUndefined();
+      const { id, editorUrl } = resultJson(result);
+      expect(editorUrl).toBe(`http://localhost/admin/resumes/${id}`);
+      const stored = await ctx.services.resumes.get(id);
+      const library = (await ctx.services.career.library()).items;
+      expect(stored.title).toBe("Backend at Acme");
+      expect(stored.company).toBe("Acme");
+      expect(stored.jobLink).toBe("https://acme.example/jobs/1");
+      expect(stored.jobDescriptionShort).toBe("- Backend engineer");
+      expect(stored.assessment?.score).toBe(80);
+      expect(stored.document?.headline).toBe("Backend engineer");
+      expect(stored.document?.items.map((i) => i.sourceId)).toEqual(library.map((i) => i.id));
+      expect(stored.document?.items[0]).toMatchObject({
+        title: "Staff Engineer",
+        organisation: "Globex",
+        startYear: 2020,
+        text: "Led the platform team.",
+        skills: ["TypeScript", "Postgres"],
+      });
+    });
+
+    it("stores the model as mcp and the client name", async () => {
+      const ctx = await setup();
+      const args = await resumeArgs(ctx);
+      const modelOf = async (result: Awaited<ReturnType<typeof ctx.call>>) =>
+        (await ctx.services.resumes.get(resultJson(result).id)).model;
+
+      // The `User-Agent` product names the client (a stateless call carries no `initialize`).
+      const agent = await ctx.call("create_resume", args, {
+        authorization: `Bearer ${ctx.token}`,
+        "user-agent": "claude-code/2.1.0 (cli)",
+      });
+      expect(await modelOf(agent)).toBe("mcp:claude-code");
+
+      // With neither, it is unknown.
+      expect(await modelOf(await ctx.call("create_resume", args))).toBe("mcp:unknown");
+    });
+
+    it("rejects an unknown library id and a failed check, storing nothing", async () => {
+      const ctx = await setup();
+      const args = await resumeArgs(ctx);
+      args.tailored.items[0] = {
+        ...(args.tailored.items[0] as object),
+        source_id: "00000000-0000-4000-8000-000000000000",
+      } as never;
+      const unknown = await ctx.call("create_resume", args);
+      expect(unknown.isError).toBe(true);
+      expect(unknown.content[0]?.text).toContain("not a Career Item");
+      const empty = await ctx.call("create_resume", { ...(await resumeArgs(ctx)), title: " " });
+      expect(empty.isError).toBe(true);
+      expect(empty.content[0]?.text).toBe("Title is required");
+      expect(await ctx.services.resumes.list()).toEqual([]);
+    });
+
+    it("with a job analysis the editor shows questions, facts and coverage", async () => {
+      const ctx = await setup();
+      const args = await resumeArgs(ctx, {
+        job_analysis: await jobAnalysisArgs(ctx),
+        answers: { q1: "I led six engineers." },
+      });
+      const result = await ctx.call("create_resume", args);
+      expect(result.isError).toBeUndefined();
+      const { id, editorUrl } = resultJson(result);
+
+      const cookie = await ctx.adminCookie();
+      const path = new URL(editorUrl).pathname;
+      const page = async (query: string) =>
+        (await ctx.app.request(`${path}${query}`, { headers: { cookie } })).text();
+      const questions = await page("?tab=questions");
+      expect(questions).toContain("How many engineers did you lead?");
+      expect(questions).toContain("I led six engineers.");
+      expect(await page("")).toContain("2 of 2 must-haves (100%)");
+
+      const got = resultJson(await ctx.call("get_resume", { id }));
+      expect(got.confirmedFacts).toEqual([
+        {
+          questionId: "q1",
+          question: "How many engineers did you lead?",
+          answer: "I led six engineers.",
+        },
+      ]);
+      expect(got.jobAnalysis.analysis.questions[0].text).toBe("How many engineers did you lead?");
+      expect(got.jobAnalysis.model).toBe("mcp:unknown");
+      expect(got.keywordCoverage).toMatchObject({ evidenced: 2, covered: 2, percent: 100 });
+    });
+  });
+
+  describe("list_resumes", () => {
+    it("returns the resumes newest first", async () => {
+      const ctx = await setup();
+      const first = resultJson(
+        await ctx.call(
+          "create_resume",
+          await resumeArgs(ctx, {
+            title: "First",
+            assessment: { score: 70, score_rationale: "Fits.", missing_skills: [], omissions: [] },
+          }),
+        ),
+      );
+      const second = resultJson(
+        await ctx.call(
+          "create_resume",
+          await resumeArgs(ctx, { title: "Second", company: "Beta" }),
+        ),
+      );
+      const { resumes } = resultJson(await ctx.call("list_resumes"));
+      expect(resumes.map((r: { id: string }) => r.id)).toEqual([second.id, first.id]);
+      expect(resumes[1]).toMatchObject({
+        id: first.id,
+        title: "First",
+        company: "Acme",
+        fitScore: 70,
+        model: "mcp:unknown",
+      });
+      expect(resumes[0]).toMatchObject({ company: "Beta", fitScore: null });
+      expect(new Date(resumes[0].updatedAt).getTime()).not.toBeNaN();
+    });
+  });
+
+  describe("get_resume", () => {
+    it("returns the resume with its document and library ids", async () => {
+      const ctx = await setup();
+      const args = await resumeArgs(ctx, {
+        notes: "Spoke to Sam.",
+        recruiter_name: "Sam",
+        job_description_short: "- Backend engineer",
+      });
+      const { id } = resultJson(await ctx.call("create_resume", args));
+      const got = resultJson(await ctx.call("get_resume", { id }));
+      const library = (await ctx.services.career.library()).items;
+      expect(got).toMatchObject({
+        id,
+        title: "Backend at Acme",
+        company: "Acme",
+        jobDescription: "Senior backend engineer, TypeScript and Postgres.",
+        jobDescriptionShort: "- Backend engineer",
+        jobLink: "",
+        recruiterName: "Sam",
+        notes: "Spoke to Sam.",
+        assessment: null,
+        model: "mcp:unknown",
+        jobAnalysis: null,
+        confirmedFacts: [],
+        keywordCoverage: null,
+        editorUrl: `http://localhost/admin/resumes/${id}`,
+      });
+      expect(got.document.items.map((i: { sourceId: string }) => i.sourceId)).toEqual(
+        library.map((i) => i.id),
+      );
+      expect(got.document.headline).toBe("Backend engineer");
+    });
+  });
+
+  describe("resumes", () => {
+    it("unknown id returns Resume not found", async () => {
+      const ctx = await setup();
+      const missing = "00000000-0000-4000-8000-000000000000";
+      for (const [tool, args] of [
+        ["get_resume", { id: missing }],
+        ["get_resume", { id: "nope" }],
+        ["update_resume", { id: missing, title: "New" }],
+      ] as const) {
+        const result = await ctx.call(tool, args);
+        expect(result.isError).toBe(true);
+        expect(result.content[0]?.text).toBe("Resume not found");
+      }
+    });
+  });
+
+  describe("update_resume", () => {
+    it("replaces only the fields given and sets the model with a document", async () => {
+      const ctx = await setup();
+      const { id } = resultJson(await ctx.call("create_resume", await resumeArgs(ctx)));
+      const before = await ctx.services.resumes.get(id);
+
+      const renamed = await ctx.call("update_resume", { id, title: "Platform at Acme" });
+      expect(renamed.isError).toBeUndefined();
+      const after = await ctx.services.resumes.get(id);
+      expect(after).toEqual({ ...before, title: "Platform at Acme", updatedAt: after.updatedAt });
+
+      const args = await resumeArgs(ctx);
+      const rewritten = await ctx.call(
+        "update_resume",
+        { id, tailored: { ...args.tailored, headline: "Platform engineer" } },
+        { authorization: `Bearer ${ctx.token}`, "user-agent": "gemini-cli/1.0" },
+      );
+      expect(resultJson(rewritten).editorUrl).toBe(`http://localhost/admin/resumes/${id}`);
+      const final = await ctx.services.resumes.get(id);
+      expect(final.document?.headline).toBe("Platform engineer");
+      expect(final.model).toBe("mcp:gemini-cli");
+      expect(final.title).toBe("Platform at Acme");
+    });
+
+    it("leaves the resume unchanged when one field is invalid", async () => {
+      const ctx = await setup();
+      const { id } = resultJson(await ctx.call("create_resume", await resumeArgs(ctx)));
+      const before = await ctx.services.resumes.get(id);
+      const result = await ctx.call("update_resume", {
+        id,
+        title: "Changed",
+        job_link: "ftp://nope",
+      });
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toBe("Job link must start with http:// or https://");
+      expect(await ctx.services.resumes.get(id)).toEqual(before);
+    });
+  });
+
   describe("personal data", () => {
     it("no tool result holds a personal info value or the full name", async () => {
-      const { call, services } = await setup();
+      const ctx = await setup();
+      const { call, services } = ctx;
+      const created = await call("create_resume", await resumeArgs(ctx));
+      const { id } = resultJson(created);
       const results = [
+        created,
+        await call("list_resumes"),
+        await call("get_resume", { id }),
+        await call("update_resume", { id, notes: `Call ${PHONE}` }),
         await call("get_career_library"),
         await call("save_career_library", { markdown: await services.career.markdown() }),
         await call("save_career_library", {
