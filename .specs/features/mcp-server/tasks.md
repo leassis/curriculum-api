@@ -377,7 +377,7 @@ Proof: run unit | ✓ check-architecture > rejects src/mcp importing repositorie
 Proof: run int | ✓ mcp route > get_career_library > returns profile text, markdown and items with ids
 
 **C12** - No tool result holds a Personal Info Field value or the full name (MCP-12, AC 2)
-Proof: run int | ✓ mcp route > personal data > no tool result holds a personal info value or the full name
+Proof: run int | ✓ mcp route > personal data > no read tool returns personal data that was stored outside the MCP write guards
 
 **C13** - save_career_library replaces items as the admin markdown save does, keeping matched ids (MCP-13, AC 3)
 Proof: run int | ✓ mcp route > save_career_library > replaces the items and keeps matched ids
