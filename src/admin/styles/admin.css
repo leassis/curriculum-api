@@ -150,7 +150,8 @@
   body[data-section="settings"] .sidebar nav a[href$="/admin/settings"],
   body[data-section="personal-info"] .sidebar nav a[href$="/admin/personal-info"],
   body[data-section="resumes"] .sidebar nav a[href$="/admin/resumes"],
-  body[data-section="chats"] .sidebar nav a[href$="/admin/chats"] {
+  body[data-section="chats"] .sidebar nav a[href$="/admin/chats"],
+  body[data-section="mcp"] .sidebar nav a[href$="/admin/mcp"] {
     @apply bg-subtle font-semibold text-ink shadow-[inset_3px_0_0_0_var(--color-primary)];
   }
   .sidebar-foot {
@@ -268,6 +269,9 @@
   }
   textarea.input {
     @apply resize-y leading-normal;
+  }
+  .code-block {
+    @apply m-0 overflow-x-auto rounded-control border border-line bg-subtle p-4 font-mono text-[13px] break-all whitespace-pre-wrap;
   }
   textarea.input.mono {
     @apply font-mono text-[13px];

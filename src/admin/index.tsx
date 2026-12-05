@@ -10,6 +10,7 @@ import { messagesRouter } from "./chats/messages/routes.js";
 import { chatsRouter } from "./chats/routes.js";
 import { ErrorFragment } from "./error-fragment.js";
 import { loginRouter } from "./login/routes.js";
+import { mcpRouter } from "./mcp/routes.js";
 import { personalInfoRouter } from "./personal-info/routes.js";
 import { printRouter } from "./print/routes.js";
 import { profileRouter } from "./profile/routes.js";
@@ -103,6 +104,7 @@ export function adminRouter(config: ResolvedConfig, services: Services): Hono<En
   });
   admin.route("/", profileRouter);
   admin.route("/", settingsRouter);
+  admin.route("/", mcpRouter);
   admin.route("/", personalInfoRouter);
   admin.route("/", chatsRouter);
   admin.route("/", chatPageRouter);
