@@ -183,12 +183,11 @@
 
 ## Handoff
 
-- **Feature**: `owner-notes` on branch `feat/owner-notes` (local, not pushed): T1-T12 done and marked in tasks.md (2f560ca..c1ef0f6, migration `drizzle/0008_lazy_ben_urich.sql`). Verifier F1-F5 closed: b8444f6 (F2, F5), bdcbf85 (F3, F4; new checks C42-C44, C23 narrowed to the tailor), 685b625 (F1: OWN-22 narrowed, user: "Allow model wording (Recommended)"). Proofs 47/47 at 0ed1010. Commit 3ae7e12 on this branch is another session's chat-list UI work, not owner-notes.
-- **Next**: `validate_verification.py owner-notes` fails only because the untracked `scripts/seed.sql` (the user's) makes the tree dirty; once the user commits, moves or ignores it, rerun `check_proofs.py owner-notes` then `validate_verification.py owner-notes`. `proofs.md` stays uncommitted (it names HEAD). Then user review and merge into `main`.
-- **Before deploy**: migration `0008` (five `text not null default ''` columns) in production needs the Owner's go-ahead.
-- **Notes**: Lessons L-005..L-009 recorded as candidates. The Verifier's verdict line still reads FAIL (round 1); its round-2 rows judge every check `yes` except C39 (partly; proved by C43, C44).
-- **Blockers**: `scripts/seed.sql` untracked (user decision).
-- **Stale**: the `honest-assessment` spec must be rewritten before approval (career-library replaced its base).
+- **Feature**: `mcp-server` on branch `feat/mcp-server` (local, not pushed): T1-T13 done (e87d147..891d7b9), Verifier round 1 FAIL (F1 High: MCP read tools leaked stored personal data; F2-F4 Low), all closed (6f11271, 1254642, dd7f236, 409c34b); round 2: 53/53 proofs, `validate_verification.py mcp-server` exits 0. Walk done 2026-12-05 on the dev server (test resume "MCP walk test" left in the dev DB).
+- **Next**: Owner review, then push / PR only on the Owner's explicit go-ahead.
+- **Before deploy**: migration `0011` (new table `curriculum_api.mcp_tokens`) in production needs the Owner's go-ahead.
+- **Notes**: Lessons L-014..L-016 recorded as candidates. `proofs.md` stays uncommitted (it names HEAD).
+- **Blockers**: none.
 
 ### AD-005
 - **Decision**: `drizzle-orm/node-postgres` (`pg` Pool, max 5) replaces `neon-http` everywhere (supersedes AD-002; ADR 0003). Production uses Neon's pooled (`-pooler`) string; `migrate` uses `DATABASE_URL_UNPOOLED` when set. Docker Compose runs plain `postgres:17` at `localhost:5432`; the `neon-proxy` service and the `db.localtest.me` host are gone.
