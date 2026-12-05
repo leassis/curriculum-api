@@ -343,6 +343,24 @@ describe("mcp route", () => {
       expect(data).toMatchObject({ tool: "save_career_library", outcome: "error" });
       info.mockRestore();
     });
+
+    it("logs a call the SDK rejects as rejected, with the tool name and no argument value", async () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const { call } = await setup();
+      const badArguments = await call("save_career_library", { markdown: { secret: "hunter2" } });
+      expect(badArguments.isError).toBe(true);
+      const unknownTool = await call("no_such_tool", { secret: "hunter2" });
+      expect(unknownTool.isError).toBe(true);
+      expect(info.mock.calls).toHaveLength(2);
+      const [bad, unknown] = info.mock.calls as [string, Record<string, unknown>][];
+      expect(bad?.[0]).toBe("mcp tool");
+      expect(Object.keys(bad?.[1] ?? {}).sort()).toEqual(["durationMs", "outcome", "tool"]);
+      expect(bad?.[1]).toMatchObject({ tool: "save_career_library", outcome: "rejected" });
+      expect(bad?.[1]?.durationMs).toEqual(expect.any(Number));
+      expect(unknown?.[1]).toMatchObject({ tool: "no_such_tool", outcome: "rejected" });
+      expect(JSON.stringify(info.mock.calls)).not.toContain("hunter2");
+      info.mockRestore();
+    });
   });
 
   describe("create_resume", () => {
