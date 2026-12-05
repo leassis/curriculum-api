@@ -29,6 +29,18 @@ describe("check-architecture", () => {
     expect(files).toEqual(["src/admin/b.tsx", "src/middleware/c.ts", "src/routes/a.ts"]);
   });
 
+  it("rejects src/mcp importing repositories", () => {
+    const root = tree({
+      "mcp/a.ts": 'import { ProfileRepository } from "../repositories/profile.repository.js";\n',
+      "mcp/tools/b.ts": 'import type { Db } from "../../db/client.js";\n',
+      "mcp/tools/ok.ts":
+        'import type { Services } from "../../container.js";\nimport { x } from "../../services/x.js";\n',
+    });
+    const violations = checkArchitecture(root);
+    expect(violations.map((v) => v.file).sort()).toEqual(["src/mcp/a.ts", "src/mcp/tools/b.ts"]);
+    expect(violations[0]?.message).toMatch(/db or repositories/);
+  });
+
   it("rejects platform imports in src", () => {
     const root = tree({
       "a.ts": 'import { kv } from "@vercel/kv";\n',

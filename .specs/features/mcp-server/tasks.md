@@ -272,8 +272,8 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Unit test feeds a violating import and sees the failure
-- [ ] Quick gate passes; 1+ new unit test
+- [x] Unit test feeds a violating import and sees the failure
+- [x] Quick gate passes; 1+ new unit test
 
 **Tests**: unit
 **Gate**: quick
