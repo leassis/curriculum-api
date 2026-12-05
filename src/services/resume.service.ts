@@ -31,9 +31,16 @@ import type {
 import type { Profile, ProfileService } from "./profile.service.js";
 import type { SettingsService } from "./settings.service.js";
 import {
+  type AgentAssessment,
+  type AgentTailored,
+  agentAnalysis,
+  agentDocument,
+} from "./tailor/agent.js";
+import {
   analysisBlock,
   type ConfirmedFact,
   type JobAnalysis,
+  type JobAnalysisOutput,
   parseStoredAnalysis,
   type StoredAnalysis,
 } from "./tailor/analysis.js";
@@ -148,6 +155,13 @@ function containsFullName(strings: string[], fullName: string): boolean {
   return name !== "" && strings.some((s) => s.toLowerCase().includes(name));
 }
 
+/** Every string an Assessment stores. */
+const assessmentStrings = (a: Assessment): string[] => [
+  a.rationale,
+  ...a.missingSkills,
+  ...a.omissions.flatMap((o) => [o.what, o.reason]),
+];
+
 /** The markdown of a resume's document; empty when it has none or it is invalid. */
 const markdownOf = (resume: Resume): string =>
   resume.document ? renderCareerBody(resume.document, resume.document.items) : "";
@@ -174,6 +188,21 @@ export interface ResumeInput {
   jobLink?: string;
   recruiterName?: string;
   notes?: string;
+}
+
+/** What an agent sends to create a resume; item ids are library UUIDs. */
+export interface AgentResumeInput {
+  title: string;
+  jobDescription: string;
+  tailored: AgentTailored;
+  company?: string;
+  jobLink?: string;
+  recruiterName?: string;
+  notes?: string;
+  assessment?: AgentAssessment;
+  jobDescriptionShort?: string;
+  analysis?: JobAnalysisOutput;
+  answers?: Record<string, string>;
 }
 
 export interface Tracking {
@@ -301,6 +330,78 @@ export class ResumeService {
         recruiterName: tracking.recruiterName ?? "",
         notes: tracking.notes ?? "",
       }),
+    );
+  }
+
+  /**
+   * Creates a resume from an agent's tailored document under the tailor's rules. Everything is
+   * validated and assembled first, then stored in one repository call: a rejection stores nothing.
+   * `model` is what the resume records, `mcp:<client name>`; header fields are all of them.
+   */
+  async createFromAgent(input: AgentResumeInput, model: string): Promise<Resume> {
+    const title = required("title", "Title", input.title);
+    const jobDescription = required("jobDescription", "Job Description", input.jobDescription);
+    const { items, profile } = await this.checkedLibrary();
+    const fields = await this.personalInfo.allValues();
+    const tracking = this.checkTracking(input);
+    const company = input.company?.trim() || null;
+    const short = this.checkShortJobDescription(input.jobDescriptionShort);
+    const document = agentDocument(items, input.tailored, {
+      earlyCareer: earlyCareerIds(items, await this.settings.earlyCareerYear()),
+      assessment: input.assessment,
+    });
+    if (!document.ok) {
+      throw new ValidationError(`Tailored document rejected: ${document.reason}`);
+    }
+    const analysis = agentAnalysis(
+      items,
+      { analysis: input.analysis, answers: input.answers },
+      { fields, fullName: profile.fullName, model },
+    );
+    if (!analysis.ok) throw new ValidationError(`Job analysis rejected: ${analysis.reason}`);
+    const { doc, assessment } = document;
+    this.guard(
+      [
+        title,
+        company ?? "",
+        jobDescription,
+        short ?? "",
+        ...Object.values(tracking),
+        doc.headline,
+        doc.summary,
+        ...doc.items.flatMap(itemStrings),
+        ...(assessment ? assessmentStrings(assessment) : []),
+      ],
+      fields,
+      profile,
+    );
+    return this.toResume(
+      await this.resumes.insertWith(
+        {
+          title,
+          company,
+          jobDescription,
+          customInstructions: "",
+          headerFields: null,
+          jobLink: tracking.jobLink ?? "",
+          recruiterName: tracking.recruiterName ?? "",
+          notes: tracking.notes ?? "",
+        },
+        {
+          structured: doc,
+          model,
+          ...(assessment
+            ? {
+                score: assessment.score,
+                scoreRationale: assessment.rationale,
+                missingSkills: assessment.missingSkills,
+                omissions: assessment.omissions,
+              }
+            : {}),
+          ...(short === undefined ? {} : { jobDescriptionShort: short }),
+          ...(analysis.stored ? { jobAnalysis: analysis.stored } : {}),
+        },
+      ),
     );
   }
 

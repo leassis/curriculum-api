@@ -45,6 +45,11 @@ export class FakeResumeRepo implements ResumeRepo {
     return row;
   }
 
+  async insertWith(input: ResumeInsert, patch: ResumePatch): Promise<ResumeRow> {
+    const created = await this.insert(input);
+    return (await this.update(created.id, patch)) as ResumeRow;
+  }
+
   async update(id: string, patch: ResumePatch): Promise<ResumeRow | null> {
     const index = this.rows.findIndex((r) => r.id === id);
     if (index < 0) return null;

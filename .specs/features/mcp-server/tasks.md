@@ -191,8 +191,8 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Every rejection stores nothing (fake repo has no row)
-- [ ] Quick gate passes; 10+ new unit tests
+- [x] Every rejection stores nothing (fake repo has no row)
+- [x] Quick gate passes; 10+ new unit tests
 
 **Tests**: unit
 **Gate**: quick
