@@ -173,6 +173,14 @@
 - **Date**: 2026-12-04
 - **Status**: active (AD-021)
 
+### AD-021
+- **Decision**: A resume written through MCP stores its model as `mcp:<product token of the User-Agent>` (`claude-code/2.1.0 (cli)` gives `mcp:claude-code`; characters outside `[A-Za-z0-9_.-]` removed, at most 40), or `mcp:unknown` without a User-Agent. Amends `mcp-server` MCP-25, which read the name from the MCP `initialize` request.
+- **Reason**: `/mcp` is stateless, so a `tools/call` never sees the `initialize` that carried `clientInfo`, and the SDK rejects an `initialize` batched with other messages. Question: "Accept that as the spec?" Option chosen: "Accept User-Agent (Recommended)".
+- **Trade-off**: A client that sends no or a generic User-Agent shows as `mcp:unknown` or under that generic name.
+- **Scope**: `mcp-server`; `src/mcp/server.ts` (`clientNameOf`).
+- **Date**: 2026-12-05
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: `owner-notes` on branch `feat/owner-notes` (local, not pushed): T1-T12 done and marked in tasks.md (2f560ca..c1ef0f6, migration `drizzle/0008_lazy_ben_urich.sql`). Verifier F1-F5 closed: b8444f6 (F2, F5), bdcbf85 (F3, F4; new checks C42-C44, C23 narrowed to the tailor), 685b625 (F1: OWN-22 narrowed, user: "Allow model wording (Recommended)"). Proofs 47/47 at 0ed1010. Commit 3ae7e12 on this branch is another session's chat-list UI work, not owner-notes.
