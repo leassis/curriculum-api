@@ -13,7 +13,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Approved**: 2026-12-05 - user: "Approve both"
 **Build**: `pnpm build; pnpm typecheck; pnpm lint`
 **Run unit**: `pnpm vitest run --project unit --reporter=verbose test/unit/security/mcp-token.test.ts test/unit/services/tailor/agent.test.ts test/unit/services/tailor/agent-analysis.test.ts test/unit/services/resume.agent.test.ts test/unit/check-architecture.test.ts`
-**Run int**: `pnpm vitest run --project integration --reporter=verbose test/integration/repositories/mcp-token.repository.test.ts test/integration/routes/mcp.test.ts test/integration/admin/mcp.test.ts`
+**Run int**: `pnpm vitest run --project integration --reporter=verbose test/integration/repositories/mcp-token.repository.test.ts test/integration/routes/mcp.test.ts test/integration/routes/mcp-bundle.test.ts test/integration/admin/mcp.test.ts`
 
 Test names are contracts: each check's proof line is the `describe > it` its test prints. Integration tests run on the Testcontainers Postgres (AD-013, Docker required). Use `rtk proxy pnpm vitest ...` for raw output. Branch: `feat/mcp-server`. The migration (T1) is a schema change serialized on `main` (AD-003).
 
@@ -370,7 +370,7 @@ Proof: run unit | ✓ mcp token service > verify compares hashes with the consta
 **C9** - initialize then tools/list returns the six tools with descriptions and schemas (MCP-09, AC 9)
 Proof: run int | ✓ mcp route > tools > lists the six tools with descriptions and input schemas
 
-**C10** - `/mcp` works without the admin bundle and `src/mcp` cannot import db or repositories (MCP-10, AC 10)
+**C10** - `src/mcp` cannot import db or repositories (MCP-10, AC 10)
 Proof: run unit | ✓ check-architecture > rejects src/mcp importing repositories
 
 **C11** - get_career_library returns headline, summary, Additional Information, markdown and items with id, kind, title, organisation, dates (MCP-11, AC 1)
@@ -483,6 +483,9 @@ Proof: run int | ✓ mcp route > create_resume > with a job analysis the editor 
 
 **C47** - While a token exists every visit to the MCP access page shows both setup snippets with `<your token>` and the `/mcp` URL, never the token (MCP-42, AC 11)
 Proof: run int | ✓ admin mcp page > shows the setup snippets with a token placeholder on every visit
+
+**C48** - `/mcp` is served without the admin bundle ever loading (MCP-10, AC 10)
+Proof: run int | ✓ mcp without the admin bundle > serves /mcp and never loads the admin bundle
 
 ---
 
