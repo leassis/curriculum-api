@@ -170,9 +170,9 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Unknown evidence id, failed check, bad answer, answers with no analysis and personal data each return a reason or throw the admin's `ValidationError`
-- [ ] A new analysis with no answers stores `facts: []`
-- [ ] Quick gate passes; 8+ new unit tests
+- [x] Unknown evidence id, failed check, bad answer, answers with no analysis and personal data each return a reason or throw the admin's `ValidationError`
+- [x] A new analysis with no answers stores `facts: []`
+- [x] Quick gate passes; 8+ new unit tests
 
 **Tests**: unit
 **Gate**: quick
