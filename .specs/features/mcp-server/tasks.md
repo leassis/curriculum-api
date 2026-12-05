@@ -293,7 +293,7 @@ T11 → T12
 **Done when**:
 
 - [x] Integration tests cover each control and state, and that the token never appears on a later GET
-- [ ] Browser walk: generate, copy, revoke at 1280 px
+- [x] Browser walk: generate, copy, revoke at 1280 px
 - [x] Full gate passes; 6+ new integration tests
 
 **Tests**: integration
@@ -469,8 +469,8 @@ Proof: run int | ✓ mcp route > create_resume > with a job analysis the editor 
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** batch 1 (T1-T7, sonnet worker) at d6419ca - returned, e87d147..d7d12e0; batch 2 (T8-T12, sonnet worker) at d7d12e0
-**Walked:** none
+**Dispatched:** batch 1 (T1-T7, sonnet worker) at d6419ca - returned, e87d147..d7d12e0; batch 2 (T8-T12, sonnet worker) at d7d12e0 - returned, e54a245..905fcfc; Verifier at HEAD after the walk commit
+**Walked:** 2026-12-05, dev server `pnpm dev` (localhost:3001, dev DB migrated to 0011), Owner signed in at `/admin/login`, viewport 1280x900. Connect (P1): `/admin/mcp` showed "No token yet" + Generate token; Generate showed the token once with the Claude Code command and Gemini `settings.json` snippet (URL `http://localhost:3001/mcp`) and Created / Last used "Never"; a later GET showed Created and Last used only, no token. With that token over HTTP (User-Agent `claude-code/2.1.0 (cli)`): `initialize` answered protocol 2025-06-18; `tools/list` gave the six tools; no token -> 401; GET -> 405. Library (P1): `get_career_library` returned headline, summary, additionalInformation, markdown and 27 items with ids. Create + Analysis (P1): `create_resume` with tailored document, Job Analysis, answer q1, assessment 70 and short JD returned id + editorUrl; the editor (`/admin/resumes/5b66c8a5-bb18-4ec9-aad0-f88f646c614d`, title "MCP walk test", kept in the dev DB) showed `mcp:claude-code`, Fit 70, two Early Career roles, Questions 1/1 answered, Keyword coverage 1/1. Revoke (P1): Revoke asked "Revoke the token? Agents that use it lose access at once."; confirming showed the no-token state and the old token then got 401 with `WWW-Authenticate: Bearer`. P2 update/list/get not walked by hand (covered by integration tests).
 
 ---
 
