@@ -78,6 +78,13 @@
       "when": 1796419748564,
       "tag": "0010_daily_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796478586237,
+      "tag": "0011_regular_master_chief",
+      "breakpoints": true
     }
   ]
 }

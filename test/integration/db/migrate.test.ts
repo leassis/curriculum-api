@@ -33,7 +33,7 @@ async function publicObjectCounts() {
 describe("migrate", () => {
   beforeEach(dropSchema);
 
-  it("creates nine tables and the migrations table in curriculum_api", async () => {
+  it("creates ten tables and the migrations table in curriculum_api", async () => {
     await migrate(TEST_DATABASE_URL);
     const tables = await rows<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'curriculum_api' ORDER BY table_name",
@@ -42,6 +42,7 @@ describe("migrate", () => {
       "__drizzle_migrations",
       "admin_login_attempts",
       "career_library",
+      "mcp_tokens",
       "personal_info",
       "profile",
       "public_usage",
@@ -62,7 +63,7 @@ describe("migrate", () => {
     const before = await rows("SELECT * FROM curriculum_api.__drizzle_migrations");
     await expect(migrate(TEST_DATABASE_URL)).resolves.toBeUndefined();
     const after = await rows("SELECT * FROM curriculum_api.__drizzle_migrations");
-    expect(before).toHaveLength(11);
+    expect(before).toHaveLength(12);
     expect(after).toEqual(before);
   });
 });

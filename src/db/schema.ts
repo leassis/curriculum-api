@@ -149,3 +149,11 @@ export const adminLoginAttempts = curriculum.table(
   },
   (t) => [primaryKey({ columns: [t.ipHash, t.windowStart] })],
 );
+
+/** At most one row: the SHA-256 hex of the MCP bearer token. */
+export const mcpTokens = curriculum.table("mcp_tokens", {
+  id: uuid().primaryKey().defaultRandom(),
+  tokenHash: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp({ withTimezone: true }),
+});
