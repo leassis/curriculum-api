@@ -4,8 +4,13 @@ import { ValidationError } from "../errors.js";
 import { checkAnalysis, type JobAnalysisOutput, type StoredAnalysis } from "./analysis.js";
 import { checkAnswers } from "./answers.js";
 import { assemble } from "./assemble.js";
-import type { Assessment } from "./assessment.js";
-import type { ResumeDocument } from "./document.js";
+import {
+  type Assessment,
+  checkAssessment,
+  courseNotes,
+  filterMissingSkills,
+} from "./assessment.js";
+import { cleanLine, type ResumeDocument } from "./document.js";
 import { finish, markEarlyCareer } from "./finish.js";
 import type { TailorOutput } from "./output.js";
 
@@ -59,6 +64,38 @@ export function agentDocument(
   const assembled = assemble(library, ids, out);
   if (!assembled.ok) return { ok: false, reason: REJECTIONS[assembled.reason] };
   return { ok: true, doc: markEarlyCareer(assembled.doc, opts.earlyCareer), assessment: null };
+}
+
+/**
+ * An Assessment sent without a document, under the same bounds as `agentDocument`. The omissions
+ * are the agent's, then the library courses the stored `doc` leaves out (none when there is no doc).
+ */
+export function agentAssessment(
+  library: CareerItem[],
+  doc: ResumeDocument | null,
+  given: AgentAssessment,
+): { ok: true; assessment: Assessment } | { ok: false; reason: string } {
+  const out: TailorOutput = {
+    headline: "",
+    summary: "",
+    items: [],
+    skill_groups: [],
+    job_description_short: "",
+    ...given,
+  };
+  if (!checkAssessment(out)) return { ok: false, reason: REJECTIONS.assessment };
+  return {
+    ok: true,
+    assessment: {
+      score: given.score,
+      rationale: cleanLine(given.score_rationale),
+      missingSkills: filterMissingSkills(given.missing_skills, library),
+      omissions: [
+        ...given.omissions.map((o) => ({ what: cleanLine(o.what), reason: cleanLine(o.reason) })),
+        ...(doc ? courseNotes(library, doc) : []),
+      ],
+    },
+  };
 }
 
 export interface AgentAnalysisInput {

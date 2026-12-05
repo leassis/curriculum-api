@@ -34,6 +34,7 @@ import {
   type AgentAssessment,
   type AgentTailored,
   agentAnalysis,
+  agentAssessment,
   agentDocument,
 } from "./tailor/agent.js";
 import {
@@ -204,6 +205,9 @@ export interface AgentResumeInput {
   analysis?: JobAnalysisOutput;
   answers?: Record<string, string>;
 }
+
+/** The fields an agent may change on a resume; the ones not given keep their stored values. */
+export type AgentResumePatch = Partial<AgentResumeInput>;
 
 export interface Tracking {
   jobLink: string;
@@ -403,6 +407,86 @@ export class ResumeService {
         },
       ),
     );
+  }
+
+  /**
+   * Replaces the given fields of a resume under the same checks as `createFromAgent`; the ones not
+   * given keep their values. Every field is validated before the one write, so any failure leaves
+   * the resume unchanged. A given document sets the model.
+   */
+  async updateFromAgent(id: string, patch: AgentResumePatch, model: string): Promise<Resume> {
+    const current = await this.get(id);
+    const title = patch.title === undefined ? undefined : required("title", "Title", patch.title);
+    const jobDescription =
+      patch.jobDescription === undefined
+        ? undefined
+        : required("jobDescription", "Job Description", patch.jobDescription);
+    const tracking = this.checkTracking(patch);
+    const company = patch.company === undefined ? undefined : patch.company.trim() || null;
+    const short = this.checkShortJobDescription(patch.jobDescriptionShort);
+    const fields = await this.personalInfo.allValues();
+    const profile = await this.profile.get();
+    const needsLibrary = patch.tailored !== undefined || patch.analysis !== undefined;
+    const items = needsLibrary || patch.assessment ? (await this.checkedLibrary()).items : [];
+
+    let document: Extract<ReturnType<typeof agentDocument>, { ok: true }> | null = null;
+    if (patch.tailored) {
+      const built = agentDocument(items, patch.tailored, {
+        earlyCareer: earlyCareerIds(items, await this.settings.earlyCareerYear()),
+        assessment: patch.assessment,
+      });
+      if (!built.ok) throw new ValidationError(`Tailored document rejected: ${built.reason}`);
+      document = built;
+    }
+    let assessment = document?.assessment ?? null;
+    if (patch.assessment && !document) {
+      const checked = agentAssessment(items, current.document, patch.assessment);
+      if (!checked.ok) throw new ValidationError(`Assessment rejected: ${checked.reason}`);
+      assessment = checked.assessment;
+    }
+    const analysis = agentAnalysis(
+      items,
+      { analysis: patch.analysis, answers: patch.answers, stored: current.jobAnalysis },
+      { fields, fullName: profile.fullName, model },
+    );
+    if (!analysis.ok) throw new ValidationError(`Job analysis rejected: ${analysis.reason}`);
+
+    this.guard(
+      [
+        title ?? "",
+        company ?? "",
+        jobDescription ?? "",
+        short ?? "",
+        ...Object.values(tracking),
+        ...(document
+          ? [
+              document.doc.headline,
+              document.doc.summary,
+              ...document.doc.items.flatMap(itemStrings),
+            ]
+          : []),
+        ...(assessment ? assessmentStrings(assessment) : []),
+      ],
+      fields,
+      profile,
+    );
+    return this.update(id, {
+      ...tracking,
+      ...(title === undefined ? {} : { title }),
+      ...(jobDescription === undefined ? {} : { jobDescription }),
+      ...(company === undefined ? {} : { company }),
+      ...(short === undefined ? {} : { jobDescriptionShort: short }),
+      ...(document ? { structured: document.doc, model } : {}),
+      ...(assessment
+        ? {
+            score: assessment.score,
+            scoreRationale: assessment.rationale,
+            missingSkills: assessment.missingSkills,
+            omissions: assessment.omissions,
+          }
+        : {}),
+      ...(analysis.stored ? { jobAnalysis: analysis.stored } : {}),
+    });
   }
 
   async delete(id: string): Promise<void> {
