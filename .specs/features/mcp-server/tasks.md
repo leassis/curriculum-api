@@ -128,9 +128,9 @@ T11 → T12
 
 **Done when**:
 
-- [ ] `container.ts` builds it (one-line wiring, covered by `container.test.ts`)
-- [ ] Unit tests for every branch of `verify` (no header, non-Bearer, mismatch, no stored token, match touches)
-- [ ] Quick gate passes; 8+ new unit tests
+- [x] `container.ts` builds it (one-line wiring, covered by `container.test.ts`)
+- [x] Unit tests for every branch of `verify` (no header, non-Bearer, mismatch, no stored token, match touches)
+- [x] Quick gate passes; 8+ new unit tests
 
 **Tests**: unit
 **Gate**: quick
