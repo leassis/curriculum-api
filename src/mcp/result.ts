@@ -16,6 +16,14 @@ export interface ToolContext {
   services: Pick<Services, "personalInfo" | "profile">;
 }
 
+/** The results `runTool` returned, so a result that is not in here came from the SDK itself. */
+const fromTool = new WeakSet<object>();
+
+/** True when `runTool` produced `result`, so the tool ran and logged itself. */
+export function ranTool(result: object): boolean {
+  return fromTool.has(result);
+}
+
 function ok(result: Record<string, unknown>): CallToolResult {
   return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
 }
@@ -48,8 +56,13 @@ function redactDeep(value: unknown, redact: (text: string) => string): unknown {
   return value;
 }
 
+function mark(result: CallToolResult): CallToolResult {
+  fromTool.add(result);
+  return result;
+}
+
 function failure(message: string): CallToolResult {
-  return { isError: true, content: [{ type: "text", text: message }] };
+  return mark({ isError: true, content: [{ type: "text", text: message }] });
 }
 
 /**
@@ -67,7 +80,7 @@ export async function runTool(
     logger.info("mcp tool", { tool, outcome, durationMs: Date.now() - started });
   try {
     const redact = await redactor(ctx);
-    const result = ok(redactDeep(await fn(), redact) as Record<string, unknown>);
+    const result = mark(ok(redactDeep(await fn(), redact) as Record<string, unknown>));
     done("ok");
     return result;
   } catch (error) {

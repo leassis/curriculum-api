@@ -487,6 +487,9 @@ Proof: run int | ✓ admin mcp page > shows the setup snippets with a token plac
 **C48** - `/mcp` is served without the admin bundle ever loading (MCP-10, AC 10)
 Proof: run int | ✓ mcp without the admin bundle > serves /mcp and never loads the admin bundle
 
+**C49** - A tool call the SDK rejects (bad arguments, unknown tool) logs the tool name, outcome `rejected` and duration, never the arguments (Observability decision)
+Proof: run int | ✓ mcp route > tools > logs a call the SDK rejects as rejected, with the tool name and no argument value
+
 ---
 
 ## Handoff
