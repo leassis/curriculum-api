@@ -395,10 +395,10 @@ Proof: run int | ✓ mcp route > create_resume > stores the resume and returns i
 Proof: run unit | ✓ agentDocument > copies title, organisation, dates and stack from the library
 
 **C18** - An Experience item ending in or before the Early Career year is marked Early Career (MCP-18, AC 3)
-Proof: run unit | ✓ agentDocument > marks early career experience
+Proof: run unit | ✓ resume agent writes > createFromAgent marks early career by the settings year
 
-**C19** - An unknown id or a failed tailor check returns a tool error naming it and stores nothing (MCP-19, AC 4)
-Proof: run unit | ✓ resume agent writes > createFromAgent rejects an unknown library id and stores nothing
+**C19** - A failed tailor check returns a tool error naming it and stores nothing (MCP-19, AC 4)
+Proof: run unit | ✓ resume agent writes > createFromAgent rejects a failed tailor check and stores nothing
 
 **C20** - Empty title or Job Description is rejected with the admin's message, nothing stored (MCP-20, AC 5)
 Proof: run unit | ✓ resume agent writes > createFromAgent rejects an empty title or job description
@@ -416,7 +416,7 @@ Proof: run unit | ✓ resume agent writes > createFromAgent stores a valid asses
 Proof: run unit | ✓ resume agent writes > createFromAgent bounds the short job description at 2000 characters
 
 **C25** - The stored model is `mcp:<client name>`, or `mcp:unknown` (MCP-25, AC 10)
-Proof: run int | ✓ mcp route > create_resume > stores the model as mcp and the client name
+Proof: run int | ✓ mcp route > create_resume > keeps only letters, digits, dots, dashes and underscores of the client name, at most 40
 
 **C26** - A resume created through MCP stores all Personal Info Fields as header fields (MCP-26, AC 11)
 Proof: run unit | ✓ resume agent writes > createFromAgent stores every personal info field as header
@@ -489,6 +489,9 @@ Proof: run int | ✓ mcp without the admin bundle > serves /mcp and never loads 
 
 **C49** - A tool call the SDK rejects (bad arguments, unknown tool) logs the tool name, outcome `rejected` and duration, never the arguments (Observability decision)
 Proof: run int | ✓ mcp route > tools > logs a call the SDK rejects as rejected, with the tool name and no argument value
+
+**C50** - An unknown Career Item id returns a tool error naming it and stores nothing (MCP-19, AC 4)
+Proof: run unit | ✓ resume agent writes > createFromAgent rejects an unknown library id and stores nothing
 
 ---
 
