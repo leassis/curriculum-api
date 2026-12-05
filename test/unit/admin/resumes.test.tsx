@@ -139,9 +139,10 @@ describe("admin resumes", () => {
     expect(html).toContain("Backend at Acme");
     expect(html).toMatch(/<input[^>]*name="headerFields"[^>]*value="EMAIL"[^>]*checked/);
     expect(html).not.toMatch(/<input[^>]*value="PHONE"[^>]*checked/);
-    for (const label of ["Generate", "Save options", "Print", "Download .md"]) {
+    for (const label of ["Regenerate", "Print", "Download .md"]) {
       expect(html).toContain(label);
     }
+    expect(tags(html, "button").filter((b) => "data-save" in b.attrs)).toHaveLength(1);
     expect(html).toContain(`href="/admin/resumes/${id}/download.md"`);
     expect(
       sections(html)
@@ -163,24 +164,16 @@ describe("admin resumes", () => {
     expect(html).not.toMatch(/name="sections\./);
   });
 
-  it("shows the three assessment cards side by side above the Header card", async () => {
+  it("shows the assessment cards and the coverage in the Fit & gaps tab", async () => {
     const { page } = await generated();
     const html = await page();
-    const grid = tags(
-      html.slice(html.lastIndexOf("<div", html.indexOf('id="assessment"'))),
-      "div",
-    )[0];
-    expect(grid?.attrs.id).toBe("assessment");
-    expect(grid?.attrs.class).toBe("assessment-grid");
-    const titles = ["Why this score", "Missing skills", "What was left out"];
-    const inGrid = tags(grid?.html ?? "", "article").map((a) => a.html);
-    expect(inGrid).toHaveLength(3);
-    titles.forEach((title, i) => {
-      expect(inGrid[i]).toContain(title);
-    });
-    const header = html.indexOf('class="career-title">Header<');
-    expect(header).toBeGreaterThan(-1);
-    for (const title of titles) expect(html.indexOf(title)).toBeLessThan(header);
+    const fit = html.slice(html.indexOf('id="panel-fit"'), html.indexOf('id="panel-analysis"'));
+    expect(fit).toContain('class="fit-grid" id="assessment"');
+    const titles = ["Why this score", "Missing skills", "Keyword coverage", "What was left out"];
+    const at = titles.map((title) => fit.indexOf(`>${title}<`));
+    for (const i of at) expect(i).toBeGreaterThan(-1);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(html.indexOf('id="panel-fit"')).toBeGreaterThan(html.indexOf(">Header<"));
   });
 
   it("shows the empty state until the resume is generated", async () => {
@@ -188,7 +181,8 @@ describe("admin resumes", () => {
     const { id } = await resumes.create(newResume);
     const html = await (await get(`/admin/resumes/${id}`)).text();
     expect(html).toContain(NOT_GENERATED);
-    expect(sections(html)).toHaveLength(0);
+    // No career card; the only section is the Job details save bar.
+    expect(sections(html).filter((c) => c.title)).toHaveLength(0);
   });
 
   it("shows the invalid document text when the stored document fails its schema", async () => {
@@ -206,7 +200,7 @@ describe("admin resumes", () => {
     const res = await post(`/admin/resumes/${id}/generate`);
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html.startsWith('<div id="editor">')).toBe(true);
+    expect(html.startsWith('<div id="editor" class="editor" data-tab="resume">')).toBe(true);
     expect(html).not.toContain("<html");
     expect(html).toContain("Staff Engineer");
     expect(repo.rows[0]?.model).toBe("vendor/tailor");
@@ -219,12 +213,14 @@ describe("admin resumes", () => {
     const empty = await (await get(`/admin/resumes/${id}`)).text();
     const tag = (html: string) =>
       html.match(/<button[^>]*hx-post="[^"]*\/generate"[^>]*>/)?.[0] ?? "";
-    expect(tag(empty)).toContain('hx-indicator="#generate-indicator"');
-    expect(tag(empty)).toContain('hx-disabled-elt="this"');
+    expect(tag(empty)).toContain('hx-indicator=".generate-indicator"');
+    expect(tag(empty)).toContain('hx-disabled-elt=".generate-action"');
     expect(tag(empty)).not.toContain("hx-confirm");
-    expect(empty).toContain('id="generate-indicator"');
+    expect(empty).toContain('class="generate-indicator htmx-indicator');
     const filled = await (await get(`/admin/resumes/${generatedId}`)).text();
-    expect(tag(filled)).toContain('hx-confirm="Replace the current content?"');
+    const regenerate = button(filled, "Regenerate");
+    expect(regenerate.attrs["hx-confirm"]).toMatch(/^Regenerate this resume\?/);
+    expect(regenerate.attrs["data-confirm-ok"]).toBe("Regenerate");
   });
 
   it("generate answers 503 with the failure text and keeps the document", async () => {
@@ -281,9 +277,15 @@ describe("admin resumes", () => {
     expect(repo.rows[0]?.headerFields).toEqual([]);
   });
 
-  it("the save options button sends the form and swaps the status line", async () => {
+  it("the save bar sends the form and swaps the status line", async () => {
     const { page } = await generated();
-    const tag = button(await page(), "Save options");
+    const html = await page();
+    const bar = tags(html, "section").find((d) => "data-save-bar" in d.attrs);
+    expect(bar?.attrs).toHaveProperty("hidden");
+    expect(bar?.attrs["aria-label"]).toBe("Unsaved changes");
+    expect(button(html, "Discard").attrs.type).toBe("reset");
+    const tag = tags(html, "button").find((b) => "data-save" in b.attrs);
+    if (!tag) throw new Error("no save button");
     expect(tag.attrs["hx-include"]).toBe("#resume-form");
     expect(tag.attrs["hx-target"]).toBe("#editor-status");
     expect(gesture(tag).method).toBe("PUT");
@@ -292,6 +294,18 @@ describe("admin resumes", () => {
 
 describe("admin resumes left out", () => {
   const globex = SAMPLE_IDS.globex;
+  const text = (html: string) =>
+    decode(
+      html
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
+  const leftOut = (html: string) => {
+    const found = tags(html, "article").find((a) => a.attrs.id === "left-out");
+    if (!found) throw new Error("no left out card");
+    return found.html;
+  };
   const card = (html: string, title: RegExp) => {
     const found = sections(html).find((c) => title.test(c.title));
     if (!found) throw new Error(`no card ${title}`);
@@ -300,7 +314,9 @@ describe("admin resumes left out", () => {
 
   it("shows a card for every kind including empty ones", async () => {
     const { page } = await generated();
-    const titles = sections(await page()).map((c) => c.title.replace(/\d+$/, ""));
+    const titles = sections(await page())
+      .map((c) => c.title.replace(/\d+$/, ""))
+      .filter(Boolean);
     expect(titles).toEqual([
       "Experience",
       "Projects",
@@ -314,21 +330,20 @@ describe("admin resumes left out", () => {
     ]);
   });
 
-  it("shows a left out row with the count", async () => {
+  it("shows the left out items with the count in the rail, not on the cards", async () => {
     const { page, click } = await generated();
     await click(await page(), "Delete Staff Engineer");
-    const experience = card(await page(), /^Experience/);
-    const details = tags(experience, "details");
-    expect(details).toHaveLength(1);
-    expect(details[0]?.attrs).not.toHaveProperty("open");
-    expect(tags(details[0]?.html ?? "", "summary")[0]?.text).toBe("Left out (1)");
+    const html = await page();
+    const left = leftOut(html);
+    expect(text(left)).toContain("Left out 1 item");
+    expect(tags(left, "li")).toHaveLength(1);
+    expect(tags(card(html, /^Experience/), "details")).toHaveLength(0);
   });
 
   it("lists left out items with an add back button", async () => {
     const { page, click, doc, id } = await generated();
     await click(await page(), "Delete Staff Engineer");
-    const experience = card(await page(), /^Experience/);
-    const left = tags(experience, "details")[0]?.html ?? "";
+    const left = leftOut(await page());
     expect(decode(left)).toContain("Staff Engineer");
     expect(decode(left)).toContain("Globex");
     expect(gesture(button(left, /^Add back/))).toEqual({
@@ -343,10 +358,14 @@ describe("admin resumes left out", () => {
     expect(doc().items).toHaveLength(before + 1);
     expect(added).toMatchObject({ title: "Staff Engineer", sourceId: globex });
     expect(added?.id).not.toBe(globex);
-    expect(await res.text()).not.toContain("Left out");
+    const body = await res.text();
+    expect(button(left, /^Add back/).attrs["hx-target"]).toBe("#career-library");
+    // The rail follows the cards out of band.
+    expect(body).toMatch(/<aside[^>]*id="resume-rail"[^>]*hx-swap-oob="true"/);
+    expect(text(leftOut(body))).toContain("Every career item is in this resume.");
   });
 
-  it("shows each left out row only on its own kind's card", async () => {
+  it("lists the left out rows of every kind, each named with its card", async () => {
     const { page, click } = await generated();
     for (const label of [
       "Delete Staff Engineer",
@@ -356,32 +375,26 @@ describe("admin resumes left out", () => {
       await click(await page(), label);
     }
     const html = await page();
-    const rows = (title: RegExp) => tags(card(html, title), "details");
-    const experience = rows(/^Experience/);
-    expect(experience).toHaveLength(1);
-    expect(tags(experience[0]?.html ?? "", "summary")[0]?.text).toBe("Left out (2)");
-    const experienceText = decode(experience[0]?.html ?? "");
-    expect(experienceText).toContain("Staff Engineer");
-    expect(experienceText).toContain("Initech");
-    expect(experienceText).not.toContain("BSc Computer Science");
-    expect(
-      tags(experience[0]?.html ?? "", "button").filter((b) => /^Add back/.test(b.text)),
-    ).toHaveLength(2);
-    const education = rows(/^Education/);
+    const left = leftOut(html);
+    expect(text(left)).toContain("Left out 3 items");
+    const rows = tags(left, "li").map((li) => li.text.replace(/\s+/g, " "));
+    expect(rows).toHaveLength(3);
+    expect(rows.filter((r) => r.includes("Experience"))).toHaveLength(2);
+    expect(rows.some((r) => r.includes("Initech"))).toBe(true);
+    const education = rows.filter((r) => r.includes("Education"));
     expect(education).toHaveLength(1);
-    expect(tags(education[0]?.html ?? "", "summary")[0]?.text).toBe("Left out (1)");
-    const educationText = decode(education[0]?.html ?? "");
-    expect(educationText).toContain("BSc Computer Science");
-    expect(educationText).not.toContain("Staff Engineer");
-    expect(educationText).not.toContain("Initech");
-    for (const other of sections(html).filter((c) => !/^(Experience|Education)/.test(c.title))) {
+    expect(education[0]).toContain("BSc Computer Science");
+    expect(tags(left, "button").filter((b) => /^Add back/.test(b.text))).toHaveLength(3);
+    for (const other of sections(html)) {
       expect(tags(other.html, "details"), other.title).toHaveLength(0);
     }
   });
 
-  it("hides the left out row when nothing is left out", async () => {
+  it("says every item is in when nothing is left out", async () => {
     const { page } = await generated();
-    expect(await page()).not.toContain("Left out");
+    const left = leftOut(await page());
+    expect(text(left)).toContain("Every career item is in this resume.");
+    expect(tags(left, "li")).toHaveLength(0);
   });
 
   it("answers 400 and keeps the document for an item that is not left out", async () => {
@@ -668,11 +681,20 @@ describe("admin resumes create flow", () => {
 });
 
 describe("admin resumes career routes", () => {
-  it("shows the Header card closed with the name and headline and the cards of the document", async () => {
+  it("shows the Header card open with the printed header fields and the cards of the document", async () => {
     const s = await generated();
+    await s.addField("EMAIL", "Email", "ada@example.com", 1);
     const html = await s.page();
-    expect(html).toMatch(/<details class="career-card career-header">/);
-    expect(html).toContain("Ada Lovelace · Backend engineer");
+    expect(html).not.toMatch(/<details[^>]*career-header/);
+    const header = tags(html, "article").find((a) => a.attrs.class?.includes("resume-header-card"));
+    expect(decode(header?.html ?? "")).toContain("Ada Lovelace · Email");
+    expect(decode(header?.html ?? "")).not.toContain("ada@example.com");
+    expect(formFields(header?.html ?? "")).toEqual({
+      headline: "Backend engineer",
+      summary: expect.any(String),
+    });
+    const choose = tags(header?.html ?? "", "a").find((a) => a.text === "Choose fields");
+    expect(choose?.attrs["data-tab-link"]).toBe("details");
     expect(cards(html).map((c) => c.title.replace(/\d+$/, ""))).toEqual(["Experience", "Projects"]);
     expect(html).toContain('src="/admin/resumes/editor.js"');
   });
@@ -839,7 +861,7 @@ describe("admin resumes career routes", () => {
     expect(res.status).toBe(400);
     const html = await res.text();
     expect(html).toContain("Headline is too long");
-    expect(html).toMatch(/<details class="career-card career-header" open/);
+    expect(html).toContain('class="career-card resume-header-card"');
     expect(formFields(html).summary).toBe("Kept");
     expect(s.doc().headline).toBe("Backend engineer");
   });
@@ -985,10 +1007,12 @@ describe("admin resumes tracking fields", () => {
     expect(formFields(form.html)).toMatchObject(stored);
     expect(label(form.html, "job-link")).toBe("Job link");
     expect(label(form.html, "recruiter-name")).toBe("Recruiter name");
-    expect(label(form.html, "notes")).toBe("Notes");
+    expect(label(form.html, "notes")).toBe("Notes · private, never sent to the model");
 
-    const save = gesture(button(html, "Save options"));
-    expect(button(html, "Save options").attrs["hx-include"]).toBe("#resume-form");
+    const saveButton = tags(html, "button").find((b) => "data-save" in b.attrs);
+    if (!saveButton) throw new Error("no save button");
+    const save = gesture(saveButton);
+    expect(saveButton.attrs["hx-include"]).toBe("#resume-form");
     const res = await put(save.path, { ...formFields(form.html), notes: "Second interview" });
     expect(res.status).toBe(200);
     expect(repo.rows[0]).toMatchObject({

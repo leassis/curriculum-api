@@ -134,13 +134,13 @@ describe("resume pipeline routes", () => {
     const { id } = await s.resumes.create(newResume);
     await s.resumes.generate(id);
     const page = await (await s.get(`/admin/resumes/${id}`)).text();
-    expect(text(page)).toContain("Keyword coverage: 2 of 2 must-haves (100%)");
+    expect(text(page)).toContain("2 of 2 must-haves (100%) appear in the resume.");
 
     const res = await send(s, gesture(button(page, "Delete Open source CLI")));
     expect(res.status).toBe(200);
     const body = text(await res.text());
-    expect(body).toContain("Keyword coverage: 1 of 2 must-haves (50%)");
-    expect(body).toContain("Write Rust tools Keywords: Rust");
+    expect(body).toContain("1 of 2 must-haves (50%) appear in the resume.");
+    expect(body).toContain("Not covered Write Rust tools Rust");
   });
 
   it("a stored analysis that cites call ids shows the items by title and organisation", async () => {
@@ -177,11 +177,11 @@ describe("resume pipeline routes", () => {
     const { id } = await s.resumes.create(newResume);
     await s.resumes.generate(id);
     const page = await (await s.get(`/admin/resumes/${id}`)).text();
-    expect(text(page)).toContain("Keyword coverage: 2 of 2 must-haves (100%)");
+    expect(text(page)).toContain("2 of 2 must-haves (100%) appear in the resume.");
 
     const moved = await send(s, gesture(button(page, "Move Open source CLI up")));
     expect(moved.status).toBe(200);
-    expect(text(await moved.text())).toContain("Keyword coverage: 2 of 2 must-haves (100%)");
+    expect(text(await moved.text())).toContain("2 of 2 must-haves (100%) appear in the resume.");
 
     const form = await (await send(s, gesture(button(page, "Edit Open source CLI")))).text();
     const edit = tags(form, "form").find((f) => f.attrs["hx-put"]?.includes("/items/"))?.attrs[
@@ -189,7 +189,7 @@ describe("resume pipeline routes", () => {
     ];
     const edited = await s.put(edit ?? "", { ...formFields(form), stack: "Go" });
     expect(edited.status).toBe(200);
-    expect(text(await edited.text())).toContain("Keyword coverage: 1 of 2 must-haves (50%)");
+    expect(text(await edited.text())).toContain("1 of 2 must-haves (50%) appear in the resume.");
   });
 
   it("re-analyze asks for confirmation", async () => {

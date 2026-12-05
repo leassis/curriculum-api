@@ -1,3 +1,5 @@
+import { AnalyzeButton, REANALYZE_CONFIRM, type ReqFilter, tabHref } from "./actions.js";
+
 /** One requirement of the posting with its Requirement Mapping, evidence already named by the route. */
 export interface RequirementView {
   requirement: string;
@@ -20,71 +22,174 @@ export interface AnalysisView {
   postingVerbs: string[];
 }
 
-const STATUS: Record<RequirementView["status"], { label: string; badge: string }> = {
+export const STATUS: Record<RequirementView["status"], { label: string; badge: string }> = {
   match: { label: "Match", badge: "badge badge-success" },
   partial: { label: "Partial", badge: "badge badge-warning" },
   none: { label: "No evidence", badge: "badge badge-neutral" },
 };
 
-const Requirements = ({ title, rows }: { title: string; rows: RequirementView[] }) => (
-  <div>
-    <h3 class="field-label">{title}</h3>
+const PRIORITY: Record<RequirementView["priority"], string> = {
+  must: "Must-have",
+  nice: "Nice-to-have",
+};
+
+const Chips = ({ words, tone }: { words: string[]; tone?: string }) =>
+  words.length === 0 ? (
+    <span class="muted">None</span>
+  ) : (
+    <span class="tags">
+      {words.map((w) => (
+        <span class={tone ? `tag ${tone}` : "tag"}>{w}</span>
+      ))}
+    </span>
+  );
+
+const Filter = ({
+  url,
+  filter,
+  rows,
+}: {
+  url: string;
+  filter: ReqFilter;
+  rows: RequirementView[];
+}) => {
+  const must = rows.filter((r) => r.priority === "must").length;
+  const options: [ReqFilter, string][] = [
+    ["all", `All ${rows.length}`],
+    ["must", `Must-have ${must}`],
+    ["nice", `Nice-to-have ${rows.length - must}`],
+  ];
+  return (
+    <nav class="seg-group" aria-label="Filter requirements">
+      {options.map(([value, label]) => (
+        <a
+          class="seg"
+          href={`${tabHref(url, "analysis")}&req=${value}`}
+          data-req-filter={value}
+          aria-current={filter === value ? "true" : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+};
+
+const RequirementsTable = ({
+  url,
+  rows,
+  filter,
+}: {
+  url: string;
+  rows: RequirementView[];
+  filter: ReqFilter;
+}) => (
+  <div class="card req-card">
+    <div class="req-head">
+      <h2 class="card-title">Requirements</h2>
+      <Filter url={url} filter={filter} rows={rows} />
+    </div>
     {rows.length === 0 ? (
-      <p class="muted">None</p>
+      <p class="muted req-empty">No requirements found in this posting.</p>
     ) : (
-      <ul class="flex flex-col gap-3">
-        {rows.map((row) => (
-          <li>
-            <strong>{row.requirement}</strong>{" "}
-            <span class={STATUS[row.status].badge}>{STATUS[row.status].label}</span>
-            <span class="muted"> {row.evidence}</span>
-            {row.evidenceLabels.length > 0 && (
-              <span class="muted"> Evidence: {row.evidenceLabels.join("; ")}.</span>
-            )}
-            <span class="muted"> Keywords: {row.keywords.join(", ")}.</span>
-          </li>
-        ))}
-      </ul>
+      <div class="table-scroll">
+        <table class="table req-table">
+          <thead>
+            <tr>
+              <th>Requirement</th>
+              <th>Status</th>
+              <th>Evidence</th>
+              <th>Keywords</th>
+            </tr>
+          </thead>
+          <tbody id="requirements">
+            {rows.map((row) => (
+              <tr data-priority={row.priority} hidden={filter !== "all" && filter !== row.priority}>
+                <td class="req-name">
+                  <strong>{row.requirement}</strong>
+                  <span class="req-priority">{PRIORITY[row.priority]}</span>
+                </td>
+                <td>
+                  <span class={STATUS[row.status].badge}>{STATUS[row.status].label}</span>
+                </td>
+                <td class="req-evidence">
+                  <span>{row.evidence}</span>
+                  {row.evidenceLabels.length > 0 && (
+                    <span class="muted">From: {row.evidenceLabels.join("; ")}</span>
+                  )}
+                </td>
+                <td>
+                  <Chips words={row.keywords} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     )}
   </div>
 );
 
-const Words = ({ title, words }: { title: string; words: string[] }) => (
-  <p>
-    <span class="field-label">{title}</span>{" "}
-    {words.length === 0 ? <span class="muted">None</span> : words.join(", ")}
-  </p>
+const KeywordGroup = ({ title, words }: { title: string; words: string[] }) => (
+  <div class="keyword-group">
+    <h3 class="field-label">{title}</h3>
+    <Chips words={words} tone="tag-brand" />
+  </div>
 );
 
-/** The Job Analysis of a resume: company, requirements by priority with their mapping, and keywords. */
-export const JobAnalysisPanel = ({ analysis }: { analysis: AnalysisView }) => (
-  <div class="card-pad flex flex-col gap-4" id="job-analysis">
-    <h2 class="section-title">Job analysis</h2>
-    <p>
-      <strong>{analysis.positionTitle}</strong>
+/** The Job Analysis of a resume: company facts, the requirements table and the keyword groups. */
+export const JobAnalysisPanel = ({
+  url,
+  analysis,
+  filter = "all",
+}: {
+  /** The resume's admin URL. */
+  url: string;
+  analysis: AnalysisView;
+  filter?: ReqFilter;
+}) => (
+  <div class="tab-stack" id="job-analysis">
+    <p class="tab-lead">
+      Read as <strong>{analysis.positionTitle}</strong>
     </p>
-    <dl>
-      <dt class="field-label">Company</dt>
-      <dd>{analysis.company.name}</dd>
-      <dt class="field-label">Industry</dt>
-      <dd>{analysis.company.industry}</dd>
-      <dt class="field-label">Size</dt>
-      <dd>{analysis.company.size}</dd>
-      <dt class="field-label">Culture signals</dt>
-      <dd>{analysis.company.cultureSignals}</dd>
+    <dl class="facts">
+      <div class="fact">
+        <dt>Company</dt>
+        <dd>{analysis.company.name}</dd>
+      </div>
+      <div class="fact">
+        <dt>Industry</dt>
+        <dd>{analysis.company.industry}</dd>
+      </div>
+      <div class="fact">
+        <dt>Size</dt>
+        <dd>{analysis.company.size}</dd>
+      </div>
+      <div class="fact">
+        <dt>Culture signals</dt>
+        <dd>{analysis.company.cultureSignals}</dd>
+      </div>
     </dl>
-    <Requirements
-      title="Must-have requirements"
-      rows={analysis.requirements.filter((r) => r.priority === "must")}
-    />
-    <Requirements
-      title="Nice-to-have requirements"
-      rows={analysis.requirements.filter((r) => r.priority === "nice")}
-    />
-    <Words title="Technical keywords" words={analysis.keywords.technical} />
-    <Words title="Soft-skill keywords" words={analysis.keywords.soft} />
-    <Words title="Industry keywords" words={analysis.keywords.industry} />
-    <Words title="ATS phrases" words={analysis.atsPhrases} />
-    <Words title="Posting verbs" words={analysis.postingVerbs} />
+    <RequirementsTable url={url} rows={analysis.requirements} filter={filter} />
+    <div class="card-pad keyword-groups">
+      <KeywordGroup title="Technical keywords" words={analysis.keywords.technical} />
+      <KeywordGroup title="Soft-skill keywords" words={analysis.keywords.soft} />
+      <KeywordGroup title="Industry keywords" words={analysis.keywords.industry} />
+      <KeywordGroup title="ATS phrases" words={analysis.atsPhrases} />
+      <KeywordGroup title="Posting verbs" words={analysis.postingVerbs} />
+    </div>
+    <div class="actions">
+      <AnalyzeButton url={url} label="Re-analyze" confirm={REANALYZE_CONFIRM} />
+      <span class="muted text-sm">Clears your answers to the current questions.</span>
+    </div>
+  </div>
+);
+
+/** The Analyze action while the resume has no Job Analysis. */
+export const NoAnalysis = ({ url, lead, id }: { url: string; lead: string; id?: string }) => (
+  <div class="card-pad" id={id}>
+    <h2 class="card-title">Job analysis</h2>
+    <p class="muted m-0">{lead}</p>
+    <AnalyzeButton url={url} label="Analyze" />
   </div>
 );

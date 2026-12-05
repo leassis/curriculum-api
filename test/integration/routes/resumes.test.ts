@@ -13,7 +13,7 @@ import { analysisReply } from "../../support/analysis";
 import { sampleReplyV2 } from "../../support/career";
 import { resolvedConfig } from "../../support/config";
 import { resetDb, testDb } from "../../support/db";
-import { button, formFields, gesture, sections, tags } from "../../support/html";
+import { button, decode, formFields, gesture, sections, tags } from "../../support/html";
 import { createRecordingModel } from "../../support/mock-llm";
 import { createTestApp } from "../../support/test-app";
 
@@ -309,6 +309,20 @@ describe("admin resumes left out routes", () => {
     await resetDb(db);
   });
 
+  const text = (html: string) =>
+    decode(
+      html
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
+  /** The rail's Left out card: left out items of every kind live there, not on the cards. */
+  const leftOut = (html: string) => {
+    const found = tags(html, "article").find((a) => a.attrs.id === "left-out");
+    if (!found) throw new Error("no left out card");
+    return found.html;
+  };
+
   const generatedResume = async () => {
     const s = await setup();
     const id = await s.create();
@@ -330,13 +344,16 @@ describe("admin resumes left out routes", () => {
 
   it("lists a deleted item under left out", async () => {
     const { page, click, stored } = await generatedResume();
-    expect(await page()).not.toContain("Left out");
+    const empty = leftOut(await page());
+    expect(text(empty)).toContain("Every career item is in this resume.");
+    expect(tags(empty, "li")).toHaveLength(0);
     const deleted = await click(await page(), "Delete Staff Engineer");
     expect(deleted.status).toBe(200);
     expect((await stored()).map((i) => i.title)).not.toContain("Staff Engineer");
     const html = await page();
-    expect(html).toContain("Left out (1)");
-    expect(tags(html, "details").some((d) => d.text.includes("Staff Engineer"))).toBe(true);
+    const left = leftOut(html);
+    expect(text(left)).toContain("Left out 1 item");
+    expect(tags(left, "li").some((li) => li.text.includes("Staff Engineer"))).toBe(true);
   });
 
   it("lists each left out item on its own kind's card", async () => {
@@ -349,19 +366,20 @@ describe("admin resumes left out routes", () => {
       await click(await page(), label);
     }
     const html = await page();
-    const cardOf = (title: RegExp) => sections(html).find((c) => title.test(c.title))?.html ?? "";
-    const experience = tags(cardOf(/^Experience/), "details");
-    expect(experience).toHaveLength(1);
-    expect(tags(experience[0]?.html ?? "", "summary")[0]?.text).toBe("Left out (2)");
-    expect(experience[0]?.html).toContain("Staff Engineer");
-    expect(experience[0]?.html).toContain("Initech");
-    expect(experience[0]?.html).not.toContain("BSc Computer Science");
-    const education = tags(cardOf(/^Education/), "details");
+    const left = leftOut(html);
+    expect(text(left)).toContain("Left out 3 items");
+    const rows = tags(left, "li").map((li) => li.text.replace(/\s+/g, " "));
+    expect(rows).toHaveLength(3);
+    const experience = rows.filter((r) => r.includes("Experience"));
+    expect(experience).toHaveLength(2);
+    expect(experience.some((r) => r.includes("Staff Engineer"))).toBe(true);
+    expect(experience.some((r) => r.includes("Initech"))).toBe(true);
+    expect(experience.some((r) => r.includes("BSc Computer Science"))).toBe(false);
+    const education = rows.filter((r) => r.includes("Education"));
     expect(education).toHaveLength(1);
-    expect(tags(education[0]?.html ?? "", "summary")[0]?.text).toBe("Left out (1)");
-    expect(education[0]?.html).toContain("BSc Computer Science");
-    expect(education[0]?.html).not.toContain("Staff Engineer");
-    for (const other of sections(html).filter((c) => !/^(Experience|Education)/.test(c.title))) {
+    expect(education[0]).toContain("BSc Computer Science");
+    expect(education[0]).not.toContain("Staff Engineer");
+    for (const other of sections(html)) {
       expect(tags(other.html, "details"), other.title).toHaveLength(0);
     }
   });
@@ -379,10 +397,9 @@ describe("admin resumes left out routes", () => {
     await click(await page(), "Delete Staff Engineer");
     expect(await experienceCount()).toBe("1");
     const html = await page();
-    const left = tags(html, "details").find((d) => d.text.includes("Left out"));
-    const added = await click(left?.html ?? "", /^Add back/);
+    const added = await click(leftOut(html), /^Add back/);
     expect(added.status).toBe(200);
-    expect(await added.text()).not.toContain("Left out");
+    expect(text(leftOut(await added.text()))).toContain("Every career item is in this resume.");
     expect(await experienceCount()).toBe("2");
     const items = await stored();
     const copy = items.at(-1);

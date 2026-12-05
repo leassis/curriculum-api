@@ -13,6 +13,7 @@ import { cardsFrom, formFor } from "../career/model.js";
 import type { FormView } from "../career/view.js";
 import { ErrorFragment } from "../error-fragment.js";
 import { EDITOR_JS } from "../static/resumes-js.generated.js";
+import { reqFilterFrom, type TabId, tabFrom } from "./actions.js";
 import type { AnalysisView } from "./analysis-view.js";
 import { Editor, EditorPage, ResumeCards, ResumesPage } from "./view.js";
 
@@ -175,12 +176,25 @@ interface Reopen {
   header?: { headline: string; summary: string };
 }
 
+/** The cards, with the rail out of band so coverage and Left out follow every card change. */
 async function cardsFragment(c: Ctx, resume: Resume, reopen: Reopen = {}) {
-  const { options: _options, ...props } = await editor(c, resume);
+  const props = await editor(c, resume);
   const { header, ...extra } = reopen;
   const shown =
     resume.document && header ? { ...resume, document: { ...resume.document, ...header } } : resume;
-  return ResumeCards({ ...props, resume: shown, ...extra });
+  return ResumeCards({ ...props, resume: shown, ...extra, oob: true });
+}
+
+/** The tab open in the page that sent an htmx request (`HX-Current-URL`); `fallback` without one. */
+function currentTab(c: Ctx, fallback: TabId): TabId {
+  const current = c.req.header("HX-Current-URL");
+  if (!current) return fallback;
+  try {
+    const tab = new URL(current).searchParams.get("tab");
+    return tab ? tabFrom(tab) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 resumesRouter.get("/resumes/:id", async (c) => {
@@ -190,6 +204,8 @@ resumesRouter.get("/resumes/:id", async (c) => {
       ...(await editor(c, resume)),
       faviconUrl: c.var.config.faviconUrl,
       error: createError(c.req.query("error")),
+      tab: tabFrom(c.req.query("tab")),
+      reqFilter: reqFilterFrom(c.req.query("req")),
     }),
   );
 });
@@ -208,7 +224,14 @@ resumesRouter.post("/resumes/:id/generate", async (c) => {
       skip: text(body.skip) !== "",
       customInstructions: optionalText(body.customInstructions),
     });
-    return c.html(Editor({ ...(await editor(c, resume)), generated: !analyzed }));
+    // A first generate only analyses: the Owner answers the questions next.
+    return c.html(
+      Editor({
+        ...(await editor(c, resume)),
+        generated: !analyzed,
+        tab: analyzed ? "questions" : "resume",
+      }),
+    );
   } catch (error) {
     if (error instanceof LlmUnavailableError) {
       return c.html(ErrorFragment({ message: "Generation failed, try again", toast: true }), 503);
@@ -220,7 +243,7 @@ resumesRouter.post("/resumes/:id/generate", async (c) => {
 resumesRouter.post("/resumes/:id/analyze", async (c) => {
   try {
     const resume = await c.var.services.tailor.analyze(c.req.param("id"));
-    return c.html(Editor(await editor(c, resume)));
+    return c.html(Editor({ ...(await editor(c, resume)), tab: currentTab(c, "analysis") }));
   } catch (error) {
     if (error instanceof LlmUnavailableError) {
       return c.html(ErrorFragment({ message: "Analysis failed, try again", toast: true }), 503);

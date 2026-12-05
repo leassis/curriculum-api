@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { button, decode, formFields, gesture, tags } from "../../support/html";
+import { decode, formFields, gesture, tags } from "../../support/html";
+
+const saveButton = (html: string) => {
+  const found = tags(html, "button").find((b) => "data-save" in b.attrs);
+  if (!found) throw new Error("no save button");
+  return found;
+};
+
 import { resumeApp } from "../../support/resumes";
 
 const newResume = { title: "Backend at Acme", company: "Acme", jobDescription: "Build things" };
@@ -12,7 +19,7 @@ const resumeForm = (html: string) => {
 };
 
 describe("resume editor", () => {
-  it("shows the short job description textarea after the job description", async () => {
+  it("shows the short job description textarea above the original job description", async () => {
     const { get, resumes, repo } = await resumeApp();
     const { id } = await resumes.create(newResume);
 
@@ -21,7 +28,14 @@ describe("resume editor", () => {
     const label = tags(emptyForm.html, "label").find(
       (l) => l.attrs.for === "job-description-short",
     );
-    expect(label?.text).toBe("Short Job Description (max 2000 characters)");
+    expect(label?.text).toBe(
+      "Short Job Description · given to Recruiter Chats; the next generation replaces it",
+    );
+    const area = tags(emptyForm.html, "textarea").find(
+      (t) => t.attrs.name === "jobDescriptionShort",
+    );
+    expect(area?.attrs.maxlength).toBe("2000");
+    expect(emptyForm.html).toContain("0 / 2000 characters");
     expect(formFields(emptyForm.html).jobDescriptionShort).toBe("");
 
     await resumes.updateOptions(id, [], undefined, { jobDescriptionShort: SHORT });
@@ -31,10 +45,11 @@ describe("resume editor", () => {
     expect(filled).not.toContain("<TypeScript>");
     expect(decode(filled)).toContain("<TypeScript>");
 
-    const disclosure = filled.indexOf("<summary>Job Description</summary>");
+    expect(filled).toContain(`${SHORT.length} / 2000 characters`);
+    const disclosure = filled.indexOf("<summary>Job Description (original, read-only)</summary>");
     const textarea = filled.indexOf('name="jobDescriptionShort"');
-    expect(disclosure).toBeGreaterThan(-1);
-    expect(textarea).toBeGreaterThan(disclosure);
+    expect(textarea).toBeGreaterThan(-1);
+    expect(disclosure).toBeGreaterThan(textarea);
   });
 });
 
@@ -44,7 +59,7 @@ describe("PUT /admin/resumes/:id", () => {
     const { id } = await resumes.create(newResume);
     const html = await (await get(`/admin/resumes/${id}`)).text();
     const form = resumeForm(html);
-    const save = gesture(button(html, "Save options"));
+    const save = gesture(saveButton(html));
 
     const res = await put(save.path, {
       ...formFields(form.html),
@@ -65,7 +80,7 @@ describe("PUT /admin/resumes/:id", () => {
     const { id } = await resumes.create(newResume);
     const html = await (await get(`/admin/resumes/${id}`)).text();
     const form = resumeForm(html);
-    const save = gesture(button(html, "Save options"));
+    const save = gesture(saveButton(html));
 
     const res = await put(save.path, { ...formFields(form.html), company: "  Globex  " });
     expect(res.status).toBe(200);

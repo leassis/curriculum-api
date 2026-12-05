@@ -142,8 +142,14 @@ export async function resumeApp(opts: Parameters<typeof resumeSetup>[0] = {}) {
     ...setup,
     app,
     get: (path: string) => app.request(path, { headers: headers() }),
-    post: (path: string, fields: Record<string, string | string[]> = {}) =>
-      app.request(path, { method: "POST", ...form(fields) }),
+    post: (
+      path: string,
+      fields: Record<string, string | string[]> = {},
+      extra: Record<string, string> = {},
+    ) => {
+      const { body, headers: sent } = form(fields);
+      return app.request(path, { method: "POST", body, headers: { ...sent, ...extra } });
+    },
     put: (path: string, fields: Record<string, string | string[]> = {}) =>
       app.request(path, { method: "PUT", ...form(fields) }),
     del: (path: string) => app.request(path, { method: "DELETE", headers: headers() }),

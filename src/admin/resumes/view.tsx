@@ -1,8 +1,22 @@
-import { type CardView, CareerCards, type FormView } from "../career/view.js";
+import type { Child } from "hono/jsx";
+import { type CardView, CareerCards, type FormView, type RowView } from "../career/view.js";
 import { Icon } from "../icons.js";
 import { Layout, PageHeader } from "../layout.js";
-import { type AnalysisView, JobAnalysisPanel } from "./analysis-view.js";
-import { QuestionsPanel, type QuestionView } from "./questions-view.js";
+import {
+  GenerateButton,
+  GenerateIndicator,
+  type ReqFilter,
+  TAB_IDS,
+  type TabId,
+  TabLink,
+  tabHref,
+} from "./actions.js";
+import { type AnalysisView, JobAnalysisPanel, NoAnalysis } from "./analysis-view.js";
+import { answersLine, fillConfirm, regenerateTemplate } from "./confirm-text.js";
+import { JobDetailsPanel } from "./details-view.js";
+import { answeredCount, QuestionsPanel, type QuestionView } from "./questions-view.js";
+
+export { REANALYZE_CONFIRM } from "./actions.js";
 
 /** The slice of a tailored resume the pages show. */
 export interface ResumeView {
@@ -232,84 +246,423 @@ export const ResumesPage = ({
   </Layout>
 );
 
+/** The status colour of a score or a percentage, on the Score Bands' boundaries. */
+const tone = (score: number) => (score >= 80 ? "success" : score >= 60 ? "warning" : "danger");
+
+const RING_R = 31;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** The Fit Score as a ring; links to the Fit & gaps tab. A dash while not assessed. */
+const ScoreRing = ({ url, assessment }: { url: string; assessment: AssessmentView | null }) => {
+  if (!assessment) {
+    return (
+      <TabLink url={url} tab="fit" class="score-ring" label="Not assessed yet. Open fit and gaps">
+        <svg class="score-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+          <circle class="score-ring-track" cx="36" cy="36" r={RING_R} />
+        </svg>
+        <span class="score-ring-value muted" aria-hidden="true">
+          —
+        </span>
+      </TabLink>
+    );
+  }
+  const pct = Math.max(0, Math.min(100, Math.round(assessment.score)));
+  const dash = ((pct / 100) * RING_C).toFixed(1);
+  return (
+    <TabLink
+      url={url}
+      tab="fit"
+      class={`score-ring tone-${tone(pct)}`}
+      label={`Fit Score ${pct}, ${assessment.band}. Open fit and gaps`}
+    >
+      <svg class="score-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+        <circle class="score-ring-track" cx="36" cy="36" r={RING_R} />
+        <circle
+          class="score-ring-fill"
+          cx="36"
+          cy="36"
+          r={RING_R}
+          stroke-dasharray={`${dash} ${RING_C.toFixed(1)}`}
+          transform="rotate(-90 36 36)"
+        />
+      </svg>
+      <span class="score-ring-value" aria-hidden="true">
+        {pct}
+      </span>
+    </TabLink>
+  );
+};
+
+const ResumeHeader = ({
+  url,
+  resume,
+  assessment,
+  ask,
+}: {
+  url: string;
+  resume: ResumeView;
+  assessment: AssessmentView | null;
+  ask: Ask;
+}) => {
+  const hasDocument = resume.document !== null;
+  return (
+    <header class="resume-head">
+      <div class="resume-head-main">
+        <ScoreRing url={url} assessment={assessment} />
+        <div class="page-header-text">
+          <span class="eyebrow">Tailored resume</span>
+          <h1 class="page-title resume-title">{resume.title}</h1>
+          <p class="resume-head-meta">
+            {resume.company ? <strong>{resume.company}</strong> : null}
+            {resume.recruiterName ? <span>Recruiter: {resume.recruiterName}</span> : null}
+            {resume.jobLink ? (
+              <a href={resume.jobLink} target="_blank" rel="noopener noreferrer">
+                Job posting ↗
+              </a>
+            ) : null}
+            {assessment ? (
+              <span class={`badge badge-${tone(assessment.score)}`}>{assessment.band}</span>
+            ) : null}
+          </p>
+        </div>
+      </div>
+      <div class="resume-head-actions">
+        <div class="actions">
+          {hasDocument ? (
+            <>
+              <a class="btn-ghost" href={`${url}/print`} target="_blank" rel="noopener">
+                Print
+              </a>
+              <a class="btn-ghost" href={`${url}/download.md`}>
+                Download .md
+              </a>
+            </>
+          ) : null}
+          <GenerateButton
+            url={url}
+            label={hasDocument ? "Regenerate" : "Generate"}
+            confirm={hasDocument ? ask.question : undefined}
+            confirmTemplate={ask.template}
+          />
+        </div>
+        <span class="generate-meta">
+          <GenerateIndicator />
+          <span class="generate-meta-idle">
+            {hasDocument
+              ? `Updated ${day(resume.updatedAt)}${resume.model ? ` · ${resume.model}` : ""}`
+              : "Not generated yet"}
+          </span>
+        </span>
+      </div>
+    </header>
+  );
+};
+
+/** The regenerate question: as asked now, and the template editor.js refills while typing. */
+interface Ask {
+  question: string;
+  template: string;
+}
+
+const TAB_LABELS: Record<TabId, string> = {
+  resume: "Resume",
+  fit: "Fit & gaps",
+  analysis: "Job analysis",
+  questions: "Questions",
+  details: "Job details",
+};
+
+const Tabs = ({
+  url,
+  tab,
+  questions,
+}: {
+  url: string;
+  tab: TabId;
+  questions: QuestionView[] | null;
+}) => {
+  const answered = questions ? answeredCount(questions) : 0;
+  return (
+    <div class="tabs resume-tabs" role="tablist" aria-label="Resume sections">
+      {TAB_IDS.map((id) => (
+        <a
+          class="tab"
+          role="tab"
+          id={`tab-${id}`}
+          href={tabHref(url, id)}
+          aria-controls={`panel-${id}`}
+          aria-selected={id === tab ? "true" : "false"}
+          tabindex={id === tab ? 0 : -1}
+          data-tab={id}
+        >
+          {TAB_LABELS[id]}
+          {id === "questions" && questions && questions.length > 0 ? (
+            <span
+              class={answered < questions.length ? "badge badge-warning" : "badge"}
+              data-questions-chip
+            >
+              {answered}/{questions.length}
+              <span class="sr-only"> answered</span>
+            </span>
+          ) : null}
+        </a>
+      ))}
+    </div>
+  );
+};
+
+const Panel = ({ id, tab, children }: { id: TabId; tab: TabId; children: Child }) => (
+  <div
+    class="tab-panel"
+    role="tabpanel"
+    id={`panel-${id}`}
+    aria-labelledby={`tab-${id}`}
+    tabindex={0}
+    hidden={id !== tab}
+  >
+    {children}
+  </div>
+);
+
+/** The headline and summary of the Resume Document, always open, with the Personal Header line. */
 const HeaderCard = ({
   url,
   fullName,
+  fields,
   headline,
   summary,
   error,
 }: {
   url: string;
   fullName: string;
+  /** Labels of the Personal Info Fields printed in the Personal Header. */
+  fields: string[];
   headline: string;
   summary: string;
   error?: string;
-}) => (
-  <details class="career-card career-header" open={error !== undefined}>
-    <summary class="career-header-summary">
-      <span class="career-row-text">
-        <span class="career-title">Header</span>
-        <span class="career-row-meta">{[fullName, headline].filter(Boolean).join(" · ")}</span>
-      </span>
-    </summary>
-    <form class="career-form" hx-put={`${url}/header`}>
-      <div class="field career-wide">
-        <label class="field-label" for="header-headline">
-          Headline
-        </label>
-        <input class="input" id="header-headline" type="text" name="headline" value={headline} />
-      </div>
-      <div class="field career-wide">
-        <label class="field-label" for="header-summary">
-          Summary
-        </label>
-        <textarea class="input" id="header-summary" name="summary" rows={6}>
-          {summary}
-        </textarea>
-      </div>
-      {error ? (
-        <div class="error career-wide" role="alert" data-toast="error">
-          {error}
+}) => {
+  const printed = [fullName, ...fields].filter(Boolean);
+  return (
+    <article class="career-card resume-header-card" aria-labelledby="resume-header-title">
+      <header class="career-head">
+        <h2 id="resume-header-title" class="career-title">
+          Header
+        </h2>
+        <TabLink url={url} tab="details" class="career-add">
+          Choose fields
+        </TabLink>
+      </header>
+      <p class="resume-header-fields">
+        {printed.length > 0 ? printed.join(" · ") : "No personal fields"}
+        <span class="muted"> · added when printed, never sent to the model</span>
+      </p>
+      <form class="resume-header-form" hx-put={`${url}/header`}>
+        <div class="field">
+          <label class="field-label" for="header-headline">
+            Headline
+          </label>
+          <input class="input" id="header-headline" type="text" name="headline" value={headline} />
         </div>
+        <div class="field">
+          <label class="field-label" for="header-summary">
+            Summary
+          </label>
+          <textarea class="input" id="header-summary" name="summary" rows={5}>
+            {summary}
+          </textarea>
+        </div>
+        {error ? (
+          <div class="error" role="alert" data-toast="error">
+            {error}
+          </div>
+        ) : null}
+        <div class="career-actions">
+          <button type="submit" class="btn">
+            Save
+          </button>
+        </div>
+      </form>
+    </article>
+  );
+};
+
+const Meter = ({ percent }: { percent: number }) => (
+  <span class="meter" aria-hidden="true">
+    <span class={`meter-fill tone-${tone(percent)}`} style={`width: ${percent}%`} />
+  </span>
+);
+
+/** Keyword Coverage of the current document: meter, count and the uncovered must-haves. */
+const CoverageCard = ({
+  url,
+  coverage,
+  rail,
+}: {
+  url: string;
+  coverage: CoverageView | null;
+  /** The resume tab's rail: compact, with a link to the questions. */
+  rail?: boolean;
+}) => (
+  <article
+    class={rail ? "card-pad rail-card" : "card-pad"}
+    id={rail ? "keyword-coverage" : undefined}
+  >
+    <div class="card-head">
+      <h2 class={rail ? "card-title" : "section-title"}>Keyword coverage</h2>
+      {coverage && coverage.percent !== null ? (
+        <span class="card-figure">
+          {coverage.covered} / {coverage.evidenced}
+        </span>
       ) : null}
-      <div class="career-actions career-wide">
-        <button type="submit" class="btn">
-          Save
-        </button>
-      </div>
-    </form>
-  </details>
-);
-
-const CoveragePanel = ({ coverage }: { coverage: CoverageView }) => (
-  <div class="card-pad" id="keyword-coverage">
-    {coverage.percent === null ? (
-      <p>
-        <strong>Keyword coverage: no evidenced must-haves</strong>
+    </div>
+    {coverage === null ? (
+      <p class="muted m-0">
+        Coverage needs a Job Analysis and a generated resume.{" "}
+        <TabLink url={url} tab="analysis">
+          Job analysis →
+        </TabLink>
       </p>
+    ) : coverage.percent === null ? (
+      <p class="muted m-0">No evidenced must-haves</p>
     ) : (
-      <p>
-        <strong>
-          Keyword coverage: {coverage.covered} of {coverage.evidenced} must-haves (
-          {coverage.percent}
-          %)
-        </strong>
-      </p>
+      <>
+        <Meter percent={coverage.percent} />
+        <p class="muted m-0">
+          {coverage.covered} of {coverage.evidenced} must-haves ({coverage.percent}%) appear in the
+          resume.
+        </p>
+      </>
     )}
-    {coverage.uncovered.length > 0 && (
-      <ul class="flex flex-col gap-3">
-        {coverage.uncovered.map((u) => (
-          <li>
-            <strong>{u.requirement}</strong>
-            <span class="muted"> Keywords: {u.keywords.join(", ")}</span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
+    {coverage && coverage.uncovered.length > 0 ? (
+      <div class="rail-list">
+        <span class="field-label">Not covered</span>
+        <ul class="uncovered">
+          {coverage.uncovered.map((u) => (
+            <li>
+              <span>{u.requirement}</span>
+              <span class="tags">
+                {u.keywords.map((k) => (
+                  <span class="tag">{k}</span>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {rail ? (
+          <TabLink url={url} tab="questions">
+            Answer the clarifying questions →
+          </TabLink>
+        ) : null}
+      </div>
+    ) : null}
+  </article>
 );
 
-/** The Header card and the item cards of a generated resume; the unit every control swaps. */
+interface LeftOutRow extends RowView {
+  section: string;
+}
+
+const leftOutRows = (cards: CardView[]): LeftOutRow[] =>
+  cards.flatMap((card) => (card.leftOut ?? []).map((row) => ({ ...row, section: card.section })));
+
+/** The Left out items of every kind, each with "Add back"; swaps `#career-library`. */
+const LeftOutCard = ({ url, cards }: { url: string; cards: CardView[] }) => {
+  const rows = leftOutRows(cards);
+  return (
+    <article class="card-pad rail-card" id="left-out">
+      <div class="card-head">
+        <h2 class="card-title">Left out</h2>
+        <span class="muted text-sm">
+          {rows.length} {rows.length === 1 ? "item" : "items"}
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <p class="muted m-0">Every career item is in this resume.</p>
+      ) : (
+        <ul class="left-out-rows">
+          {rows.map((row) => (
+            <li class="left-out-row">
+              <span class="career-row-text">
+                <span class="left-out-title">{row.title}</span>
+                <span class="muted text-sm">
+                  {[row.section, row.meta].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              <button
+                type="button"
+                class="career-add"
+                aria-label={`Add back ${row.title}`}
+                hx-post={`${url}/left-out/${row.id}`}
+                hx-target="#career-library"
+                hx-swap="outerHTML"
+              >
+                Add back
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+};
+
+const MissingSkills = ({ skills }: { skills: string[] }) =>
+  skills.length === 0 ? (
+    <>
+      <p class="m-0">
+        <strong>No significant gaps</strong>
+      </p>
+      <p class="muted m-0">Your career library covers the role's stated requirements.</p>
+    </>
+  ) : (
+    <p class="tags m-0">
+      {skills.map((skill) => (
+        <span class="badge badge-warning">{skill}</span>
+      ))}
+    </p>
+  );
+
+/**
+ * The resume tab's side rail: Keyword Coverage, Left out and Missing skills. Card edits answer
+ * it out of band (`oob`), so it moves with `#career-library`.
+ */
+export const ResumeRail = ({
+  url,
+  coverage,
+  cards,
+  assessment,
+  oob,
+}: {
+  url: string;
+  coverage: CoverageView | null;
+  cards: CardView[];
+  assessment: AssessmentView | null;
+  oob?: boolean;
+}) => (
+  <aside
+    class="resume-rail"
+    id="resume-rail"
+    aria-label="Fit summary"
+    hx-swap-oob={oob ? "true" : undefined}
+  >
+    <CoverageCard url={url} coverage={coverage} rail />
+    <LeftOutCard url={url} cards={cards} />
+    {assessment ? (
+      <article class="card-pad rail-card">
+        <h2 class="card-title">Missing skills</h2>
+        <MissingSkills skills={assessment.missingSkills} />
+        <TabLink url={url} tab="fit">
+          Why {Math.round(assessment.score)}? →
+        </TabLink>
+      </article>
+    ) : null}
+  </aside>
+);
+
+/**
+ * The Header card and the item cards of a generated resume; the unit every card control swaps.
+ * With `oob`, the rail follows out of band so coverage and Left out stay current.
+ */
 export const ResumeCards = ({
   basePath,
   resume,
@@ -318,94 +671,153 @@ export const ResumeCards = ({
   form,
   headerError,
   leftOutError,
-  coverage,
+  coverage = null,
+  assessment = null,
+  options = [],
+  oob,
 }: {
   basePath: string;
   resume: ResumeView;
   fullName: string;
   /** One card per kind, empty ones included. */
   cards: CardView[];
-  /** Null without a Job Analysis; shown above the cards so card edits refresh it. */
+  /** Null without a Job Analysis. */
   coverage?: CoverageView | null;
+  assessment?: AssessmentView | null;
+  options?: HeaderOption[];
   form?: FormView;
   headerError?: string;
   leftOutError?: string;
+  oob?: boolean;
 }) => {
   const url = `${basePath}/admin/resumes/${resume.id}`;
   if (!resume.document) {
     return (
-      <div id="career-library">
+      <div id="career-library" class="no-document">
         <p class="empty-state">{resume.invalid ? INVALID_DOCUMENT : NOT_GENERATED}</p>
       </div>
     );
   }
+  const selected = resume.headerFields;
+  const fields = options
+    .filter((o) => selected === null || selected.includes(o.key))
+    .map((o) => o.label);
   return (
-    <CareerCards cards={cards} url={`${url}/items`} leftOutUrl={`${url}/left-out`} form={form}>
-      {leftOutError ? (
-        <div class="error" role="alert" data-toast="error">
-          {leftOutError}
-        </div>
+    <>
+      <CareerCards cards={cards} url={`${url}/items`} form={form}>
+        {leftOutError ? (
+          <div class="error" role="alert" data-toast="error">
+            {leftOutError}
+          </div>
+        ) : null}
+        <HeaderCard
+          url={url}
+          fullName={fullName}
+          fields={fields}
+          headline={resume.document.headline}
+          summary={resume.document.summary}
+          error={headerError}
+        />
+      </CareerCards>
+      {oob ? (
+        <ResumeRail url={url} coverage={coverage} cards={cards} assessment={assessment} oob />
       ) : null}
-      {coverage ? <CoveragePanel coverage={coverage} /> : null}
-      <HeaderCard
-        url={url}
-        fullName={fullName}
-        headline={resume.document.headline}
-        summary={resume.document.summary}
-        error={headerError}
-      />
-    </CareerCards>
+    </>
   );
 };
 
-export const AssessmentPanels = ({ assessment }: { assessment: AssessmentView | null }) => {
+/** What the Resume tab shows before there is a document: the Generate action, up front. */
+const NoDocument = ({
+  url,
+  resume,
+  questions,
+}: {
+  url: string;
+  resume: ResumeView;
+  questions: QuestionView[] | null;
+}) => {
+  const open = questions ? questions.length - answeredCount(questions) : 0;
+  return (
+    <div class="card-pad no-document-card">
+      <h2 class="card-title">{resume.invalid ? INVALID_DOCUMENT : NOT_GENERATED}</h2>
+      <p class="muted m-0">
+        {questions === null
+          ? "Generate analyses the job first, then asks a few clarifying questions."
+          : open > 0
+            ? `${open} of ${questions.length} clarifying questions are open. Answers make a stronger resume.`
+            : "The Job Analysis is ready; generate the resume from it."}
+      </p>
+      <div class="actions">
+        <GenerateButton url={url} label="Generate" />
+        {questions && open > 0 ? (
+          <TabLink url={url} tab="questions" class="btn-ghost">
+            Answer questions
+          </TabLink>
+        ) : null}
+        <GenerateIndicator />
+      </div>
+    </div>
+  );
+};
+
+/** The last generation's Assessment and the Keyword Coverage, for the Fit & gaps tab. */
+export const AssessmentPanels = ({
+  assessment,
+  url = "",
+  coverage,
+}: {
+  assessment: AssessmentView | null;
+  url?: string;
+  /** Shown beside the assessment when given (the Fit & gaps tab). */
+  coverage?: CoverageView | null;
+}) => {
   if (!assessment) {
     return (
       <article class="card-pad" id="assessment">
         <h2 class="section-title">Not assessed yet</h2>
-        <p class="muted">Generate to see the assessment.</p>
+        <p class="muted m-0">Generate to see the assessment.</p>
       </article>
     );
   }
   return (
-    <div class="assessment-grid" id="assessment">
-      <article class="card-pad">
+    <div class="fit-grid" id="assessment">
+      <article class="card-pad fit-score">
         <h2 class="section-title">Why this score</h2>
-        <p>
-          <strong>
-            {assessment.score} · {assessment.band}
-          </strong>
+        <p class="fit-score-line m-0">
+          <strong class={`fit-score-value tone-${tone(assessment.score)}`}>
+            {assessment.score}
+          </strong>{" "}
+          <span class={`badge badge-${tone(assessment.score)}`}>
+            <span class="sr-only">{assessment.score} · </span>
+            {assessment.band}
+          </span>
         </p>
-        <p>{assessment.rationale}</p>
+        <p class="fit-rationale m-0">{assessment.rationale}</p>
       </article>
       <article class="card-pad">
         <h2 class="section-title">Missing skills</h2>
-        {assessment.missingSkills.length === 0 ? (
-          <>
-            <p>
-              <strong>No significant gaps</strong>
-            </p>
-            <p class="muted">Your career library covers the role's stated requirements.</p>
-          </>
-        ) : (
-          <p class="flex flex-wrap gap-2">
-            {assessment.missingSkills.map((skill) => (
-              <span class="badge badge-warning">{skill}</span>
-            ))}
+        <MissingSkills skills={assessment.missingSkills} />
+        {assessment.missingSkills.length > 0 && url ? (
+          <p class="muted m-0">
+            Have this experience? Answer the clarifying questions and regenerate.{" "}
+            <TabLink url={url} tab="questions">
+              Open questions →
+            </TabLink>
           </p>
-        )}
+        ) : null}
       </article>
+      {coverage !== undefined ? <CoverageCard url={url} coverage={coverage} /> : null}
       <article class="card-pad">
         <h2 class="section-title">What was left out</h2>
         {assessment.omissions.length === 0 ? (
           <>
-            <p>
+            <p class="m-0">
               <strong>Nothing was left out</strong>
             </p>
-            <p class="muted">Your whole career library made it into this resume.</p>
+            <p class="muted m-0">Your whole career library made it into this resume.</p>
           </>
         ) : (
-          <ul class="flex flex-col gap-3">
+          <ul class="omissions">
             {assessment.omissions.map((omission) => (
               <li>
                 <strong>{omission.what}</strong>
@@ -419,80 +831,7 @@ export const AssessmentPanels = ({ assessment }: { assessment: AssessmentView | 
   );
 };
 
-const AnalyzeButton = ({
-  url,
-  label,
-  confirm,
-}: {
-  url: string;
-  label: string;
-  confirm?: string;
-}) => (
-  <>
-    <button
-      type="button"
-      class={confirm ? "btn-ghost" : "btn"}
-      hx-post={`${url}/analyze`}
-      hx-target="#editor"
-      hx-swap="outerHTML"
-      hx-indicator="#analyze-indicator"
-      hx-disabled-elt="this"
-      hx-confirm={confirm}
-    >
-      {label}
-    </button>{" "}
-    <span id="analyze-indicator" class="htmx-indicator muted">
-      Analyzing…
-    </span>
-  </>
-);
-
-export const REANALYZE_CONFIRM =
-  "Re-analyze this job? Your answers to the current questions will be cleared.";
-
-/** The Job Analysis and its questions, or the Analyze action while there is no analysis. */
-const AnalysisSection = ({
-  url,
-  analysis,
-  questions,
-  hasDocument,
-}: {
-  url: string;
-  analysis: AnalysisView | null;
-  questions: QuestionView[] | null;
-  hasDocument: boolean;
-}) =>
-  analysis && questions ? (
-    <>
-      <JobAnalysisPanel analysis={analysis} />
-      <div class="actions">
-        <AnalyzeButton url={url} label="Re-analyze" confirm={REANALYZE_CONFIRM} />
-      </div>
-      <QuestionsPanel url={url} questions={questions} hasDocument={hasDocument} />
-    </>
-  ) : (
-    <div class="card-pad flex flex-col gap-4" id="job-analysis">
-      <h2 class="section-title">Job analysis</h2>
-      <p class="muted">This resume has not been analysed yet.</p>
-      <div class="actions">
-        <AnalyzeButton url={url} label="Analyze" />
-      </div>
-    </div>
-  );
-
-export const Editor = ({
-  basePath,
-  resume,
-  options,
-  fullName,
-  cards,
-  assessment,
-  analysis,
-  questions,
-  coverage,
-  error,
-  generated,
-}: {
+export interface EditorProps {
   basePath: string;
   resume: ResumeView;
   options: HeaderOption[];
@@ -507,172 +846,89 @@ export const Editor = ({
   error?: string;
   /** The resume was just written: shows a success line the toast script upgrades. */
   generated?: boolean;
-}) => {
+  /** The open tab; Resume by default. */
+  tab?: TabId;
+  /** The Job analysis requirement filter. */
+  reqFilter?: ReqFilter;
+}
+
+/** The whole resume editor: header, tabs and every panel; generate and analyze swap all of it. */
+export const Editor = (p: EditorProps) => {
+  const { basePath, resume, questions, assessment, analysis, coverage, cards } = p;
+  const tab = p.tab ?? "resume";
   const url = `${basePath}/admin/resumes/${resume.id}`;
-  const selected = resume.headerFields;
+  const custom = resume.customInstructions.trim() !== "";
+  const withAnswers = questions !== null && questions.length > 0;
+  const template = regenerateTemplate(withAnswers);
+  const ask: Ask = {
+    template,
+    question: fillConfirm(
+      template,
+      questions ? answersLine(answeredCount(questions), questions.length) : "",
+      custom,
+    ),
+  };
   return (
-    <div id="editor">
-      <div class="flex flex-col gap-6">
-        <p class="page-sub">
-          <strong class="text-ink">{resume.title}</strong>
-          {resume.company ? ` at ${resume.company}` : ""}
-        </p>
-        <details class="disclosure">
-          <summary>Job Description</summary>
-          <pre>{resume.jobDescription}</pre>
-        </details>
-        <form id="resume-form" class="card-pad">
-          <div class="field">
-            <label class="field-label" for="resume-company">
-              Company
-            </label>
-            <input
-              class="input"
-              id="resume-company"
-              type="text"
-              name="company"
-              value={resume.company ?? ""}
-            />
-          </div>
-          <div class="field">
-            <label class="field-label" for="job-description-short">
-              Short Job Description (max 2000 characters)
-            </label>
-            <textarea class="input" id="job-description-short" name="jobDescriptionShort" rows={10}>
-              {resume.jobDescriptionShort ?? ""}
-            </textarea>
-          </div>
-          <div class="form-grid">
-            <div class="field">
-              <label class="field-label" for="job-link">
-                Job link
-              </label>
-              <input class="input" id="job-link" type="url" name="jobLink" value={resume.jobLink} />
-              {resume.jobLink ? (
-                <a href={resume.jobLink} target="_blank" rel="noopener noreferrer">
-                  Open job link
-                </a>
-              ) : null}
-            </div>
-            <div class="field">
-              <label class="field-label" for="recruiter-name">
-                Recruiter name
-              </label>
-              <input
-                class="input"
-                id="recruiter-name"
-                type="text"
-                name="recruiterName"
-                value={resume.recruiterName}
+    <div id="editor" class="editor" data-tab={tab}>
+      <ResumeHeader url={url} resume={resume} assessment={assessment} ask={ask} />
+      <p id="editor-status" class="status" role="status">
+        {p.error && <span class="text-danger">{p.error}</span>}
+        {p.generated && <span data-toast="success">Resume generated</span>}
+      </p>
+      <Tabs url={url} tab={tab} questions={questions} />
+      <Panel id="resume" tab={tab}>
+        {resume.document ? (
+          <div class="resume-layout">
+            <div class="resume-main">
+              <ResumeCards
+                basePath={basePath}
+                resume={resume}
+                fullName={p.fullName}
+                cards={cards}
+                options={p.options}
               />
             </div>
+            <ResumeRail url={url} coverage={coverage} cards={cards} assessment={assessment} />
           </div>
-          <div class="field">
-            <label class="field-label" for="notes">
-              Notes
-            </label>
-            <textarea class="input" id="notes" name="notes" rows={4}>
-              {resume.notes}
-            </textarea>
-          </div>
-          <div class="field">
-            <label class="field-label" for="custom-instructions">
-              Custom instructions
-            </label>
-            <textarea class="input" id="custom-instructions" name="customInstructions" rows={4}>
-              {resume.customInstructions}
-            </textarea>
-          </div>
-          <fieldset class="checks">
-            <legend>Personal header</legend>
-            {options.map((o) => (
-              <label class="check">
-                <input
-                  type="checkbox"
-                  name="headerFields"
-                  value={o.key}
-                  checked={selected === null || selected.includes(o.key)}
-                />{" "}
-                {o.label}{" "}
-              </label>
-            ))}
-          </fieldset>
-          <div class="actions">
-            <button
-              type="button"
-              class="btn"
-              hx-post={`${url}/generate`}
-              hx-target="#editor"
-              hx-swap="outerHTML"
-              hx-indicator="#generate-indicator"
-              hx-disabled-elt="this"
-              hx-include="#custom-instructions"
-              hx-confirm={resume.document ? "Replace the current content?" : undefined}
-            >
-              Generate
-            </button>{" "}
-            <span id="generate-indicator" class="htmx-indicator muted">
-              Generating…
-            </span>{" "}
-            <button
-              type="button"
-              class="btn-ghost"
-              hx-put={url}
-              hx-include="#resume-form"
-              hx-target="#editor-status"
-              hx-swap="innerHTML"
-            >
-              Save options
-            </button>{" "}
-            <a class="btn-ghost" href={`${url}/print`} target="_blank" rel="noopener">
-              Print
-            </a>{" "}
-            <a class="btn-ghost" href={`${url}/download.md`}>
-              Download .md
-            </a>
-          </div>
-          <p id="editor-status" class="status" role="status">
-            {error && <span class="text-danger">{error}</span>}
-            {generated && <span data-toast="success">Resume generated</span>}
-          </p>
-        </form>
-        <AssessmentPanels assessment={assessment} />
-        <AnalysisSection
-          url={url}
-          analysis={analysis}
-          questions={questions}
-          hasDocument={resume.document !== null}
-        />
-        <ResumeCards
-          basePath={basePath}
-          resume={resume}
-          fullName={fullName}
-          cards={cards}
-          coverage={coverage}
-        />
-      </div>
+        ) : (
+          <NoDocument url={url} resume={resume} questions={questions} />
+        )}
+      </Panel>
+      <Panel id="fit" tab={tab}>
+        <AssessmentPanels assessment={assessment} url={url} coverage={coverage} />
+      </Panel>
+      <Panel id="analysis" tab={tab}>
+        {analysis ? (
+          <JobAnalysisPanel url={url} analysis={analysis} filter={p.reqFilter} />
+        ) : (
+          <NoAnalysis url={url} id="job-analysis" lead="This resume has not been analysed yet." />
+        )}
+      </Panel>
+      <Panel id="questions" tab={tab}>
+        {questions ? (
+          <QuestionsPanel
+            url={url}
+            questions={questions}
+            hasDocument={resume.document !== null}
+            confirm={template}
+            custom={custom}
+          />
+        ) : (
+          <NoAnalysis url={url} lead="Clarifying questions come from the Job Analysis." />
+        )}
+      </Panel>
+      <Panel id="details" tab={tab}>
+        <JobDetailsPanel url={url} resume={resume} options={p.options} />
+      </Panel>
     </div>
   );
 };
 
-export const EditorPage = (p: {
-  basePath: string;
-  faviconUrl?: string;
-  resume: ResumeView;
-  options: HeaderOption[];
-  fullName: string;
-  cards: CardView[];
-  assessment: AssessmentView | null;
-  analysis: AnalysisView | null;
-  questions: QuestionView[] | null;
-  coverage: CoverageView | null;
-  error?: string;
-}) => (
+export const EditorPage = (p: EditorProps & { faviconUrl?: string }) => (
   <Layout title={p.resume.title} basePath={p.basePath} faviconUrl={p.faviconUrl} section="resumes">
     <a class="back-link" href={`${p.basePath}/admin/resumes`}>
-      ← Back to resumes
+      ← Resumes
     </a>
-    <PageHeader eyebrow="Resume" title="Resume" />
     <script src={`${p.basePath}/admin/resumes/editor.js`} />
     <Editor {...p} />
   </Layout>

@@ -7,8 +7,13 @@ import { resumeApp } from "../../support/resumes";
 const newResume = { title: "Backend at Acme", company: "Acme", jobDescription: "Build things" };
 const reply = (overrides: Record<string, unknown>) =>
   JSON.stringify({ ...sampleReplyV2(sampleLibrary().items), ...overrides });
-const panels = (html: string) =>
-  tags(html, "article").map((a) => decode(a.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")));
+/** The text of each card of the Fit & gaps tab. */
+const panels = (html: string) => {
+  const fit = html.slice(html.indexOf('id="panel-fit"'), html.indexOf('id="panel-analysis"'));
+  return tags(fit, "article").map((a) =>
+    decode(a.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")),
+  );
+};
 
 describe("assessment panels", () => {
   it("shows the band label from SCORE_BANDS on the editor page", async () => {
@@ -51,11 +56,12 @@ describe("assessment panels", () => {
 
     const second = await (await s.post(`/admin/resumes/${id}/generate`)).text();
     const text = panels(second);
-    expect(text).toHaveLength(3);
+    expect(text).toHaveLength(4);
     expect(text[0]).toContain("35 · Weak match");
     expect(text[0]).toContain("Second rationale.");
     expect(text[1]).toContain("Haskell");
-    expect(text.join(" ")).not.toContain("Terraform");
-    expect(second.indexOf('id="assessment"')).toBeLessThan(second.indexOf('id="career-library"'));
+    expect(text[2]).toContain("Keyword coverage");
+    expect(text[3]).toContain("What was left out");
+    expect(second).not.toContain("Terraform");
   });
 });

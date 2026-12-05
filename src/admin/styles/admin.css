@@ -57,6 +57,8 @@
   --color-warning: #b45309;
   --color-danger: #dc2626;
   --color-danger-soft: #fef2f2;
+  --color-success-soft: #dcfce7;
+  --color-warning-soft: #fef3c7;
 
   --radius-bar: 4px;
   --radius-control: 8px;
@@ -191,6 +193,9 @@
   .tab[aria-selected="true"] {
     @apply border-primary text-ink;
   }
+  .tab {
+    @apply inline-flex items-center gap-2 whitespace-nowrap;
+  }
 
   /* ---------- Buttons ---------- */
   .btn {
@@ -229,7 +234,7 @@
     @apply flex flex-col gap-6 p-6;
   }
   .confirm-message {
-    @apply m-0 text-[15px] leading-normal font-medium;
+    @apply m-0 text-[15px] leading-normal font-medium whitespace-pre-line;
   }
   .confirm-actions {
     @apply flex justify-end gap-2;
@@ -486,6 +491,318 @@
   }
   .career-cancel {
     @apply cursor-pointer border-0 bg-transparent p-0 font-sans text-[15px] font-semibold text-ink;
+  }
+
+  /* ---------- Status badges and tags ---------- */
+  /* Status modifiers on .badge (outlined, with a dot), as in design-system/theme.css */
+  .badge-success,
+  .badge-warning,
+  .badge-danger,
+  .badge-neutral {
+    @apply inline-flex items-center gap-1.5 border bg-transparent px-2.5 text-xs font-semibold whitespace-nowrap before:size-1.5 before:rounded-pill before:bg-current before:content-[''];
+  }
+  .badge-success {
+    @apply border-success text-success;
+  }
+  .badge-warning {
+    @apply border-warning text-warning;
+  }
+  .badge-danger {
+    @apply border-danger text-danger;
+  }
+  .badge-neutral {
+    @apply border-muted text-muted;
+  }
+  /* Static keyword pills (the design system's .chip is a toggle button) */
+  .tags {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-pill bg-subtle px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-ink;
+  }
+  .tag-brand {
+    @apply bg-primary-soft text-primary-hover;
+  }
+  .tone-success {
+    --tone: var(--color-success);
+  }
+  .tone-warning {
+    --tone: var(--color-warning);
+  }
+  .tone-danger {
+    --tone: var(--color-danger);
+  }
+  .text-link {
+    @apply text-sm font-semibold no-underline hover:underline;
+  }
+
+  /* ---------- Resume editor: header ---------- */
+  .resume-head {
+    @apply flex flex-wrap items-start justify-between gap-5;
+  }
+  .resume-head-main {
+    @apply flex min-w-0 items-center gap-5;
+  }
+  .resume-title {
+    @apply text-[30px] break-words;
+  }
+  .resume-head-meta {
+    @apply m-0 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-muted;
+  }
+  .resume-head-meta strong {
+    @apply font-semibold text-ink;
+  }
+  .resume-head-actions {
+    @apply flex flex-col items-end gap-2;
+  }
+  .resume-head-actions .actions {
+    @apply justify-end;
+  }
+  .generate-meta {
+    @apply text-xs text-muted;
+  }
+  .generate-meta:has(.htmx-request) .generate-meta-idle {
+    @apply hidden;
+  }
+  .score-ring {
+    @apply relative block size-[72px] shrink-0 text-ink no-underline hover:text-ink;
+  }
+  .score-ring-svg {
+    @apply size-full;
+  }
+  .score-ring-track,
+  .score-ring-fill {
+    fill: none;
+    stroke-width: 6;
+  }
+  .score-ring-track {
+    stroke: var(--color-line);
+  }
+  .score-ring-fill {
+    stroke: var(--tone, var(--color-primary));
+    stroke-linecap: round;
+  }
+  .score-ring-value {
+    @apply absolute inset-0 flex items-center justify-center font-display text-xl font-bold;
+  }
+  .score-ring:hover .score-ring-track {
+    stroke: var(--color-subtle);
+  }
+
+  /* ---------- Resume editor: tabs and panels ---------- */
+  .resume-tabs {
+    @apply my-0 overflow-x-auto;
+  }
+  .tab-panel:focus-visible {
+    @apply outline-offset-4;
+  }
+  .tab-stack {
+    @apply flex flex-col gap-4;
+  }
+  .tab-lead {
+    @apply m-0 text-sm leading-relaxed;
+  }
+  .card-head {
+    @apply flex flex-wrap items-baseline justify-between gap-3;
+  }
+  .card-title {
+    @apply m-0 font-display text-lg font-semibold;
+  }
+  .card-figure {
+    @apply font-display text-base font-bold;
+  }
+
+  /* Resume tab: the document on the left, the fit rail on the right (stacks when narrow) */
+  .resume-layout {
+    @apply flex flex-wrap items-start gap-6;
+  }
+  .resume-main {
+    @apply min-w-0 flex-[999_1_560px];
+  }
+  .resume-rail {
+    @apply flex min-w-0 flex-[1_1_300px] flex-col gap-4 lg:sticky lg:top-6;
+  }
+  .rail-card {
+    @apply gap-3 p-5;
+  }
+  .rail-list {
+    @apply flex flex-col gap-2 border-t border-line pt-3;
+  }
+  .meter {
+    @apply block h-2 overflow-hidden rounded-bar bg-line;
+  }
+  .meter-fill {
+    @apply block h-full rounded-bar;
+    background: var(--tone, var(--color-primary));
+  }
+  .uncovered {
+    @apply m-0 flex list-none flex-col gap-2.5 p-0 text-sm;
+  }
+  .uncovered li {
+    @apply flex flex-col gap-1.5;
+  }
+  .left-out-rows {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  .left-out-row {
+    @apply flex items-start justify-between gap-3 border-t border-line py-2.5 last:pb-0;
+  }
+  .left-out-title {
+    @apply text-sm font-semibold;
+  }
+  .left-out-row .career-add {
+    @apply text-sm whitespace-nowrap;
+  }
+  .resume-header-fields {
+    @apply m-0 pt-4 text-sm;
+  }
+  .resume-header-form {
+    @apply mt-4 flex flex-col gap-5;
+  }
+  .no-document-card {
+    @apply items-start;
+  }
+
+  /* Fit & gaps tab */
+  .fit-grid {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-start gap-4;
+  }
+  .fit-score {
+    @apply col-span-full;
+  }
+  .fit-score-line {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .fit-score-value {
+    @apply font-display text-[40px] leading-none font-bold;
+    color: var(--tone, var(--color-ink));
+  }
+  .fit-rationale {
+    @apply max-w-[72ch] leading-relaxed;
+  }
+  .omissions {
+    @apply m-0 flex list-none flex-col gap-3 p-0 text-sm;
+  }
+  .omissions li {
+    @apply flex flex-col gap-0.5;
+  }
+
+  /* Job analysis tab */
+  .facts {
+    @apply m-0 grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3;
+  }
+  .fact {
+    @apply flex flex-col gap-1 rounded-card border border-line bg-surface px-[18px] py-4;
+  }
+  .fact dt {
+    @apply text-[13px] font-semibold text-muted;
+  }
+  .fact dd {
+    @apply m-0 font-semibold break-words;
+  }
+  .req-card {
+    @apply overflow-hidden;
+  }
+  .req-head {
+    @apply flex flex-wrap items-center justify-between gap-3 px-5 py-4;
+  }
+  .req-empty {
+    @apply m-0 border-t border-line px-5 py-4;
+  }
+  .seg-group {
+    @apply flex;
+  }
+  .seg {
+    @apply -ml-px inline-flex min-h-9 items-center border border-line bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-muted no-underline first:ml-0 first:rounded-l-control last:rounded-r-control hover:bg-subtle hover:text-ink;
+  }
+  .seg[aria-current="true"] {
+    @apply relative z-10 border-primary-hover bg-primary-soft font-semibold text-primary-hover;
+  }
+  .req-card .table-scroll {
+    @apply rounded-none border-0 border-t;
+  }
+  .req-table {
+    @apply min-w-[760px];
+  }
+  .req-table th {
+    @apply bg-row-hover;
+  }
+  .req-table td {
+    @apply align-top;
+  }
+  .req-table td:last-child {
+    @apply text-left;
+  }
+  .req-name {
+    @apply w-[28%];
+  }
+  .req-name,
+  .req-evidence {
+    @apply leading-normal;
+  }
+  .req-name strong,
+  .req-evidence > span {
+    @apply block;
+  }
+  .req-priority {
+    @apply mt-1 block font-mono text-[11px] tracking-[1px] text-muted uppercase;
+  }
+  .req-evidence .muted {
+    @apply mt-1 text-[13px];
+  }
+  .keyword-groups {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5 p-5;
+  }
+  .keyword-group {
+    @apply flex flex-col gap-2;
+  }
+  .keyword-group h3 {
+    @apply m-0 font-sans;
+  }
+
+  /* Questions tab */
+  .questions {
+    @apply max-w-[760px];
+  }
+  .question {
+    @apply gap-2.5 p-5;
+  }
+  .question-head {
+    @apply flex items-start justify-between gap-3;
+  }
+  .question-text {
+    @apply text-sm leading-normal;
+  }
+  .char-count {
+    @apply self-end font-mono text-[11px] text-muted;
+  }
+
+  /* Job details tab: two columns, one form, a save bar while it differs from the saved state */
+  .details-grid {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-6 pb-20;
+  }
+  .details-grid .card-pad .card-title + .form-grid,
+  .details-grid .card-pad .card-title + .field {
+    @apply -mt-1;
+  }
+  .field-note {
+    @apply font-normal text-muted;
+  }
+  .save-bar {
+    @apply fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-card bg-ink py-2.5 pr-2.5 pl-[18px] text-sm text-on-primary shadow-raised;
+  }
+  .save-bar[hidden] {
+    @apply hidden;
+  }
+  .save-bar-discard,
+  .save-bar-save {
+    @apply min-h-9 cursor-pointer rounded-control px-3 font-sans text-[13px];
+  }
+  .save-bar-discard {
+    @apply border border-muted bg-transparent font-medium text-on-primary hover:bg-white/10;
+  }
+  .save-bar-save {
+    @apply border-0 bg-surface font-semibold text-ink hover:bg-subtle disabled:opacity-60;
   }
 
   /* ---------- Messages / chat ---------- */

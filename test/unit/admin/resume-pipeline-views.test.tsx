@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type AnalysisView, JobAnalysisPanel } from "../../../src/admin/resumes/analysis-view";
+import { regenerateTemplate } from "../../../src/admin/resumes/confirm-text";
 import { QuestionsPanel } from "../../../src/admin/resumes/questions-view";
-import { type CoverageView, ResumeCards } from "../../../src/admin/resumes/view";
+import { type CoverageView, ResumeRail } from "../../../src/admin/resumes/view";
 import { button, decode, formFields, gesture, tags } from "../../support/html";
 
 const text = (html: string) =>
@@ -54,32 +55,53 @@ const analysis = (overrides: Partial<AnalysisView> = {}): AnalysisView => ({
 
 describe("resume pipeline views", () => {
   it("names evidence by title and organisation", () => {
-    const html = String(<JobAnalysisPanel analysis={analysis()} />);
+    const html = String(<JobAnalysisPanel url="/admin/resumes/r1" analysis={analysis()} />);
     const body = text(html);
-    expect(body).toContain("Staff Engineer at Globex; Payments API");
+    expect(body).toContain("From: Staff Engineer at Globex; Payments API");
     expect(body).toContain("Backend skills");
     expect(html).not.toMatch(/\bc\d+\b/);
     expect(html).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
 
-  it("lists requirements by priority with their status, keywords and the company fields", () => {
-    const body = text(String(<JobAnalysisPanel analysis={analysis()} />));
+  it("shows the requirements as a table with priority, status, evidence and keywords", () => {
+    const html = String(<JobAnalysisPanel url="/admin/resumes/r1" analysis={analysis()} />);
+    const body = text(html);
     expect(body).toContain("Senior Backend Engineer");
-    const must = body.indexOf("Must-have requirements");
-    const nice = body.indexOf("Nice-to-have requirements");
-    expect(must).toBeGreaterThan(-1);
-    expect(nice).toBeGreaterThan(must);
-    expect(body.indexOf("Run Postgres in production")).toBeGreaterThan(must);
-    expect(body.indexOf("Run Postgres in production")).toBeLessThan(nice);
-    expect(body.indexOf("Mentor engineers")).toBeGreaterThan(nice);
-    expect(body).toContain("Run Postgres in production Partial");
-    expect(body).toContain("Build backend services in TypeScript Match");
-    expect(body).toContain("Mentor engineers No evidence");
-    expect(body).toContain("Keywords: TypeScript, Node.js.");
+    expect(tags(html, "th").map((th) => th.text)).toEqual([
+      "Requirement",
+      "Status",
+      "Evidence",
+      "Keywords",
+    ]);
+    const rows = tags(html, "tr").slice(1);
+    expect(rows.map((r) => r.attrs["data-priority"])).toEqual(["must", "must", "nice"]);
+    expect(rows.map((r) => r.text.replace(/\s+/g, " "))).toEqual([
+      expect.stringMatching(/^Run Postgres in productionMust-have\s*Partial/),
+      expect.stringMatching(/^Build backend services in TypeScriptMust-have\s*Match/),
+      expect.stringMatching(/^Mentor engineersNice-to-have\s*No evidence/),
+    ]);
+    for (const row of rows) expect(row.attrs).not.toHaveProperty("hidden");
+    const keywords = [...(rows[1]?.html ?? "").matchAll(/<span class="tag">([^<]*)<\/span>/g)];
+    expect(keywords.map((m) => m[1])).toEqual(["TypeScript", "Node.js"]);
     expect(body).toContain("Industry Fintech");
     expect(body).toContain("Size Not specified");
     expect(body).toContain("ATS phrases distributed systems");
-    expect(body).toContain("Posting verbs Design, Lead");
+    expect(body).toContain("Posting verbs Design Lead");
+  });
+
+  it("filters the requirements by priority with links that work without JS", () => {
+    const html = String(
+      <JobAnalysisPanel url="/admin/resumes/r1" analysis={analysis()} filter="nice" />,
+    );
+    const links = tags(html, "a").filter((a) => a.attrs["data-req-filter"]);
+    expect(links.map((a) => [a.text, a.attrs.href])).toEqual([
+      ["All 3", "/admin/resumes/r1?tab=analysis&req=all"],
+      ["Must-have 2", "/admin/resumes/r1?tab=analysis&req=must"],
+      ["Nice-to-have 1", "/admin/resumes/r1?tab=analysis&req=nice"],
+    ]);
+    expect(links.map((a) => a.attrs["aria-current"])).toEqual([undefined, undefined, "true"]);
+    const rows = tags(html, "tr").slice(1);
+    expect(rows.map((r) => "hidden" in r.attrs)).toEqual([true, true, false]);
   });
 
   const URL = "/admin/resumes/r1";
@@ -108,18 +130,31 @@ describe("resume pipeline views", () => {
     expect(skip).toEqual({ method: "POST", path: `${URL}/generate`, fields: { skip: "1" } });
   });
 
-  it("collapses the answered questions once a document exists", () => {
-    const answered = questions.map((q, i) => ({ ...q, answer: `Answer ${i + 1}` }));
-    const html = panel({ questions: answered, hasDocument: true });
-    const details = tags(html, "details");
-    expect(details).toHaveLength(1);
-    expect(details[0]?.attrs).not.toHaveProperty("open");
-    expect(tags(details[0]?.html ?? "", "summary")[0]?.text).toBe("Clarifying questions");
-    expect(formFields(details[0]?.html ?? "")).toEqual({
-      "answer.q1": "Answer 1",
-      "answer.q2": "Answer 2",
-    });
-    expect(gesture(button(html, "Generate resume")).path).toBe(`${URL}/generate`);
+  it("marks each question answered or open and regenerates with answers once a document exists", () => {
+    const answered = [{ ...questions[0], answer: "Answer 1" }, questions[1]] as typeof questions;
+    const html = String(
+      <QuestionsPanel
+        url={URL}
+        questions={answered}
+        hasDocument
+        confirm={regenerateTemplate(true)}
+        custom
+      />,
+    );
+    expect(tags(html, "details")).toHaveLength(0);
+    const badges = tags(html, "span").filter((t) => "data-answer-badge" in t.attrs);
+    expect(badges.map((b) => b.text)).toEqual(["Answered", "Open"]);
+    expect(formFields(html)).toEqual({ "answer.q1": "Answer 1", "answer.q2": "" });
+    expect(text(html)).toContain("8 / 500");
+    const regenerate = button(html, "Regenerate with answers");
+    expect(gesture(regenerate).path).toBe(`${URL}/generate`);
+    expect(regenerate.attrs["hx-confirm"]).toContain(
+      "• 1 of 2 answers to the Clarifying Questions",
+    );
+    expect(regenerate.attrs["hx-confirm"]).toContain("• your custom instructions");
+    expect(regenerate.attrs["data-confirm-template"]).toContain("{answers}");
+    const skip = button(html, "Skip questions");
+    expect(skip.attrs["hx-confirm"]).toContain("• no answers (questions skipped)");
   });
 
   it("shows no questions for this job", () => {
@@ -137,32 +172,16 @@ describe("resume pipeline views", () => {
     expect(inForm).toEqual(["Generate resume", "Skip questions"]);
     for (const label of ["Generate resume", "Skip questions"]) {
       const found = button(html, label);
-      // "#questions-form button" selects exactly the two buttons checked above.
-      expect(found.attrs["hx-disabled-elt"]).toBe("#questions-form button");
-      expect(found.attrs["hx-indicator"]).toBe("#questions-indicator");
+      // Every generate control shares one busy state and indicator.
+      expect(found.attrs.class).toContain("generate-action");
+      expect(found.attrs["hx-disabled-elt"]).toBe(".generate-action");
+      expect(found.attrs["hx-indicator"]).toBe(".generate-indicator");
+      expect(found.attrs).not.toHaveProperty("hx-confirm");
     }
   });
 
-  const resume = {
-    id: "r1",
-    title: "Backend",
-    company: null,
-    model: null,
-    updatedAt: new Date(0),
-    jobDescription: "jd",
-    jobDescriptionShort: null,
-    customInstructions: "",
-    jobLink: "",
-    recruiterName: "",
-    notes: "",
-    headerFields: null,
-    document: { headline: "Engineer", summary: "Builds." },
-    invalid: false,
-  };
   const cardsWith = (coverage: CoverageView) =>
-    String(
-      <ResumeCards basePath="" resume={resume} fullName="Ada" cards={[]} coverage={coverage} />,
-    );
+    String(<ResumeRail url={URL} coverage={coverage} cards={[]} assessment={null} />);
 
   it("shows keyword coverage with the uncovered must-haves", () => {
     const html = cardsWith({
@@ -172,14 +191,17 @@ describe("resume pipeline views", () => {
       uncovered: [{ requirement: "Run Kubernetes", keywords: ["Kubernetes", "k8s"] }],
     });
     const body = text(html);
-    expect(body).toContain("Keyword coverage: 2 of 3 must-haves (67%)");
-    expect(body).toContain("Run Kubernetes Keywords: Kubernetes, k8s");
+    expect(body).toContain("Keyword coverage 2 / 3");
+    expect(body).toContain("2 of 3 must-haves (67%) appear in the resume.");
+    expect(body).toContain("Not covered Run Kubernetes Kubernetes k8s");
     expect(tags(html, "li")).toHaveLength(1);
+    const link = tags(html, "a").find((a) => a.attrs["data-tab-link"] === "questions");
+    expect(link?.attrs.href).toBe(`${URL}?tab=questions`);
   });
 
   it("shows no evidenced must-haves", () => {
     const html = cardsWith({ evidenced: 0, covered: 0, percent: null, uncovered: [] });
-    expect(text(html)).toContain("Keyword coverage: no evidenced must-haves");
+    expect(text(html)).toContain("No evidenced must-haves");
     expect(text(html)).not.toContain("must-haves (");
     expect(tags(html, "li")).toHaveLength(0);
   });
