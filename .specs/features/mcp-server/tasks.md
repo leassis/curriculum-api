@@ -330,9 +330,9 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Integration test: after Generate, a later GET shows both snippets with `<your token>` and not the token
-- [ ] No-token state shows no snippets
-- [ ] Full gate passes; 1+ new integration test
+- [x] Integration test: after Generate, a later GET shows both snippets with `<your token>` and not the token
+- [x] No-token state shows no snippets
+- [x] Full gate passes; 1+ new integration test
 
 **Tests**: integration
 **Gate**: full
