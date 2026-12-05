@@ -44,7 +44,7 @@ function resolveTarget(fromFile: string, specifier: string): string {
 const PLATFORM = /^(@vercel\/|aws-sdk$|@aws-sdk\/)/;
 const PROVIDER_PKG = "@openrouter/ai-sdk-provider";
 const DATA_LAYERS = ["db/", "repositories/"];
-const UI_LAYERS = ["routes/", "admin/", "middleware/"];
+const UI_LAYERS = ["routes/", "admin/", "middleware/", "mcp/"];
 /** Admin view files are pure JSX: plain props in, markup out. */
 const VIEW_FILE = /^admin\/(?:.+\/)?(?:view|layout|error-fragment)\.tsx$/;
 const VIEW_FORBIDDEN = ["services/", "repositories/", "security/", "db/", "llm/"];
@@ -71,7 +71,9 @@ export function checkArchitecture(root: string): Violation[] {
         UI_LAYERS.some((l) => file.startsWith(l)) &&
         DATA_LAYERS.some((l) => target.startsWith(l))
       ) {
-        report(`imports ${spec}: routes, admin and middleware must not import db or repositories`);
+        report(
+          `imports ${spec}: routes, admin, middleware and mcp must not import db or repositories`,
+        );
       }
       if (VIEW_FILE.test(file) && VIEW_FORBIDDEN.some((l) => target.startsWith(l))) {
         report(
