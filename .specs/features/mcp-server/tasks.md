@@ -87,8 +87,8 @@ T11 → T12
 
 **Done when**:
 
-- [ ] `drizzle/0011_*.sql` creates `curriculum_api.mcp_tokens`; nothing in `public`
-- [ ] Build gate passes
+- [x] `drizzle/0011_*.sql` creates `curriculum_api.mcp_tokens`; nothing in `public`
+- [x] Build gate passes
 
 **Tests**: none
 **Gate**: build
