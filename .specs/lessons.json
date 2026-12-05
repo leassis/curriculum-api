@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 14,
+  "next_id": 17,
   "lessons": [
     {
       "id": "L-001",
@@ -238,6 +238,60 @@
       ],
       "created": "2026-11-28T21:44:55Z",
       "last_seen": "2026-11-28T21:44:55Z"
+    },
+    {
+      "id": "L-014",
+      "key": "weak_test::a no personal data check on a read path must seed data written around the write guards admin paths items saved before the pii field existed not only through them",
+      "text": "A no-personal-data check on a read path must seed data written around the write guards (admin paths, items saved before the PII field existed), not only through them.",
+      "signal": "weak_test",
+      "scope": "src/mcp",
+      "status": "candidate",
+      "features": [
+        "mcp-server"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C12 / F1 (src/mcp)"
+      ],
+      "created": "2026-12-05T14:34:09Z",
+      "last_seen": "2026-12-05T14:34:09Z"
+    },
+    {
+      "id": "L-015",
+      "key": "spec_deviation::on a stateless mcp endpoint never spec behaviour that depends on the initialize request reaching a later tools call",
+      "text": "On a stateless MCP endpoint, never spec behaviour that depends on the initialize request reaching a later tools/call.",
+      "signal": "spec_deviation",
+      "scope": "src/mcp",
+      "status": "candidate",
+      "features": [
+        "mcp-server"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MCP-25 / AD-022 (src/mcp)"
+      ],
+      "created": "2026-12-05T14:34:09Z",
+      "last_seen": "2026-12-05T14:34:09Z"
+    },
+    {
+      "id": "L-016",
+      "key": "ac_gap::a show once secret page still needs its setup instructions on every visit with a placeholder",
+      "text": "A show-once secret page still needs its setup instructions on every visit, with a placeholder.",
+      "signal": "ac_gap",
+      "scope": "src/admin",
+      "status": "candidate",
+      "features": [
+        "mcp-server"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MCP-42 / walk (src/admin)"
+      ],
+      "created": "2026-12-05T14:34:09Z",
+      "last_seen": "2026-12-05T14:34:09Z"
     }
   ]
 }

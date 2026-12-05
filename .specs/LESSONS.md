@@ -92,6 +92,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C17 / src/services/tailor/assemble.ts orderStack (src/services/tailor)
 - last seen: 2026-11-28T21:44:55Z
 
+### L-014 - A no-personal-data check on a read path must seed data written around the write guards (admin paths, items saved before the PII field existed), not only through them.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `src/mcp` · harmful: 0
+- features: mcp-server
+- evidence: C12 / F1 (src/mcp)
+- last seen: 2026-12-05T14:34:09Z
+
+### L-015 - On a stateless MCP endpoint, never spec behaviour that depends on the initialize request reaching a later tools/call.
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `src/mcp` · harmful: 0
+- features: mcp-server
+- evidence: MCP-25 / AD-022 (src/mcp)
+- last seen: 2026-12-05T14:34:09Z
+
+### L-016 - A show-once secret page still needs its setup instructions on every visit, with a placeholder.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `src/admin` · harmful: 0
+- features: mcp-server
+- evidence: MCP-42 / walk (src/admin)
+- last seen: 2026-12-05T14:34:09Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
