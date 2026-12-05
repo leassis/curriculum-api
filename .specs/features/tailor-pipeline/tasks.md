@@ -632,8 +632,8 @@ Proof: run unit | ✓ confirmed facts > renders each fact as a question and answ
 **C26** - After generating with facts, the Career Library is unchanged (QUEST-12, AC 12)
 Proof: run unit | ✓ TailorService > never writes confirmed facts to the career library
 
-**C27** - With a document, the questions show in a collapsed panel with stored answers and a "Generate resume" action (QUEST-13, AC 13)
-Proof: run unit | ✓ resume pipeline views > collapses the answered questions once a document exists
+**C27** - With a document, the Questions tab shows the stored answers, each marked Answered or Open, and a "Regenerate with answers" action that posts to generate (QUEST-13, AC 13)
+Proof: run unit | ✓ resume pipeline views > marks each question answered or open and regenerates with answers once a document exists
 
 **C28** - The `JOB_ANALYSIS` block holds requirements, keywords, phrases, verbs, responsibilities, language and mapping, and no question (WRITE-01, AC 1)
 Proof: run unit | ✓ job analysis > renders the writer block without questions

@@ -108,7 +108,7 @@ Tailoring is one model call that reads the Job Description, scores the fit and w
 10. IF an answer contains the Owner's full name THEN the system SHALL reject the request with 400 and the message "Your full name is in an answer — it is added when printed", store nothing and run no model call. <!-- unwanted-behavior -->
 11. The system SHALL send Confirmed Facts to the writer inside a `CONFIRMED_FACTS` data block, each as its question and answer. <!-- ubiquitous -->
 12. The system SHALL NOT write a Confirmed Fact into the Career Library. <!-- ubiquitous -->
-13. WHILE a resume has a Resume Document the editor SHALL show the Clarifying Questions with their stored answers in a collapsed panel whose "Generate resume" action saves the edited answers and runs the writer. <!-- state-driven -->
+13. WHILE a resume has a Resume Document the editor SHALL show the Clarifying Questions with their stored answers, each marked Answered or Open, in the Questions tab, whose "Regenerate with answers" action saves the edited answers and runs the writer. <!-- state-driven --> (Changed 2026-12-05 by the editor-tabs redesign, commit 97c4511: the collapsed panel became the Questions tab.)
 
 **Independent Test**: Create a resume, answer two of three questions, use "Generate resume"; assert two stored Confirmed Facts and a tailor call whose input holds them in the `CONFIRMED_FACTS` block. Repeat with "Skip questions" and assert the block is absent. Post an answer holding an email field value and assert 400 with no model call.
 
