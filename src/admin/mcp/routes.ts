@@ -14,13 +14,12 @@ type Ctx = {
 async function render(c: Ctx, issued?: { token: string }) {
   const { config, services } = c.var;
   const status = await services.mcpToken.status();
-  const props = { basePath: config.basePath, status };
-  let shown: Parameters<typeof McpPanel>[0]["issued"];
-  if (issued) {
+  // The snippets show on every visit while a token exists; only Generate knows the real token.
+  let snippets: Parameters<typeof McpPanel>[0]["snippets"];
+  if (status) {
     const url = `${new URL(c.req.url).origin}${config.basePath}/mcp`;
-    const header = `Bearer ${issued.token}`;
-    shown = {
-      token: issued.token,
+    const header = `Bearer ${issued?.token ?? "<your token>"}`;
+    snippets = {
       command: `claude mcp add --transport http curriculum ${url} --header "Authorization: ${header}"`,
       gemini: JSON.stringify(
         { mcpServers: { curriculum: { httpUrl: url, headers: { Authorization: header } } } },
@@ -29,9 +28,10 @@ async function render(c: Ctx, issued?: { token: string }) {
       ),
     };
   }
+  const props = { basePath: config.basePath, status, issued, snippets };
   return c.req.header("HX-Request") === "true"
-    ? McpPanel({ ...props, issued: shown })
-    : McpPage({ ...props, faviconUrl: config.faviconUrl, issued: shown });
+    ? McpPanel(props)
+    : McpPage({ ...props, faviconUrl: config.faviconUrl });
 }
 
 mcpRouter.get("/mcp", async (c) => c.html(await render(c)));

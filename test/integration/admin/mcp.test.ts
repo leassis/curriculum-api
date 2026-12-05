@@ -82,6 +82,41 @@ describe("admin mcp page", () => {
     expect(later).not.toContain('id="mcp-token"');
   });
 
+  it("shows the setup snippets with a token placeholder on every visit", async () => {
+    const { get, click, control, block, forms } = await setup();
+    const empty = await (await get()).text();
+    expect(empty).not.toContain('id="claude-command"');
+    expect(empty).not.toContain('id="gemini-config"');
+
+    const token = block(
+      await (await click(control(empty, "/admin/mcp/token"))).text(),
+      "mcp-token",
+    );
+    const placeholderCommand =
+      'claude mcp add --transport http curriculum http://localhost/mcp --header "Authorization: Bearer <your token>"';
+    for (const visit of [await get(), await get()]) {
+      const html = await visit.text();
+      expect(decode(html)).not.toContain(token);
+      expect(html).not.toContain('id="mcp-token"');
+      expect(block(html, "claude-command")).toBe(placeholderCommand);
+      expect(JSON.parse(block(html, "gemini-config"))).toEqual({
+        mcpServers: {
+          curriculum: {
+            httpUrl: "http://localhost/mcp",
+            headers: { Authorization: "Bearer <your token>" },
+          },
+        },
+      });
+    }
+
+    // Revoking brings the no-token state back, without snippets.
+    const page = await (await get()).text();
+    const revoked = await (await click(control(page, "/admin/mcp/token/revoke"))).text();
+    expect(forms(revoked).map((f) => f.attrs["hx-post"])).toEqual(["/admin/mcp/token"]);
+    expect(revoked).not.toContain('id="claude-command"');
+    expect(await (await get()).text()).not.toContain('id="gemini-config"');
+  });
+
   it("builds the snippets under the base path", async () => {
     const { get, click, control, block } = await setup({ basePath: "/cv" });
     const page = await (await get("/admin/mcp")).text();

@@ -5,12 +5,29 @@ export interface McpStatusView {
   lastUsedAt: Date | null;
 }
 
-/** A token just generated, with the commands that carry it; shown once. */
-export interface IssuedTokenView {
-  token: string;
+/** The Claude Code command and the Gemini snippet, carrying the real token or `<your token>`. */
+export interface SnippetsView {
   command: string;
   gemini: string;
 }
+
+/** A token just generated; shown once. */
+export interface IssuedTokenView {
+  token: string;
+}
+
+const Snippets = ({ snippets }: { snippets: SnippetsView }) => (
+  <>
+    <h3 class="field-label">Claude Code</h3>
+    <pre id="claude-command" class="code-block">
+      {snippets.command}
+    </pre>
+    <h3 class="field-label">Gemini CLI (settings.json)</h3>
+    <pre id="gemini-config" class="code-block">
+      {snippets.gemini}
+    </pre>
+  </>
+);
 
 const stamp = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ");
 
@@ -47,15 +64,18 @@ export const McpPanel = ({
   basePath,
   status,
   issued,
+  snippets,
 }: {
   basePath: string;
   status: McpStatusView | null;
   issued?: IssuedTokenView;
+  /** Present while a token exists. */
+  snippets?: SnippetsView;
 }) => {
   const tokenUrl = `${basePath}/admin/mcp/token`;
   return (
     <div id="mcp-panel" class="flex flex-col gap-6">
-      {issued ? (
+      {issued && snippets ? (
         <section class="card-pad flex flex-col gap-4">
           <h2 class="section-title">Your token</h2>
           <p class="field-help">
@@ -64,14 +84,16 @@ export const McpPanel = ({
           <pre id="mcp-token" class="code-block">
             {issued.token}
           </pre>
-          <h3 class="field-label">Claude Code</h3>
-          <pre id="claude-command" class="code-block">
-            {issued.command}
-          </pre>
-          <h3 class="field-label">Gemini CLI (settings.json)</h3>
-          <pre id="gemini-config" class="code-block">
-            {issued.gemini}
-          </pre>
+          <Snippets snippets={snippets} />
+        </section>
+      ) : snippets ? (
+        <section class="card-pad flex flex-col gap-4">
+          <h2 class="section-title">Connect an agent</h2>
+          <p class="field-help">
+            Replace <code>&lt;your token&gt;</code> with your token. It is not shown again, so
+            regenerate it if you lost it.
+          </p>
+          <Snippets snippets={snippets} />
         </section>
       ) : null}
       <section class="card-pad flex flex-col gap-4">
@@ -121,6 +143,7 @@ export const McpPage = (props: {
   faviconUrl?: string;
   status: McpStatusView | null;
   issued?: IssuedTokenView;
+  snippets?: SnippetsView;
 }) => (
   <Layout title="MCP access" basePath={props.basePath} faviconUrl={props.faviconUrl} section="mcp">
     <PageHeader
@@ -128,6 +151,11 @@ export const McpPage = (props: {
       title="MCP access"
       sub="A bearer token lets your own agent read the Career Library and write Tailored Resumes over HTTP."
     />
-    <McpPanel basePath={props.basePath} status={props.status} issued={props.issued} />
+    <McpPanel
+      basePath={props.basePath}
+      status={props.status}
+      issued={props.issued}
+      snippets={props.snippets}
+    />
   </Layout>
 );
