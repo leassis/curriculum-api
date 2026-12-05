@@ -107,9 +107,9 @@ T11 → T12
 
 **Done when**:
 
-- [ ] `replace` twice leaves one row with the second hash
-- [ ] `touch` sets `last_used_at` only for a matching hash
-- [ ] Full gate passes; 4+ new integration tests
+- [x] `replace` twice leaves one row with the second hash
+- [x] `touch` sets `last_used_at` only for a matching hash
+- [x] Full gate passes; 4+ new integration tests
 
 **Tests**: integration
 **Gate**: full
