@@ -15,6 +15,8 @@ export interface ResumeInsert {
   headerFields?: string[] | null;
 }
 export interface ResumePatch {
+  title?: string;
+  jobDescription?: string;
   model?: string | null;
   /** The Resume Document, already validated by the service; stored as jsonb. */
   structured?: unknown;

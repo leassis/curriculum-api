@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ValidationError } from "../../../src/services/errors";
-import type { AgentResumeInput } from "../../../src/services/resume.service";
+import { NotFoundError, ValidationError } from "../../../src/services/errors";
+import type { AgentResumeInput, AgentResumePatch } from "../../../src/services/resume.service";
 import { EMPTY_LIBRARY } from "../../../src/services/resume.service";
 import { EARLY_CAREER_YEAR_KEY } from "../../../src/services/settings-keys";
 import { analysisReply, requirementOut } from "../../support/analysis";
@@ -243,5 +243,165 @@ describe("resume agent writes", () => {
     });
     await rejected(resumes.createFromAgent(input({ analysis: leaky }), MODEL));
     expect(repo.inserts).toBe(0);
+  });
+
+  const UPDATER = "mcp:gemini-cli";
+
+  async function seeded() {
+    const setup = await resumeSetup();
+    const created = await setup.resumes.createFromAgent(
+      input({
+        company: "Acme",
+        jobLink: "https://acme.test/jobs/1",
+        recruiterName: "Pat",
+        notes: "First call done",
+        assessment,
+        jobDescriptionShort: "- Postgres\n- Remote",
+        analysis: withAnalysis(),
+        answers: { q1: "Six engineers" },
+      }),
+      MODEL,
+    );
+    return { ...setup, id: created.id, created };
+  }
+
+  const row = (repo: { rows: unknown[] }) => structuredClone(repo.rows[0]);
+
+  it("updateFromAgent replaces the document under the tailor rules", async () => {
+    const { resumes, repo, id, created } = await seeded();
+    const tailored = {
+      ...input().tailored,
+      headline: "Platform lead",
+      items: input().tailored.items.map((o) =>
+        o.source_id === SAMPLE_IDS.globex ? { ...o, text: "New lead text." } : o,
+      ),
+    };
+    const updated = await resumes.updateFromAgent(id, { tailored }, UPDATER);
+    expect(updated.model).toBe(UPDATER);
+    expect(updated.document?.headline).toBe("Platform lead");
+    const globex = updated.document?.items.find((i) => i.sourceId === SAMPLE_IDS.globex);
+    expect(globex).toMatchObject({
+      text: "New lead text.",
+      title: "Staff Engineer",
+      organisation: "Globex",
+    });
+    expect(updated.document).not.toEqual(created.document);
+    expect(repo.rows).toHaveLength(1);
+
+    const before = row(repo);
+    const bad = { ...tailored, items: [{ source_id: "c1", text: "", bullets: [], skills: [] }] };
+    const error = await rejected(resumes.updateFromAgent(id, { tailored: bad }, UPDATER));
+    expect(error.message).toContain("Tailored document rejected");
+    expect(row(repo)).toEqual(before);
+  });
+
+  it("updateFromAgent keeps the fields not given", async () => {
+    const { resumes, id, created } = await seeded();
+    const updated = await resumes.updateFromAgent(id, { notes: "Second call booked" }, UPDATER);
+    expect(updated.notes).toBe("Second call booked");
+    expect({ ...updated, notes: created.notes, updatedAt: created.updatedAt }).toEqual(created);
+    expect(updated.model).toBe(MODEL);
+  });
+
+  it("updateFromAgent replaces only the given tracking, assessment and short job description", async () => {
+    const { resumes, id, created } = await seeded();
+    const updated = await resumes.updateFromAgent(
+      id,
+      {
+        title: " Renamed ",
+        company: "",
+        jobDescription: "New JD for a platform role.",
+        jobLink: "https://acme.test/jobs/2",
+        recruiterName: "Sam",
+        jobDescriptionShort: "- Platform",
+        assessment: { ...assessment, score: 91, missing_skills: ["Go", "Elixir"] },
+      },
+      UPDATER,
+    );
+    expect(updated).toMatchObject({
+      title: "Renamed",
+      company: null,
+      jobDescription: "New JD for a platform role.",
+      jobLink: "https://acme.test/jobs/2",
+      recruiterName: "Sam",
+      jobDescriptionShort: "- Platform",
+      notes: "First call done",
+      model: MODEL,
+    });
+    expect(updated.assessment).toMatchObject({ score: 91, missingSkills: ["Go", "Elixir"] });
+    expect(updated.document).toEqual(created.document);
+    expect(updated.jobAnalysis).toEqual(created.jobAnalysis);
+  });
+
+  it("updateFromAgent leaves the resume unchanged on any invalid field", async () => {
+    const { resumes, repo, id, addField } = await seeded();
+    await addField("EMAIL", "Email", "ada.private@example.com");
+    const before = row(repo);
+    const valid = { notes: "A valid change", tailored: input().tailored };
+    const invalid: AgentResumePatch[] = [
+      { title: " " },
+      { jobDescription: "" },
+      { jobLink: "ftp://acme.test" },
+      { recruiterName: "x".repeat(201) },
+      { notes: "reach ada.private@example.com" },
+      { jobDescriptionShort: "x".repeat(2001) },
+      { assessment: { ...assessment, score: 101 } },
+      { analysis: analysisReply({ requirements: [requirementOut({ evidence_ids: ["c1"] })] }) },
+      { answers: { q9: "No such question" } },
+      { answers: { q1: "x".repeat(501) } },
+      { tailored: { ...input().tailored, summary: `By ${FULL_NAME}` } },
+    ];
+    for (const bad of invalid) {
+      await rejected(resumes.updateFromAgent(id, { ...valid, ...bad }, UPDATER));
+      expect(row(repo)).toEqual(before);
+    }
+  });
+
+  it("updateFromAgent rejects answers without a job analysis", async () => {
+    const { resumes, repo } = await resumeSetup();
+    const { id } = await resumes.createFromAgent(input(), MODEL);
+    const before = row(repo);
+    const error = await rejected(resumes.updateFromAgent(id, { answers: { q1: "Six" } }, UPDATER));
+    expect(error.message).toContain("Send a Job Analysis before its answers");
+    expect(row(repo)).toEqual(before);
+  });
+
+  it("updateFromAgent checks answers alone against the stored analysis", async () => {
+    const { resumes, id, created } = await seeded();
+    const updated = await resumes.updateFromAgent(
+      id,
+      { answers: { q1: "Eight engineers" } },
+      UPDATER,
+    );
+    expect(updated.jobAnalysis?.facts).toEqual([
+      {
+        questionId: "q1",
+        question: "How many engineers did you lead?",
+        answer: "Eight engineers",
+      },
+    ]);
+    expect(updated.jobAnalysis?.analysis).toEqual(created.jobAnalysis?.analysis);
+    expect(updated.jobAnalysis?.model).toBe(MODEL);
+  });
+
+  it("updateFromAgent stores a new analysis with no facts", async () => {
+    const { resumes, id, created } = await seeded();
+    expect(created.jobAnalysis?.facts).toHaveLength(1);
+    const next = analysisReply({
+      position_title: "Platform Engineer",
+      requirements: [requirementOut({ evidence_ids: [SAMPLE_IDS.globex] })],
+    });
+    const updated = await resumes.updateFromAgent(id, { analysis: next }, UPDATER);
+    expect(updated.jobAnalysis).toMatchObject({ model: UPDATER, facts: [] });
+    expect(updated.jobAnalysis?.analysis.positionTitle).toBe("Platform Engineer");
+  });
+
+  it("updateFromAgent returns Resume not found for an unknown id", async () => {
+    const { resumes } = await seeded();
+    for (const id of ["00000000-0000-4000-8000-0000000000ff", "not-a-uuid"]) {
+      const run = resumes.updateFromAgent(id, { notes: "x" }, UPDATER);
+      await expect(run).rejects.toBeInstanceOf(NotFoundError);
+      await expect(run).rejects.toThrow("Resume not found");
+    }
   });
 });

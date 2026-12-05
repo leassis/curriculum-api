@@ -211,9 +211,9 @@ T11 → T12
 
 **Done when**:
 
-- [ ] Fields not given keep their stored values
-- [ ] One invalid field leaves the whole resume unchanged
-- [ ] Quick gate passes; 6+ new unit tests
+- [x] Fields not given keep their stored values
+- [x] One invalid field leaves the whole resume unchanged
+- [x] Quick gate passes; 6+ new unit tests
 
 **Tests**: unit
 **Gate**: quick

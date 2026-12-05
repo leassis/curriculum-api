@@ -54,6 +54,8 @@ export class FakeResumeRepo implements ResumeRepo {
     const index = this.rows.findIndex((r) => r.id === id);
     if (index < 0) return null;
     const next = { ...(this.rows[index] as ResumeRow) };
+    if (patch.title !== undefined) next.title = patch.title;
+    if (patch.jobDescription !== undefined) next.jobDescription = patch.jobDescription;
     if (patch.model !== undefined) next.model = patch.model;
     if (patch.structured !== undefined) next.structured = structuredClone(patch.structured);
     if (patch.customInstructions !== undefined) next.customInstructions = patch.customInstructions;
