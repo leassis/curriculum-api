@@ -40,6 +40,8 @@ export interface ResumeRepo {
   list(): Promise<ResumeRow[]>;
   find(id: string): Promise<ResumeRow | null>;
   insert(row: ResumeInsert): Promise<ResumeRow>;
+  /** Inserts the row and applies the patch in one transaction: both are stored or neither. */
+  insertWith(row: ResumeInsert, patch: ResumePatch): Promise<ResumeRow>;
   update(id: string, patch: ResumePatch): Promise<ResumeRow | null>;
   /** Locks the row, lets `fn` turn it into a patch, and stores that patch in one transaction. */
   change(
@@ -67,6 +69,18 @@ export class ResumeRepository implements ResumeRepo {
   async insert(row: ResumeInsert): Promise<ResumeRow> {
     const [created] = await this.db.insert(tailoredResumes).values(row).returning();
     return created as ResumeRow;
+  }
+
+  insertWith(row: ResumeInsert, patch: ResumePatch): Promise<ResumeRow> {
+    return this.db.transaction(async (tx) => {
+      const [created] = await tx.insert(tailoredResumes).values(row).returning();
+      const [patched] = await tx
+        .update(tailoredResumes)
+        .set({ ...patch, updatedAt: sql`now()` })
+        .where(eq(tailoredResumes.id, (created as ResumeRow).id))
+        .returning();
+      return patched as ResumeRow;
+    });
   }
 
   async update(id: string, patch: ResumePatch): Promise<ResumeRow | null> {

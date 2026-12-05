@@ -30,6 +30,25 @@ describe("resume repository", () => {
     expect(cleared?.jobAnalysis).toBeNull();
   });
 
+  it("insertWith stores the row and its patch in one call", async () => {
+    const row = await repo.insertWith(input("agent"), {
+      structured: sampleDocument(),
+      model: "mcp:claude-code",
+      score: 77,
+      jobAnalysis: { version: 1 },
+    });
+    expect(await repo.list()).toHaveLength(1);
+    expect(row).toMatchObject({ title: "agent", model: "mcp:claude-code", score: 77 });
+    expect((await repo.find(row.id))?.structured).toEqual(sampleDocument());
+  });
+
+  it("insertWith stores nothing when the patch fails", async () => {
+    await expect(
+      repo.insertWith(input("broken"), { score: "not a number" as unknown as number }),
+    ).rejects.toThrow();
+    expect(await repo.list()).toEqual([]);
+  });
+
   it("lists newest first", async () => {
     await repo.insert(input("first"));
     await repo.insert(input("second"));
