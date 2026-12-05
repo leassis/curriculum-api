@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createContainer } from "../../src/container";
 import { AdminAuthService } from "../../src/security/admin-auth";
+import { McpTokenService } from "../../src/security/mcp-token";
 import { CareerService } from "../../src/services/career.service";
 import { LlmService } from "../../src/services/llm.service";
 import { PersonalInfoService } from "../../src/services/personal-info.service";
@@ -33,6 +34,7 @@ describe("container", () => {
     expect(services.recruiterChat).toBeInstanceOf(RecruiterChatService);
     expect(services.resumes).toBeInstanceOf(ResumeService);
     expect(services.adminAuth).toBeInstanceOf(AdminAuthService);
+    expect(services.mcpToken).toBeInstanceOf(McpTokenService);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

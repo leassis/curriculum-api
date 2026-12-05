@@ -3,6 +3,7 @@ import { createDb } from "./db/client.js";
 import { createProvider } from "./llm/openrouter.js";
 import { AdminLoginAttemptRepository } from "./repositories/admin-login-attempt.repository.js";
 import { CareerRepository } from "./repositories/career.repository.js";
+import { McpTokenRepository } from "./repositories/mcp-token.repository.js";
 import { PersonalInfoRepository } from "./repositories/personal-info.repository.js";
 import { ProfileRepository } from "./repositories/profile.repository.js";
 import { PublicUsageRepository } from "./repositories/public-usage.repository.js";
@@ -10,6 +11,7 @@ import { RecruiterChatRepository } from "./repositories/recruiter-chat.repositor
 import { ResumeRepository } from "./repositories/resume.repository.js";
 import { SettingsRepository } from "./repositories/settings.repository.js";
 import { AdminAuthService } from "./security/admin-auth.js";
+import { McpTokenService } from "./security/mcp-token.js";
 import { CareerService } from "./services/career.service.js";
 import { LlmService } from "./services/llm.service.js";
 import { PersonalInfoService } from "./services/personal-info.service.js";
@@ -32,6 +34,7 @@ export interface Services {
   resumes: ResumeService;
   tailor: TailorService;
   adminAuth: AdminAuthService;
+  mcpToken: McpTokenService;
 }
 
 /** Composition root: db, repositories, services. Performs no I/O. */
@@ -46,6 +49,7 @@ export function createContainer(config: ResolvedConfig): Services {
     recruiterChats: new RecruiterChatRepository(db),
     resumes: new ResumeRepository(db),
     loginAttempts: new AdminLoginAttemptRepository(db),
+    mcpTokens: new McpTokenRepository(db),
   };
   const settings = new SettingsService(repos.settings, config);
   const personalInfo = new PersonalInfoService(repos.personalInfo, config.piiEncryptionKey);
@@ -77,5 +81,6 @@ export function createContainer(config: ResolvedConfig): Services {
     resumes,
     tailor: new TailorService(repos.resumes, resumes, profile, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
+    mcpToken: new McpTokenService(repos.mcpTokens),
   };
 }
