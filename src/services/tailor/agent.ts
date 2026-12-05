@@ -1,4 +1,8 @@
+import { findPii, type PiiField } from "../../llm/pii-guard.js";
 import type { CareerItem } from "../career/item.js";
+import { ValidationError } from "../errors.js";
+import { checkAnalysis, type JobAnalysisOutput, type StoredAnalysis } from "./analysis.js";
+import { checkAnswers } from "./answers.js";
 import { assemble } from "./assemble.js";
 import type { Assessment } from "./assessment.js";
 import type { ResumeDocument } from "./document.js";
@@ -55,4 +59,91 @@ export function agentDocument(
   const assembled = assemble(library, ids, out);
   if (!assembled.ok) return { ok: false, reason: REJECTIONS[assembled.reason] };
   return { ok: true, doc: markEarlyCareer(assembled.doc, opts.earlyCareer), assessment: null };
+}
+
+export interface AgentAnalysisInput {
+  /** A new Job Analysis; its `evidence_ids` are library UUIDs. */
+  analysis?: JobAnalysisOutput;
+  /** Confirmed Facts by question id. */
+  answers?: Record<string, string>;
+  /** The resume's stored analysis, when it has one. */
+  stored?: StoredAnalysis | null;
+}
+
+export type AgentAnalysisResult =
+  | { ok: true; stored: StoredAnalysis | null }
+  | { ok: false; reason: string };
+
+const NO_ANALYSIS = "Send a Job Analysis before its answers";
+const CHECK_REJECTIONS = {
+  keywords: "a requirement needs one to five keywords of at most 60 characters",
+  schema: "the job analysis breaks its field limits",
+} as const;
+
+/** Every string the analysis holds, at any depth. */
+function stringsOf(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(stringsOf);
+  if (value !== null && typeof value === "object") return Object.values(value).flatMap(stringsOf);
+  return [];
+}
+
+/** Throws the admin's kind of ValidationError when the text holds a Personal Info Field or the full name. */
+function guardAnalysis(analysis: JobAnalysisOutput, fields: PiiField[], fullName: string): void {
+  const text = stringsOf(analysis).join("\n");
+  const found = findPii(text, fields)[0];
+  if (found) {
+    throw new ValidationError(
+      `Your ${found.label} is in the job analysis — keep contact data in Personal info`,
+    );
+  }
+  const name = fullName.trim().toLowerCase();
+  if (name !== "" && text.toLowerCase().includes(name)) {
+    throw new ValidationError("Your full name is in the job analysis — it is added when printed");
+  }
+}
+
+/**
+ * An agent's Job Analysis and Confirmed Facts under the app's own checks: evidence ids are library
+ * UUIDs (identity map), `checkAnalysis` and `checkAnswers` run as for the app's analysis step, and
+ * no analysis string may hold personal data. Returns what to store (null when nothing was given)
+ * or a reason; personal data and bad answers throw the admin's `ValidationError`.
+ */
+export function agentAnalysis(
+  library: CareerItem[],
+  input: AgentAnalysisInput,
+  guards: { fields: PiiField[]; fullName: string; model: string },
+): AgentAnalysisResult {
+  const { analysis, answers, stored } = input;
+  if (answers !== undefined && !analysis && !stored) return { ok: false, reason: NO_ANALYSIS };
+  if (!analysis && answers === undefined) return { ok: true, stored: null };
+
+  let base: StoredAnalysis;
+  if (analysis) {
+    guardAnalysis(analysis, guards.fields, guards.fullName);
+    const known = new Set(library.map((i) => i.id));
+    for (const requirement of analysis.requirements) {
+      const unknown = requirement.evidence_ids.find((id) => !known.has(id));
+      if (unknown !== undefined) {
+        return { ok: false, reason: `evidence id ${unknown} is not a Career Item` };
+      }
+    }
+    const checked = checkAnalysis(analysis, library, new Map([...known].map((id) => [id, id])));
+    if (!checked.ok) return { ok: false, reason: CHECK_REJECTIONS[checked.reason] };
+    base = { version: 1, model: guards.model, analysis: checked.analysis, facts: [] };
+  } else {
+    base = stored as StoredAnalysis;
+  }
+  if (answers === undefined) return { ok: true, stored: base };
+
+  const questions = base.analysis.questions;
+  const unknownQuestion = Object.keys(answers).find((id) => !questions.some((q) => q.id === id));
+  if (unknownQuestion !== undefined) {
+    return {
+      ok: false,
+      reason: `answer ${unknownQuestion} names a question the job analysis does not have`,
+    };
+  }
+  const facts = checkAnswers(questions, answers, guards.fields, guards.fullName);
+  return { ok: true, stored: { ...base, facts } };
 }
