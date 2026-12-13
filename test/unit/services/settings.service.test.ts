@@ -118,6 +118,14 @@ describe("SettingsService", () => {
     expect(await service.limit("sessionTtlMinutes")).toBe(120);
   });
 
+  it("limit ignores a stored output budget that is not a positive integer", async () => {
+    for (const bad of ["0", "-1", "1.5", "abc"]) {
+      const repo = new FakeSettingsRepo({ "limits.tailorMaxOutputTokens": bad });
+      const service = new SettingsService(repo, resolvedConfig());
+      expect(await service.limit("tailorMaxOutputTokens")).toBe(16000);
+    }
+  });
+
   it("set validates keys and values and deletes on empty", async () => {
     const repo = new FakeSettingsRepo();
     const service = new SettingsService(repo, resolvedConfig());

@@ -189,6 +189,44 @@ describe("admin settings", () => {
     expect(repo.rows).toEqual({});
   });
 
+  const OUTPUT_LIMITS = [
+    ["limits.tailorMaxOutputTokens", "Tailor max output tokens", "16000"],
+    ["limits.analyzeMaxOutputTokens", "Job analysis max output tokens", "12000"],
+    ["limits.importMaxOutputTokens", "Import max output tokens", "16000"],
+  ] as const;
+
+  it("offers the three output budgets with label, key and deployment value", async () => {
+    const html = await (await setup().get()).text();
+    for (const [key, label, fallback] of OUTPUT_LIMITS) {
+      expect(html).toMatch(new RegExp(`for="${key}"[^>]*>\\s*${label}`));
+      expect(html).toContain(`<p class="field-help mono">${key}</p>`);
+      expect(html).toMatch(new RegExp(`name="${key}"[^>]*placeholder="${fallback}"`));
+    }
+  });
+
+  it("rejects an invalid output budget and saves nothing", async () => {
+    const { post, repo } = setup();
+    for (const [key] of OUTPUT_LIMITS) {
+      for (const bad of ["0", "-1", "1.5", "abc"]) {
+        const res = await post({ "model.public": "x/y", [key]: bad });
+        expect(res.status).toBe(400);
+        expect(await res.text()).toContain(`${key} must be a positive integer`);
+      }
+    }
+    expect(repo.rows).toEqual({});
+  });
+
+  it("deletes the override when an output budget is cleared", async () => {
+    for (const [key, , fallback] of OUTPUT_LIMITS) {
+      const { post, repo, get } = setup({ [key]: "24000" });
+      expect((await post({ [key]: "" })).status).toBe(303);
+      expect(repo.rows).toEqual({});
+      const html = await (await get()).text();
+      expect(html).not.toContain('value="24000"');
+      expect(html).toMatch(new RegExp(`name="${key}"[^>]*placeholder="${fallback}"`));
+    }
+  });
+
   it("saves a temperature and rejects an out-of-range one", async () => {
     const { post, repo } = setup();
     for (const bad of ["2.5", "-1", "hot", "default"]) {
