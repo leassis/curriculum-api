@@ -70,6 +70,7 @@ describe("config", () => {
       recruiterQuestionsDefault: 10,
       publicMaxOutputTokens: 500,
       recruiterMaxOutputTokens: 1200,
+      tailorMaxOutputTokens: 16000,
       maxQuestionChars: 1000,
       maxHistoryMessages: 10,
       sessionTtlMinutes: 120,

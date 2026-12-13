@@ -122,6 +122,21 @@ describe("resume service", () => {
     expect(prompt).toContain(JD);
   });
 
+  it("sends the tailor limit: the override, else the host's, else 16000", async () => {
+    const config = { limits: { tailorMaxOutputTokens: 20_000 } };
+    for (const [opts, override, expected] of [
+      [{ config }, "24000", 24_000],
+      [{ config }, undefined, 20_000],
+      [{}, undefined, 16_000],
+    ] as const) {
+      const { resumes, settings, calls } = await resumeSetup(opts);
+      if (override) await settings.set("limits.tailorMaxOutputTokens", override);
+      const { id } = await resumes.create(draft);
+      await resumes.generate(id);
+      expect(calls[0]?.maxOutputTokens).toBe(expected);
+    }
+  });
+
   it("tells the model to keep education, certification and language and leave out courses, projects, publications and honours", async () => {
     const { resumes, calls, profile } = await resumeSetup();
     await profile.update({

@@ -104,8 +104,6 @@ export interface ResumeLogger {
   warn(message: string, data?: unknown): void;
 }
 
-/** Reasoning counts against it too; the tailor reasoning effort is a Settings Override. */
-export const TAILOR_MAX_OUTPUT_TOKENS = 16000;
 export const CUSTOM_INSTRUCTIONS_MAX = 2000;
 
 /** Fixed and code-owned so the authority rule holds even for a stored tailor prompt that predates it. */
@@ -580,7 +578,7 @@ export class ResumeService {
         redactFullName(resume.jobDescription, profile.fullName),
         blocks,
       ),
-      maxOutputTokens: TAILOR_MAX_OUTPUT_TOKENS,
+      maxOutputTokens: await this.settings.limit("tailorMaxOutputTokens"),
       schema: TailorOutputSchema,
       schemaName: "tailored_resume",
     };
