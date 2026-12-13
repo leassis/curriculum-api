@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.10.0...curriculum-api-v0.10.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** release the runtime dependency updates ([#41](https://github.com/leassis/curriculum-api/issues/41)) ([09fb64d](https://github.com/leassis/curriculum-api/commit/09fb64d84801820a209ff55ab6cfa6da562f5ac1))
+
 ## [0.10.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.9.0...curriculum-api-v0.10.0) (2026-12-13)
 
 
