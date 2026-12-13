@@ -72,8 +72,8 @@ export const SettingsForm = ({
       <p class="field-help">
         Temperature is 0–2; leave it empty to use the deployment value (shown as placeholder). With
         neither set, no temperature is sent and the model uses its own default. Reasoning effort
-        trades thinking for speed and output room; "not-sent" leaves it to the model, for models
-        without reasoning support.
+        trades thinking for speed and output room; leave it at Default for models without reasoning
+        support.
       </p>
       {models.map((g) => (
         <fieldset

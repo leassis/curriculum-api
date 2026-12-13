@@ -408,21 +408,20 @@ describe("LlmService reasoning effort", () => {
   const json = JSON.stringify({ ok: true });
   const schema = TailorOutputSchema;
 
-  it("sends low for tailor by default and nothing for other areas", async () => {
+  it("sends nothing by default in any area", async () => {
     const { llm, calls } = await setup({ text: json });
     await read((await llm.stream(baseReq)).stream);
     await llm.generate({ ...input, area: "recruiter" });
     await llm.generateObject({ ...input, area: "tailor", schema, schemaName: "x" }).catch(() => {});
-    expect(calls.map((c) => c.reasoningEffort)).toEqual([undefined, undefined, "low"]);
+    expect(calls.map((c) => c.reasoningEffort)).toEqual([undefined, undefined, undefined]);
   });
 
-  it("sends an override on stream, generate and generateObject, and none for not-sent", async () => {
+  it("sends an override on stream, generate and generateObject, and none for an unset area", async () => {
     const { llm, calls } = await setup(
       { text: json },
       {
         "reasoning.public": "minimal",
         "reasoning.recruiter": "high",
-        "reasoning.tailor": "not-sent",
       },
     );
     await read((await llm.stream(baseReq)).stream);
@@ -480,16 +479,8 @@ describe("LlmService reasoning effort", () => {
       });
     });
 
-    it("names the default effort when no override is set", async () => {
-      const { llm, logs } = emptyLengthService({});
-      await llm.generateObject(objectReq).catch(() => {});
-      expect(logs.find((l) => l.message === "llm call failed")?.data).toMatchObject({
-        reasoningEffort: "low",
-      });
-    });
-
     it("logs not-sent when no effort is sent", async () => {
-      const { llm, logs } = emptyLengthService({ "reasoning.tailor": "not-sent" });
+      const { llm, logs } = emptyLengthService({});
       await llm.generateObject(objectReq).catch(() => {});
       expect(logs.find((l) => l.message === "llm call failed")?.data).toMatchObject({
         reasoningEffort: "not-sent",

@@ -54,7 +54,7 @@ export interface LlmLogger {
 /** Provider responses are capped so a large HTML error page does not flood the log. */
 const MAX_RESPONSE_BODY = 1000;
 
-/** Logged as the effort when none was sent; same word as the Settings Override that disables it. */
+/** Logged as the effort when none was sent. */
 const NOT_SENT = "not-sent";
 
 /**
@@ -205,7 +205,7 @@ export class LlmService {
     const temperature = await this.settings.temperature(req.area);
     const sampling = temperature === undefined ? {} : { temperature };
     // Same caveat: undefined sends no effort; a structured call to a model without reasoning
-    // support fails to route, so set the area's override to "not-sent" for such a model.
+    // support fails to route, so leave the effort unset for such a model.
     const reasoningEffort = await this.settings.reasoningEffort(req.area);
     // The CV block stays last and stable, ready for prompt caching.
     const instructions = `${req.system}\n\n<cv>\n${req.body}\n</cv>`;

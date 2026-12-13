@@ -4,7 +4,6 @@ import { REASONING_EFFORTS } from "../../llm/reasoning.js";
 import { ValidationError } from "../../services/errors.js";
 import {
   DEFAULT_EARLY_CAREER_YEAR,
-  DEFAULT_REASONING_EFFORTS,
   EARLY_CAREER_YEAR_KEY,
   LIMIT_NAMES,
   limitKey,
@@ -13,7 +12,6 @@ import {
   OLDER_ROLE_BULLETS_KEY,
   PAGE_SIZE_KEY,
   PAGE_SIZES,
-  REASONING_NOT_SENT,
   reasoningKey,
   SETTINGS_KEYS,
   temperatureKey,
@@ -61,7 +59,7 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
     reasoning: {
       key: reasoningKey(area),
       override: pick(reasoningKey(area)),
-      fallback: DEFAULT_REASONING_EFFORTS[area] ?? "not sent",
+      fallback: "not sent",
     },
   }));
   const limits: Row[] = LIMIT_NAMES.map((name) => ({
@@ -74,7 +72,7 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
     models,
     limits,
     pageSizes: PAGE_SIZES,
-    reasoningEfforts: [...REASONING_EFFORTS, REASONING_NOT_SENT],
+    reasoningEfforts: REASONING_EFFORTS,
     pageSize: { key: PAGE_SIZE_KEY, override: pick(PAGE_SIZE_KEY), fallback: "A4" },
     earlyCareerYear: {
       key: EARLY_CAREER_YEAR_KEY,
@@ -138,9 +136,9 @@ settingsRouter.post("/settings", async (c) => {
     if (
       key.startsWith("reasoning.") &&
       value !== "" &&
-      !(value === REASONING_NOT_SENT || REASONING_EFFORTS.some((e) => e === value))
+      !REASONING_EFFORTS.some((e) => e === value)
     ) {
-      return reject(`${key} must be a reasoning effort or not-sent`);
+      return reject(`${key} must be a reasoning effort`);
     }
     if (key === PAGE_SIZE_KEY && value !== "" && !PAGE_SIZES.some((p) => p === value)) {
       return reject(`${key} must be A4 or Letter`);

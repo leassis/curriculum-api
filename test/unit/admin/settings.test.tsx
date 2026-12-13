@@ -94,9 +94,7 @@ describe("admin settings", () => {
       expect(group).toContain(">Temperature<");
       expect(group).toContain(`name="reasoning.${area}"`);
       expect(group).toContain(">Reasoning effort<");
-      expect(group).toContain(
-        `Default (${area === "tailor" || area === "analyze" ? "low" : "not sent"})`,
-      );
+      expect(group).toContain("Default (not sent)");
     }
     for (const label of [
       "Public questions per IP per day",
@@ -206,9 +204,9 @@ describe("admin settings", () => {
       expect(await res.text()).toContain("reasoning.public");
     }
     expect(repo.rows).toEqual({ "reasoning.tailor": "none" });
-    const res = await post({ "reasoning.public": "high", "reasoning.tailor": "not-sent" });
+    const res = await post({ "reasoning.public": "high", "reasoning.tailor": "low" });
     expect(res.status).toBe(303);
-    expect(repo.rows).toEqual({ "reasoning.public": "high", "reasoning.tailor": "not-sent" });
+    expect(repo.rows).toEqual({ "reasoning.public": "high", "reasoning.tailor": "low" });
   });
 });
 

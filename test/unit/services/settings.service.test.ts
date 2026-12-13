@@ -82,10 +82,10 @@ describe("SettingsService", () => {
     expect(error.fields).toEqual(["model.analyze"]);
   });
 
-  it("gives the analyze area low reasoning and no temperature by default", async () => {
+  it("gives the analyze area no reasoning effort and no temperature by default", async () => {
     const service = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
     expect(await service.temperature("analyze")).toBeUndefined();
-    expect(await service.reasoningEffort("analyze")).toBe("low");
+    expect(await service.reasoningEffort("analyze")).toBeUndefined();
     const overridden = new SettingsService(
       new FakeSettingsRepo({ "temperature.analyze": "0.3", "reasoning.analyze": "high" }),
       resolvedConfig(),
@@ -183,10 +183,9 @@ describe("SettingsService", () => {
     expect(repo.rows["temperature.tailor"]).toBeUndefined();
   });
 
-  it("reasoning effort prefers a valid override, then the code default, else none", async () => {
+  it("reasoning effort is a valid override, else none", async () => {
     const repo = new FakeSettingsRepo({
       "reasoning.public": "high",
-      "reasoning.tailor": "not-sent",
       "reasoning.recruiter": "turbo",
     });
     const service = new SettingsService(repo, resolvedConfig());
@@ -195,19 +194,19 @@ describe("SettingsService", () => {
     expect(await service.reasoningEffort("recruiter")).toBeUndefined();
     expect(await service.reasoningEffort("import")).toBeUndefined();
     const plain = new SettingsService(new FakeSettingsRepo(), resolvedConfig());
-    expect(await plain.reasoningEffort("tailor")).toBe("low");
+    expect(await plain.reasoningEffort("tailor")).toBeUndefined();
     expect(await plain.reasoningEffort("public")).toBeUndefined();
     const invalidTailor = new SettingsService(
       new FakeSettingsRepo({ "reasoning.tailor": "turbo" }),
       resolvedConfig(),
     );
-    expect(await invalidTailor.reasoningEffort("tailor")).toBe("low");
+    expect(await invalidTailor.reasoningEffort("tailor")).toBeUndefined();
   });
 
   it("set validates reasoning effort values", async () => {
     const repo = new FakeSettingsRepo();
     const service = new SettingsService(repo, resolvedConfig());
-    for (const ok of ["xhigh", "high", "medium", "low", "minimal", "none", "not-sent"]) {
+    for (const ok of ["xhigh", "high", "medium", "low", "minimal", "none"]) {
       await service.set("reasoning.tailor", ok);
       expect(repo.rows["reasoning.tailor"]).toBe(ok);
     }

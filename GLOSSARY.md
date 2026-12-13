@@ -183,7 +183,7 @@ The check that refuses to store or send a Career Body containing a Personal Info
 _Avoid_: Filter, sanitizer
 
 **Settings Override**:
-A model ID, limit, temperature or reasoning effort stored in the database that wins over the deployment configuration (or, for reasoning effort, the code default) without a redeploy.
+A model ID, limit, temperature or reasoning effort stored in the database that wins over the deployment configuration without a redeploy.
 _Avoid_: Config (for DB values), env
 
 **MCP Server**:

@@ -129,12 +129,12 @@ describe("TailorService", () => {
     expect(repo.rows[0]?.jobAnalysis).toBeNull();
   });
 
-  it("the analysis call sends no temperature and low reasoning by default", async () => {
+  it("the analysis call sends no temperature and no reasoning effort by default", async () => {
     const { resumes, tailor, calls } = await resumeSetup({ mock: { replies: [reply()] } });
     const { id } = await resumes.create(draft);
     await tailor.analyze(id);
     expect(calls[0]?.temperature).toBeUndefined();
-    expect(calls[0]?.reasoningEffort).toBe("low");
+    expect(calls[0]?.reasoningEffort).toBeUndefined();
   });
 
   it("rejects analysis on an empty library", async () => {

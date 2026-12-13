@@ -114,7 +114,7 @@ describe("resume service", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.modelId).toBe("vendor/tailor");
     expect(calls[0]?.maxOutputTokens).toBe(16000);
-    expect(calls[0]?.reasoningEffort).toBe("low");
+    expect(calls[0]?.reasoningEffort).toBeUndefined();
     const prompt = calls[0]?.prompt ?? "";
     expect(prompt).toContain(TAILOR_PROMPT);
     expect(prompt).toContain("### Staff Engineer [c1]");
@@ -555,7 +555,7 @@ describe("resume service custom instructions", () => {
     expect(calls[0]?.system).not.toContain("One page");
     expect(calls[0]?.system).toContain("### Staff Engineer [c1]");
     expect(calls[0]?.maxOutputTokens).toBe(16000);
-    expect(calls[0]?.reasoningEffort).toBe("low");
+    expect(calls[0]?.reasoningEffort).toBeUndefined();
   });
 
   it("keeps the instructions saved and the content unchanged when the llm is unavailable", async () => {
@@ -626,7 +626,7 @@ describe("resume service create flow", () => {
     expect(repo.rows[0]?.customInstructions).toBe("One page");
     expect(calls).toHaveLength(1);
     expect(calls[0]?.maxOutputTokens).toBe(16000);
-    expect(calls[0]?.reasoningEffort).toBe("low");
+    expect(calls[0]?.reasoningEffort).toBeUndefined();
     const prompt = calls[0]?.prompt ?? "";
     expect(prompt).toContain(TAILOR_PROMPT);
     expect(prompt).toContain("## Education");

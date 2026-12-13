@@ -5,7 +5,6 @@ import { MAX_YEAR, MIN_YEAR } from "./career/item.js";
 import { ConfigError, ValidationError } from "./errors.js";
 import {
   DEFAULT_EARLY_CAREER_YEAR,
-  DEFAULT_REASONING_EFFORTS,
   EARLY_CAREER_OFF,
   EARLY_CAREER_YEAR_KEY,
   limitKey,
@@ -16,7 +15,6 @@ import {
   PAGE_SIZE_KEY,
   PAGE_SIZES,
   type PageSize,
-  REASONING_NOT_SENT,
   reasoningKey,
   SETTINGS_KEYS,
   temperatureKey,
@@ -71,14 +69,12 @@ export class SettingsService {
   }
 
   /**
-   * Reasoning effort for an area: a valid override, else the code default, else undefined.
-   * The override "not-sent" and undefined both send no effort, so the model uses its own default.
+   * Reasoning effort for an area: a valid override, else undefined, which sends no effort, so the
+   * model uses its own default.
    */
   async reasoningEffort(area: ModelArea): Promise<ReasoningEffort | undefined> {
     const override = await this.repo.get(reasoningKey(area));
-    if (override === REASONING_NOT_SENT) return undefined;
-    if (override !== null && isReasoningEffort(override)) return override;
-    return DEFAULT_REASONING_EFFORTS[area];
+    return override !== null && isReasoningEffort(override) ? override : undefined;
   }
 
   async pageSize(): Promise<PageSize> {
@@ -121,8 +117,8 @@ export class SettingsService {
     if (key.startsWith("temperature.") && parseTemperature(value) === undefined) {
       throw new ValidationError(`${key} must be a number from 0 to 2`, { [key]: "0 to 2" });
     }
-    if (key.startsWith("reasoning.") && value !== REASONING_NOT_SENT && !isReasoningEffort(value)) {
-      throw new ValidationError(`${key} must be ${REASONING_EFFORTS.join(", ")} or not-sent`, {
+    if (key.startsWith("reasoning.") && !isReasoningEffort(value)) {
+      throw new ValidationError(`${key} must be ${REASONING_EFFORTS.join(", ")}`, {
         [key]: "reasoning effort",
       });
     }
