@@ -60,7 +60,7 @@ export function createContainer(config: ResolvedConfig): Services {
     personalInfo,
     createProvider(config.openrouterApiKey),
   );
-  const career = new CareerService(repos.career, personalInfo, profile, llm);
+  const career = new CareerService(repos.career, personalInfo, profile, settings, llm);
   const resumes = new ResumeService(repos.resumes, profile, settings, personalInfo, llm, career);
   return {
     config,
@@ -79,7 +79,7 @@ export function createContainer(config: ResolvedConfig): Services {
       career,
     ),
     resumes,
-    tailor: new TailorService(repos.resumes, resumes, profile, personalInfo, llm),
+    tailor: new TailorService(repos.resumes, resumes, profile, settings, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
     mcpToken: new McpTokenService(repos.mcpTokens),
   };

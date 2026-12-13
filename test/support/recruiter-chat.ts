@@ -59,6 +59,7 @@ export async function recruiterSetup(
     new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY }),
     personalInfo,
     profile,
+    settings,
     llm,
   );
   const recruiterChat = new RecruiterChatService(

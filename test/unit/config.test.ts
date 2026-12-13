@@ -71,6 +71,8 @@ describe("config", () => {
       publicMaxOutputTokens: 500,
       recruiterMaxOutputTokens: 1200,
       tailorMaxOutputTokens: 16000,
+      analyzeMaxOutputTokens: 12000,
+      importMaxOutputTokens: 16000,
       maxQuestionChars: 1000,
       maxHistoryMessages: 10,
       sessionTtlMinutes: 120,

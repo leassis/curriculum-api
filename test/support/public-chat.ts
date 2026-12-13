@@ -50,7 +50,7 @@ export async function publicChatSetup(
     error: () => {},
   });
   const careerRepo = new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY });
-  const career = new CareerService(careerRepo, personalInfo, profile, llm);
+  const career = new CareerService(careerRepo, personalInfo, profile, settings, llm);
   const publicChat = new PublicChatService(usage, profile, settings, llm, career);
   return {
     config,

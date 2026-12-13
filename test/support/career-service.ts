@@ -50,7 +50,7 @@ export function careerSetup(
       error: () => {},
     },
   );
-  const career = new CareerService(repo, personalInfo, profile, llm);
+  const career = new CareerService(repo, personalInfo, profile, settings, llm);
   const addField = (key: string, label: string, value: string) =>
     personalInfo.create({ key, label, value, visibility: "print", sortOrder: 0 });
   return {

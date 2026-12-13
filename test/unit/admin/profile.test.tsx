@@ -30,7 +30,13 @@ function setup(seed: boolean) {
   const personalInfo = new PersonalInfoService(new FakePersonalInfoRepo(), config.piiEncryptionKey);
   const profile = new ProfileService(repo);
   const { services } = createTestApp();
-  const career = new CareerService(new FakeCareerRepo(), personalInfo, profile, services.llm);
+  const career = new CareerService(
+    new FakeCareerRepo(),
+    personalInfo,
+    profile,
+    services.settings,
+    services.llm,
+  );
   const { app } = createTestApp({ services: { profile, personalInfo, career } });
   const cookie = signSession({ scope: "admin" }, config.sessionSecret, 60).then(
     (t) => `curr_admin=${t}`,

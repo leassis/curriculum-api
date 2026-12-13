@@ -24,6 +24,8 @@ const LIMIT_LABELS: Record<(typeof LIMIT_NAMES)[number], string> = {
   publicMaxOutputTokens: "Public max output tokens",
   recruiterMaxOutputTokens: "Recruiter max output tokens",
   tailorMaxOutputTokens: "Tailor max output tokens",
+  analyzeMaxOutputTokens: "Job analysis max output tokens",
+  importMaxOutputTokens: "Import max output tokens",
   maxQuestionChars: "Max question characters",
   maxHistoryMessages: "Max history messages",
   sessionTtlMinutes: "Session TTL (minutes)",

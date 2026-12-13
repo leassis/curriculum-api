@@ -73,6 +73,38 @@ describe("TailorService", () => {
     expect(resume.jobAnalysis?.analysis.positionTitle).toBe("Senior Backend Engineer");
   });
 
+  it("sends the analyze limit: the override, else the host's, else 12000", async () => {
+    const config = { limits: { analyzeMaxOutputTokens: 9000 } };
+    for (const [opts, override, expected] of [
+      [{ config }, "30000", 30_000],
+      [{ config }, undefined, 9000],
+      [{}, undefined, 12_000],
+    ] as const) {
+      const { resumes, tailor, settings, calls } = await resumeSetup({
+        ...opts,
+        mock: { replies: [reply()] },
+      });
+      if (override) await settings.set("limits.analyzeMaxOutputTokens", override);
+      const { id } = await resumes.create(draft);
+      await tailor.analyze(id);
+      expect(calls[0]?.maxOutputTokens).toBe(expected);
+    }
+  });
+
+  it("keeps the stored analysis and resume when a reply is cut or empty", async () => {
+    for (const text of ["", '{"positionTitle": "Senior']) {
+      const { resumes, tailor, repo } = await resumeSetup({
+        mock: { text, finishReason: "length" },
+        analysed: true,
+      });
+      const { id } = await resumes.create(draft);
+      const before = structuredClone(repo.rows[0]);
+      await expect(tailor.analyze(id)).rejects.toBeInstanceOf(LlmUnavailableError);
+      await expect(resumes.generate(id)).rejects.toBeInstanceOf(LlmUnavailableError);
+      expect(repo.rows[0]).toEqual(before);
+    }
+  });
+
   it("keeps the resume when the provider fails during analysis", async () => {
     const { resumes, tailor, repo } = await resumeSetup({ factory: failingFactory });
     const { id } = await resumes.create(draft);

@@ -75,7 +75,7 @@ export async function resumeSetup(
     warn: (message: string, data?: unknown) => logs.push({ level: "warn", message, data }),
   };
   const careerRepo = new FakeCareerRepo({ version: 1, items: opts.items ?? sampleLibrary().items });
-  const career = new CareerService(careerRepo, personalInfo, profile, llm);
+  const career = new CareerService(careerRepo, personalInfo, profile, settings, llm);
   const resumes = new ResumeService(
     repo,
     profile,
@@ -86,7 +86,16 @@ export async function resumeSetup(
     undefined,
     logger,
   );
-  const tailor = new TailorService(repo, resumes, profile, personalInfo, llm, undefined, logger);
+  const tailor = new TailorService(
+    repo,
+    resumes,
+    profile,
+    settings,
+    personalInfo,
+    llm,
+    undefined,
+    logger,
+  );
   const addField = (key: string, label: string, value: string, sortOrder = 0) =>
     personalInfo.create({ key, label, value, visibility: "print", sortOrder });
   return {

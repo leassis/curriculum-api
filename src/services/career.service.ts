@@ -17,9 +17,9 @@ import { NotFoundError, ValidationError } from "./errors.js";
 import type { LlmService } from "./llm.service.js";
 import type { PersonalInfoService } from "./personal-info.service.js";
 import type { ProfileService } from "./profile.service.js";
+import type { SettingsService } from "./settings.service.js";
 
 const IMPORT_MAX_CHARS = 50_000;
-const IMPORT_MAX_OUTPUT_TOKENS = 16_000;
 const FENCE = /^```[\w-]*\r?\n([\s\S]*?)\r?\n```$/;
 const NOT_FOUND = "Career item not found";
 const FULL_NAME_MESSAGE = "Your full name is in the library — it is added when printed";
@@ -45,6 +45,7 @@ export class CareerService {
     private readonly repo: CareerRepo,
     private readonly personalInfo: PersonalInfoService,
     private readonly profile: ProfileService,
+    private readonly settings: SettingsService,
     private readonly llm: LlmService,
   ) {}
 
@@ -102,7 +103,7 @@ export class CareerService {
       system: IMPORT_PROMPT,
       body: "",
       input: dataBlock("CV_TEXT", redactPii(text, fields)),
-      maxOutputTokens: IMPORT_MAX_OUTPUT_TOKENS,
+      maxOutputTokens: await this.settings.limit("importMaxOutputTokens"),
     });
     if (truncated) {
       throw new ValidationError(

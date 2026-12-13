@@ -314,6 +314,31 @@ describe("career service import", () => {
     );
   });
 
+  it("sends the import limit: the override, else the host's, else 16000", async () => {
+    const config = { limits: { importMaxOutputTokens: 9000 } };
+    for (const [opts, override, expected] of [
+      [{ config }, "30000", 30_000],
+      [{ config }, undefined, 9000],
+      [{}, undefined, 16_000],
+    ] as const) {
+      const { career, settings, calls } = careerSetup(opts);
+      if (override) await settings.set("limits.importMaxOutputTokens", override);
+      await career.importText("Won an award.");
+      expect(calls[0]?.maxOutputTokens).toBe(expected);
+    }
+  });
+
+  it("refuses a cut or empty reply and leaves the library as it was", async () => {
+    for (const text of ["", "## Exper"]) {
+      const { career, repo } = careerSetup({
+        items: sampleLibrary().items,
+        mock: { text, finishReason: "length" },
+      });
+      await expect(career.importText("Won an award.")).rejects.toMatchObject({ status: 400 });
+      expect(repo.writes).toBe(0);
+    }
+  });
+
   it("strips a surrounding code fence from the reply", async () => {
     const { career } = careerSetup({ mock: { text: "```markdown\n## Honours\n\n### Award\n```" } });
     expect(await career.importText("Won an award.")).toBe("## Honours\n\n### Award");

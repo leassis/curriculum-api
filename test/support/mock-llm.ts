@@ -27,6 +27,8 @@ export interface RecordingModelOptions {
   text?: string;
   /** Texts returned by successive generate() calls; the last one repeats. Wins over `text`. */
   replies?: string[];
+  /** Why generate() stopped; "length" is a reply cut by the output budget. */
+  finishReason?: "stop" | "length";
 }
 
 const usage = {
@@ -74,7 +76,7 @@ export function createRecordingModel(opts: RecordingModelOptions = {}) {
         const reply = opts.replies?.[Math.min(generated++, opts.replies.length - 1)];
         return {
           content: [{ type: "text", text: reply ?? opts.text ?? chunks.join("") }],
-          finishReason,
+          finishReason: { unified: opts.finishReason ?? "stop", raw: undefined },
           usage,
           warnings: [],
         };

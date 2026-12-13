@@ -57,6 +57,8 @@ export interface Limits {
   recruiterMaxOutputTokens: number;
   /** Output budgets include the model's reasoning tokens. */
   tailorMaxOutputTokens: number;
+  analyzeMaxOutputTokens: number;
+  importMaxOutputTokens: number;
   maxQuestionChars: number;
   maxHistoryMessages: number;
   sessionTtlMinutes: number;
@@ -94,6 +96,8 @@ export const DEFAULT_LIMITS: Limits = {
   publicMaxOutputTokens: 500,
   recruiterMaxOutputTokens: 1200,
   tailorMaxOutputTokens: 16000,
+  analyzeMaxOutputTokens: 12000,
+  importMaxOutputTokens: 16000,
   maxQuestionChars: 1000,
   maxHistoryMessages: 10,
   sessionTtlMinutes: 120,
@@ -146,6 +150,8 @@ const schema = z.object({
       publicMaxOutputTokens: limit,
       recruiterMaxOutputTokens: limit,
       tailorMaxOutputTokens: limit,
+      analyzeMaxOutputTokens: limit,
+      importMaxOutputTokens: limit,
       maxQuestionChars: limit,
       maxHistoryMessages: limit,
       sessionTtlMinutes: limit,

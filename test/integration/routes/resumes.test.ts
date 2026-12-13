@@ -79,7 +79,14 @@ async function setup() {
     llm,
     services.career,
   );
-  const tailor = new TailorService(resumeRepo, resumes, profile, personalInfo, llm);
+  const tailor = new TailorService(
+    resumeRepo,
+    resumes,
+    profile,
+    services.settings,
+    personalInfo,
+    llm,
+  );
   const { app } = createTestApp({ config: options, services: { llm, resumes, tailor } });
   await services.personalInfo.create({
     key: "EMAIL",

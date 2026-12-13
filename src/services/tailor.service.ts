@@ -10,6 +10,7 @@ import {
   type ResumeService,
   tailorInput,
 } from "./resume.service.js";
+import type { SettingsService } from "./settings.service.js";
 import {
   type ConfirmedFact,
   checkAnalysis,
@@ -24,8 +25,6 @@ import { redactFullName } from "./tailor/redact.js";
 
 /** One model call, then one more when its output is rejected. */
 const ANALYZE_ATTEMPTS = 2;
-/** Reasoning counts against it too; the analyze reasoning effort is a Settings Override. */
-export const ANALYZE_MAX_OUTPUT_TOKENS = 12000;
 
 /**
  * The tailor pipeline: analyse the job description against the Career Library, collect the
@@ -36,6 +35,7 @@ export class TailorService {
     private readonly resumes: ResumeRepo,
     private readonly writer: ResumeService,
     private readonly profile: ProfileService,
+    private readonly settings: SettingsService,
     private readonly personalInfo: PersonalInfoService,
     private readonly llm: LlmService,
     private readonly now: () => Date = () => new Date(),
@@ -62,7 +62,7 @@ export class TailorService {
         "",
         redactFullName(resume.jobDescription, profile.fullName),
       ),
-      maxOutputTokens: ANALYZE_MAX_OUTPUT_TOKENS,
+      maxOutputTokens: await this.settings.limit("analyzeMaxOutputTokens"),
       schema: JobAnalysisOutputSchema,
       schemaName: "job_analysis",
     };

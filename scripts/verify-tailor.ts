@@ -53,6 +53,7 @@ const career = new CareerService(
   new FakeCareerRepo({ version: 1, items: fix.library }),
   personalInfo,
   profile,
+  settings,
   llm,
 );
 const resumes = new ResumeService(

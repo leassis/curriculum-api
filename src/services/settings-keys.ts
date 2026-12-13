@@ -9,6 +9,8 @@ export const LIMIT_NAMES = [
   "publicMaxOutputTokens",
   "recruiterMaxOutputTokens",
   "tailorMaxOutputTokens",
+  "analyzeMaxOutputTokens",
+  "importMaxOutputTokens",
   "maxQuestionChars",
   "maxHistoryMessages",
   "sessionTtlMinutes",
