@@ -1,6 +1,7 @@
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   LlmOutputInvalidError,
   LlmUnavailableError,
@@ -477,6 +478,17 @@ describe("LlmService reasoning effort", () => {
         finishReason: "length",
         reasoningEffort: "medium",
       });
+    });
+
+    it("refuses a complete reply that ran out of budget", async () => {
+      const { llm } = await setup({
+        text: JSON.stringify({ ok: true }),
+        finishReason: "length",
+      });
+      const schema = z.object({ ok: z.boolean() });
+      await expect(llm.generateObject({ ...objectReq, schema })).rejects.toBeInstanceOf(
+        LlmOutputInvalidError,
+      );
     });
 
     it("logs not-sent when no effort is sent", async () => {

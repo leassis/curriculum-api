@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-13 - user: "sim... e ja inicia um contexto-novo e implementa"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Review:** sent at ac22241
+**Fix pass:** done - `LlmService.generateObject` refuses a reply with `finishReason: "length"`, even with complete JSON (criterion 6)
 **Break the plan:** round 1 - critical: 0, high: 0 - nothing changed
 
 ## Problem

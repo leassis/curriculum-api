@@ -164,8 +164,10 @@ export class LlmService {
       });
       // `result.output` throws NoOutputGeneratedError when the model stopped without text (e.g. the
       // token budget went to reasoning). Log why it stopped, then retry it like invalid output.
+      // A reply that ran out of budget is refused even when its JSON happens to be complete.
       let object: T;
       try {
+        if (result.finishReason === "length") throw new NoOutputGeneratedError();
         object = result.output as T;
       } catch (error) {
         if (!NoOutputGeneratedError.isInstance(error)) throw error;
