@@ -7,7 +7,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 10
     commit-message:
-      prefix: "build(deps)"
+      prefix: "fix(deps)" # releasable: runtime deps ship in the package
       prefix-development: "build(deps-dev)"
     groups:
       minor-and-patch:
