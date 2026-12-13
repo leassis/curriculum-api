@@ -17,6 +17,7 @@ describe("node example", () => {
     expect(options.databaseUrl).toBe("postgres://x");
     expect(options.openrouterApiKey).toBe("key");
     expect(options.models).toEqual({
+      default: undefined,
       public: "vendor/model",
       tailor: undefined,
       recruiter: undefined,

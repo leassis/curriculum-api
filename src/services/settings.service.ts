@@ -47,6 +47,7 @@ export class SettingsService {
       const tailor = await this.model("tailor").catch(() => undefined);
       if (tailor) return tailor;
     }
+    if (this.config.models.default) return this.config.models.default;
     throw new ConfigError([modelKey(area)]);
   }
 

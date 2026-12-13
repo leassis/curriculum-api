@@ -47,7 +47,11 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
     model: {
       key: modelKey(area),
       override: pick(modelKey(area)),
-      fallback: config.models[area] ?? "",
+      fallback:
+        config.models[area] ??
+        (area === "analyze" ? config.models.tailor : undefined) ??
+        config.models.default ??
+        "",
     },
     temperature: {
       key: temperatureKey(area),

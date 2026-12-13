@@ -9,6 +9,7 @@ export function serverOptions(
   env: Record<string, string | undefined>,
 ): CurriculumApiConfig & { port: number } {
   const models = {
+    default: env.MODEL_DEFAULT || undefined,
     public: env.MODEL_PUBLIC || undefined,
     tailor: env.MODEL_TAILOR || undefined,
     analyze: env.MODEL_ANALYZE || undefined,

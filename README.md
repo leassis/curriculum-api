@@ -39,6 +39,7 @@ Copy `.env.example` to `.env` (gitignored) and fill every variable, no value is 
 | `ADMIN_PASSWORD_HASH`                                                | `printf '%s' 'your-password' \| pnpm tsx src/cli.ts hash-password` (single-quote it in `.env`, the hash contains `$`) |
 | `IP_HASH_SALT`                                                       | any random string                                                                                                     |
 | `PII_ENCRYPTION_KEY`                                                 | 32 bytes base64: `openssl rand -base64 32` (losing it loses stored personal info)                                     |
+| `MODEL_DEFAULT`                                                      | Optional: OpenRouter model ID used by every area whose `MODEL_*` is empty                                             |
 | `MODEL_PUBLIC` / `MODEL_TAILOR` / `MODEL_RECRUITER` / `MODEL_IMPORT` | OpenRouter model IDs; `MODEL_IMPORT` converts pasted CV text on the Profile page (Settings in admin override them)    |
 | `TEMPERATURE_PUBLIC` / `_TAILOR` / `_RECRUITER` / `_IMPORT`          | Optional sampling temperature 0..2; Settings in admin override; unset sends none (model default)                      |
 | `MODEL_ANALYZE` / `TEMPERATURE_ANALYZE`                              | Optional: model and temperature for job analysis; `MODEL_ANALYZE` falls back to the tailor model                      |

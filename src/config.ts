@@ -25,8 +25,9 @@ export interface CurriculumApiConfig {
   faviconUrl?: string;
   /** Host component that renders the print page; unset uses the built-in template. */
   printTemplate?: PrintTemplate;
-  /** OpenRouter model IDs; the settings table overrides them. */
+  /** OpenRouter model IDs; the settings table overrides them. `default` serves the unset areas. */
   models?: {
+    default?: string;
     public?: string;
     tailor?: string;
     analyze?: string;
@@ -74,6 +75,7 @@ export interface ResolvedConfig {
   faviconUrl?: string;
   printTemplate?: PrintTemplate;
   models: {
+    default?: string;
     public?: string;
     tailor?: string;
     analyze?: string;
@@ -126,6 +128,7 @@ const schema = z.object({
     .optional(),
   models: z
     .object({
+      default: z.string().optional(),
       public: z.string().optional(),
       tailor: z.string().optional(),
       analyze: z.string().optional(),
