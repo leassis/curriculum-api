@@ -20,6 +20,22 @@ describe("SettingsService", () => {
     expect(error.fields).toEqual(["model.recruiter"]);
   });
 
+  it("uses models.default for unset areas, after the analyze tailor fallback", async () => {
+    const service = new SettingsService(
+      new FakeSettingsRepo(),
+      resolvedConfig({ models: { default: "cfg/default", public: "cfg/public" } }),
+    );
+    expect(await service.model("public")).toBe("cfg/public");
+    expect(await service.model("recruiter")).toBe("cfg/default");
+    expect(await service.model("analyze")).toBe("cfg/default");
+
+    const withTailor = new SettingsService(
+      new FakeSettingsRepo(),
+      resolvedConfig({ models: { default: "cfg/default", tailor: "cfg/tailor" } }),
+    );
+    expect(await withTailor.model("analyze")).toBe("cfg/tailor");
+  });
+
   it("resolves the import model from override then config", async () => {
     const config = resolvedConfig({ models: { import: "cfg/import" } });
     const overridden = new SettingsService(

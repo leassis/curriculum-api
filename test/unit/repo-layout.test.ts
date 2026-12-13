@@ -222,6 +222,7 @@ describe("repo layout", () => {
       "ADMIN_PASSWORD_HASH",
       "IP_HASH_SALT",
       "PII_ENCRYPTION_KEY",
+      "MODEL_DEFAULT",
       "MODEL_PUBLIC",
       "MODEL_TAILOR",
       "MODEL_RECRUITER",
