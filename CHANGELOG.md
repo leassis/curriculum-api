@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.9.0...curriculum-api-v0.10.0) (2026-12-13)
+
+
+### Features
+
+* **config:** add models.default for unset model areas ([6bcf0ce](https://github.com/leassis/curriculum-api/commit/6bcf0ce5626b0537c70f38a8484bba2a977146f2))
+
 ## [0.9.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.8.0...curriculum-api-v0.9.0) (2026-12-05)
 
 
