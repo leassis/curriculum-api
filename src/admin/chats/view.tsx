@@ -46,13 +46,17 @@ export const ChatRow = ({
   return (
     <tr id={`chat-${chat.id}`}>
       <td class="font-semibold">{chat.recruiterName}</td>
-      <td>{chat.company ?? ""}</td>
-      <td class="mono">
+      <td data-label="Company">{chat.company ?? ""}</td>
+      <td data-label="Used" class="mono">
         {chat.used}/{chat.maxQuestions}
       </td>
-      <td>{chat.status}</td>
-      <td class="mono muted">{stamp(chat.expiresAt)}</td>
-      <td class="mono muted">{stamp(chat.lastUsedAt)}</td>
+      <td data-label="Status">{chat.status}</td>
+      <td data-label="Expires" class="mono muted">
+        {stamp(chat.expiresAt)}
+      </td>
+      <td data-label="Last used" class="mono muted">
+        {stamp(chat.lastUsedAt)}
+      </td>
       <td>
         <div class="actions justify-end">
           <a

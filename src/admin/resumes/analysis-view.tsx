@@ -109,16 +109,16 @@ const RequirementsTable = ({
                   <strong>{row.requirement}</strong>
                   <span class="req-priority">{PRIORITY[row.priority]}</span>
                 </td>
-                <td>
+                <td data-label="Status">
                   <span class={STATUS[row.status].badge}>{STATUS[row.status].label}</span>
                 </td>
-                <td class="req-evidence">
+                <td data-label="Evidence" class="req-evidence cell-wide">
                   <span>{row.evidence}</span>
                   {row.evidenceLabels.length > 0 && (
                     <span class="muted">From: {row.evidenceLabels.join("; ")}</span>
                   )}
                 </td>
-                <td>
+                <td data-label="Keywords" class="cell-wide">
                   <Chips words={row.keywords} />
                 </td>
               </tr>

@@ -43,8 +43,8 @@ describe("admin chats", () => {
     expect(html).toContain("Jane Roe");
     expect(html).toContain("Acme &lt;b&gt;");
     expect(html).toContain("0/10");
-    expect(html).toContain("<td>active</td>");
-    expect(html).toContain("<td>revoked</td>");
+    expect(html).toContain('<td data-label="Status">active</td>');
+    expect(html).toContain('<td data-label="Status">revoked</td>');
     expect(html).toContain(`data-copy="http://localhost/r/${chat.token}"`);
     expect(html).toContain(`hx-patch="/admin/chats/${chat.id}/revoke"`);
     expect(html).toContain(`hx-patch="/admin/chats/${chat.id}/reset"`);
@@ -62,7 +62,9 @@ describe("admin chats", () => {
     const chat = await s.newChat();
     const row = s.repo.rows.find((r) => r.id === chat.id);
     if (row) row.expiresAt = new Date(Date.now() - 1000);
-    expect(await (await s.get("/admin/chats")).text()).toContain("<td>expired</td>");
+    expect(await (await s.get("/admin/chats")).text()).toContain(
+      '<td data-label="Status">expired</td>',
+    );
   });
 
   it("shows the empty state", async () => {
@@ -124,7 +126,7 @@ describe("admin chats", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html.startsWith("<tr")).toBe(true);
-    expect(html).toContain("<td>revoked</td>");
+    expect(html).toContain('<td data-label="Status">revoked</td>');
     expect(s.repo.rows[0]?.status).toBe("revoked");
   });
 
