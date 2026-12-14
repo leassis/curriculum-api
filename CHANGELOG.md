@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.10.1...curriculum-api-v0.11.0) (2026-12-14)
+
+
+### Features
+
+* **admin:** move navigation to a top bar and adapt pages to phones ([1c9ad3f](https://github.com/leassis/curriculum-api/commit/1c9ad3f77f91dfd78525308f8ca7d1fa0e8469eb))
+* **admin:** move the navigation to a top bar and adapt pages to phones ([#43](https://github.com/leassis/curriculum-api/issues/43)) ([1c9ad3f](https://github.com/leassis/curriculum-api/commit/1c9ad3f77f91dfd78525308f8ca7d1fa0e8469eb))
+
 ## [0.10.1](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.10.0...curriculum-api-v0.10.1) (2026-12-13)
 
 
