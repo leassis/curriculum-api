@@ -45,16 +45,16 @@ Layering: `routes/` and `admin/` and `middleware/` → `services/` → `reposito
 
 Other things that span files:
 
-- **DB driver**: `drizzle-orm/node-postgres` (`pg` Pool, max 5) everywhere (prod, dev, tests, CI); interactive `db.transaction` is available. Prod uses the Neon pooled (`-pooler`) string; `migrate` prefers `DATABASE_URL_UNPOOLED`. Short-lived callers close the pool with `closeDb` (ADR 0003). Repositories are typed against generic `PgDatabase`. All tables live in Postgres schema `curriculum_api`, never `public` (ADR in `docs/adr/`, `.specs/STATE.md` AD-001/002). Schema in `src/db/schema.ts`; migrations in `drizzle/` and shipped in the package.
+- **DB driver**: `drizzle-orm/node-postgres` (`pg` Pool, max 5) everywhere (prod, dev, tests, CI); interactive `db.transaction` is available. Prod uses the Neon pooled (`-pooler`) string; `migrate` prefers `DATABASE_URL_UNPOOLED`. Short-lived callers close the pool with `closeDb` (ADR 0003). Repositories are typed against generic `PgDatabase`. All tables live in Postgres schema `curriculum_api`, never `public` (ADR in `docs/adr/`). Schema in `src/db/schema.ts`; migrations in `drizzle/` and shipped in the package.
 - **Config**: `CurriculumApiConfig` → `resolveConfig`; DB-stored _Settings Overrides_ (`services/settings.service.ts`, keys in `settings-keys.ts`) win over env config (`MODEL_*`, limits) without redeploy.
 - **LLM**: `services/llm.service.ts` is the single entry for model calls (public, recruiter, tailor); prompts in `llm/default-prompts.ts` and Profile; `llm/data-block.ts` wraps untrusted data; `llm/first-chunk.ts` handles stream start.
 - **Admin UI**: server-rendered Hono JSX + HTMX under `src/admin/<feature>/{routes,view,script}`; Tailwind v4 CSS, htmx and fonts are compiled into `src/admin/static/*.generated.ts` (do not hand-edit; rerun `pnpm build:css` / `pnpm vendor:htmx`). Design system source in `design-system/`.
 - **Public/recruiter API**: `routes/public.ts`, `routes/recruiter.ts` (`/api/r/:token`); Turnstile captcha + signed session (`security/`), per-IP daily limits hashed with `IP_HASH_SALT`. `/r/:token` page redirects into admin chat view.
 - **Admin auth**: password hash in `ADMIN_PASSWORD_HASH`; login throttling is a DB table (`admin_login_attempts`), not in-memory.
 
-## Specs and workflow
+## Workflow
 
-Feature work is spec-driven: `.specs/features/<feature>/{spec,tasks,proofs,verification}.md` and `.specs/STATE.md` (decisions AD-xxx, handoff) are the source of truth; product background in `curriculum-specs/`. Schema changes are serialized on `main` as their own migration (parallel branches collide on `drizzle/meta/_journal.json`).
+Schema changes are serialized on `main` as their own migration (parallel branches collide on `drizzle/meta/_journal.json`).
 
 ## Working agreement
 

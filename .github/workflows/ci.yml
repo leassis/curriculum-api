@@ -4,8 +4,6 @@ on:
   pull_request:
     paths-ignore: &ignore
       - "**/*.md"
-      - ".specs/**"
-      - "curriculum-specs/**"
       - "docs/**"
       - "release-please-config.json"
       - ".release-please-manifest.json"

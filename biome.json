@@ -10,8 +10,6 @@
       "**",
       "!dist",
       "!drizzle",
-      "!.specs",
-      "!curriculum-specs",
       "!docs",
       "!pnpm-lock.yaml",
       "!CHANGELOG.md",
