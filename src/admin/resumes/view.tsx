@@ -100,10 +100,12 @@ const ResumeRow = ({ basePath, resume }: { basePath: string; resume: ResumeView 
           {resume.title}
         </a>
       </td>
-      <td>{resume.company ?? ""}</td>
-      <td>{resume.recruiterName}</td>
-      <td class="muted">{day(resume.updatedAt)}</td>
-      <td>
+      <td data-label="Company">{resume.company ?? ""}</td>
+      <td data-label="Recruiter">{resume.recruiterName}</td>
+      <td data-label="Updated" class="muted">
+        {day(resume.updatedAt)}
+      </td>
+      <td data-label="Score">
         <ScoreBar score={resume.score} />
       </td>
       <td>

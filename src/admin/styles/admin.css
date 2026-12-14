@@ -938,6 +938,47 @@
     @apply list-decimal pl-5;
   }
 
+  /* ---------- Tables as cards, when the table's own box is too narrow ---------- */
+  .table-wrap,
+  .table-scroll {
+    container-type: inline-size;
+  }
+  /* Personal info has its own phone cards below. */
+  #pi-list .table-wrap {
+    container-type: normal;
+  }
+  /* Each row is a card; each cell names itself with data-label. The first cell is the card title. */
+  @container (max-width: 760px) {
+    .table,
+    .table tbody {
+      @apply block min-w-0;
+    }
+    .table thead {
+      @apply sr-only;
+    }
+    .table tbody tr {
+      @apply grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line p-4 first:border-t-0;
+    }
+    .table tbody td {
+      @apply block w-auto min-w-0 border-0 p-0 text-left break-words;
+    }
+    .table td[data-label]::before {
+      content: attr(data-label);
+      @apply mb-1 block font-mono text-[11px] tracking-[0.5px] text-muted uppercase;
+    }
+    .table td:first-child,
+    .table td:last-child:not([data-label]),
+    .table td.cell-wide {
+      @apply col-span-full;
+    }
+    .table .actions {
+      @apply flex-wrap justify-start;
+    }
+    .table .score-track {
+      @apply w-16;
+    }
+  }
+
   /* ---------- Phones: Profile and Personal info only ---------- */
   @media (width < 40rem) {
     body:is([data-section="profile"], [data-section="personal-info"]) {
