@@ -937,6 +937,166 @@
   .paper ol {
     @apply list-decimal pl-5;
   }
+
+  /* ---------- Phones: Profile and Personal info only ---------- */
+  @media (width < 40rem) {
+    body:is([data-section="profile"], [data-section="personal-info"]) {
+      .main-inner {
+        @apply gap-4;
+      }
+      .eyebrow {
+        @apply hidden;
+      }
+      .page-title {
+        @apply text-[26px];
+      }
+      .page-sub {
+        @apply text-sm;
+      }
+      .card-pad {
+        @apply gap-4 p-4;
+      }
+      /* Under 16px iOS zooms the page on focus. */
+      .input {
+        @apply text-[16px];
+      }
+    }
+
+    body[data-section="profile"] {
+      .tabs {
+        @apply my-0;
+      }
+      .tab {
+        @apply flex-1 justify-center;
+      }
+      #profile-form textarea {
+        @apply max-h-[220px] min-h-24 [field-sizing:content];
+      }
+      /* Save stays in reach while the form is on screen. */
+      #profile-form > .actions {
+        @apply sticky bottom-0 -mx-4 -mb-4 rounded-b-card border-t border-line bg-surface px-4 py-3;
+        .btn {
+          @apply w-full;
+        }
+      }
+      .career-cards {
+        @apply gap-4;
+      }
+      .career-toolbar {
+        @apply flex-col items-stretch gap-2.5;
+        .actions {
+          @apply grid grid-cols-[1fr_1fr_auto];
+        }
+        .actions > * {
+          @apply px-2 text-[13px];
+        }
+      }
+      .career-card {
+        @apply p-4;
+      }
+      .career-head {
+        @apply gap-2 pb-3;
+      }
+      .career-title {
+        @apply gap-2 text-[17px];
+      }
+      .career-add {
+        @apply text-sm whitespace-nowrap;
+      }
+      .career-row {
+        @apply flex-col items-stretch gap-1 py-3.5;
+      }
+      .career-row-meta {
+        @apply text-[13px];
+      }
+      .career-row-controls {
+        @apply justify-end;
+      }
+      .career-icon {
+        @apply w-11;
+      }
+      .career-form {
+        @apply gap-x-3 gap-y-3.5 p-3.5;
+      }
+    }
+
+    /* The table becomes one card per field; htmx still swaps the <tr>. */
+    body[data-section="personal-info"] {
+      form.card-pad .actions .btn {
+        @apply w-full;
+      }
+      #pi-list {
+        .table-wrap {
+          @apply overflow-visible border-0 bg-transparent;
+        }
+        .table,
+        tbody {
+          @apply block;
+        }
+        thead {
+          @apply hidden;
+        }
+        tr {
+          @apply mb-3 grid grid-cols-[1fr_1fr_88px] gap-x-2.5 gap-y-3 rounded-card border border-line bg-surface p-4;
+        }
+        .table tbody tr:hover {
+          @apply bg-surface;
+        }
+        .table td {
+          @apply block min-w-0 border-0 p-0 text-left;
+        }
+        td .input {
+          @apply min-h-control w-full!;
+        }
+        td:nth-child(1) {
+          @apply col-span-full row-start-1 text-muted;
+        }
+        td:nth-child(2) {
+          @apply col-span-full row-start-2;
+        }
+        td:nth-child(5) {
+          @apply col-span-full row-start-3;
+        }
+        td:nth-child(3) {
+          @apply col-span-2 col-start-1 row-start-4;
+        }
+        td:nth-child(4) {
+          @apply col-start-3 row-start-4;
+        }
+        td:nth-child(6) {
+          @apply col-span-full row-start-5;
+        }
+        /* The column headers become the field captions. */
+        td:nth-child(n + 2):nth-child(-n + 5)::before {
+          @apply mb-1.5 block text-[13px] font-semibold;
+        }
+        td:nth-child(2)::before {
+          content: "Label";
+        }
+        td:nth-child(3)::before {
+          content: "Visibility";
+        }
+        td:nth-child(4)::before {
+          content: "Order";
+        }
+        td:nth-child(5)::before {
+          content: "Value";
+        }
+        td:nth-child(5) > div {
+          @apply justify-between;
+        }
+        td:nth-child(5) span {
+          @apply break-all;
+        }
+        td .actions {
+          @apply grid grid-cols-[2fr_1fr];
+          .btn-ghost {
+            @apply min-h-control;
+          }
+        }
+      }
+    }
+  }
 }
 
 /* ---------- Toasts (Notyf) ---------- */
