@@ -77,7 +77,6 @@
   --text-h2--line-height: 1.3;
 
   --spacing-control: 44px;
-  --spacing-sidebar: 240px;
 }
 
 @layer base {
@@ -117,45 +116,61 @@
 @layer components {
   /* ---------- Shell ---------- */
   .app-shell {
-    @apply flex min-h-screen flex-wrap bg-page text-ink;
+    @apply flex min-h-screen flex-col bg-page text-ink;
   }
-  .sidebar {
-    @apply flex max-w-full flex-[1_1_var(--spacing-sidebar)] flex-col gap-8 border-r border-line bg-surface px-[18px] py-7;
+  /* One row: logo, nav, logout. The padding lines it up with .main-inner. */
+  .topbar {
+    @apply flex min-h-16 flex-wrap items-center gap-x-6 border-b border-line bg-surface px-[max(clamp(20px,4vw,48px),calc((100%-1120px)/2))];
   }
   .main {
-    @apply min-w-0 flex-[999_1_640px] px-[clamp(20px,4vw,48px)] pt-10 pb-16;
+    @apply min-w-0 flex-1 px-[clamp(20px,4vw,48px)] pt-8 pb-16;
   }
   .main-inner {
     @apply mx-auto flex max-w-[1120px] flex-col gap-8;
   }
 
-  .brand {
-    @apply flex items-center gap-3 px-1.5;
-  }
   .logo-tile {
     @apply flex size-9 items-center justify-center rounded-control bg-primary font-display text-[15px] font-bold text-on-primary;
   }
 
   /* Nav links stay plain <a href>; styled here, active state from body[data-section]. */
-  .sidebar nav {
-    @apply flex flex-col gap-1;
+  .topbar nav {
+    @apply flex min-w-0 flex-1 gap-1 self-stretch overflow-x-auto;
   }
-  .sidebar nav a {
-    @apply flex min-h-control items-center gap-3 rounded-control px-3.5 text-[15px] font-medium text-muted no-underline hover:bg-subtle hover:text-ink;
+  .topbar nav a {
+    @apply flex min-h-16 shrink-0 items-center gap-2 px-3 text-sm font-medium text-muted no-underline hover:bg-subtle hover:text-ink focus-visible:-outline-offset-2;
   }
-  .sidebar nav a svg {
-    @apply size-5 shrink-0;
+  .topbar nav a svg {
+    @apply size-[18px] shrink-0;
   }
-  body[data-section="profile"] .sidebar nav a[href$="/admin/profile"],
-  body[data-section="settings"] .sidebar nav a[href$="/admin/settings"],
-  body[data-section="personal-info"] .sidebar nav a[href$="/admin/personal-info"],
-  body[data-section="resumes"] .sidebar nav a[href$="/admin/resumes"],
-  body[data-section="chats"] .sidebar nav a[href$="/admin/chats"],
-  body[data-section="mcp"] .sidebar nav a[href$="/admin/mcp"] {
-    @apply bg-subtle font-semibold text-ink shadow-[inset_3px_0_0_0_var(--color-primary)];
+  body[data-section="profile"] .topbar nav a[href$="/admin/profile"],
+  body[data-section="settings"] .topbar nav a[href$="/admin/settings"],
+  body[data-section="personal-info"] .topbar nav a[href$="/admin/personal-info"],
+  body[data-section="resumes"] .topbar nav a[href$="/admin/resumes"],
+  body[data-section="chats"] .topbar nav a[href$="/admin/chats"],
+  body[data-section="mcp"] .topbar nav a[href$="/admin/mcp"] {
+    @apply font-semibold text-ink shadow-[inset_0_-3px_0_0_var(--color-primary)];
   }
-  .sidebar-foot {
-    @apply mt-auto flex flex-col gap-3 border-t border-line px-1.5 pt-4;
+  /* Phones: logo and logout on the first row, the nav scrolling sideways under them. */
+  @media (width < 40rem) {
+    .topbar {
+      @apply gap-y-2 px-4 pt-2.5;
+    }
+    .topbar nav {
+      @apply order-last -mx-4 flex-[1_0_calc(100%+2rem)] gap-0 px-2 [scrollbar-width:none];
+    }
+    .topbar nav a {
+      @apply min-h-control gap-1.5 px-2.5;
+    }
+    .topbar nav a svg {
+      @apply size-4;
+    }
+    .topbar form {
+      @apply ml-auto;
+    }
+    .main {
+      @apply px-4 pt-4 pb-8;
+    }
   }
 
   /* ---------- Page header ---------- */

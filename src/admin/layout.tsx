@@ -17,7 +17,7 @@ export interface LayoutProps {
   basePath: string;
   /** Highlights the matching nav link (styled from `body[data-section]`). */
   section?: Section;
-  /** Renders only the content (no sidebar or logout); for pages shown before sign-in. */
+  /** Renders only the content (no top bar or logout); for pages shown before sign-in. */
   bare?: boolean;
   /** The package `faviconUrl`; no icon link when unset. */
   faviconUrl?: string;
@@ -108,24 +108,14 @@ export const Layout: FC<PropsWithChildren<LayoutProps>> = ({
       <body data-section={section}>
         <div class="app-shell">
           {bare ? null : (
-            <aside class="sidebar">
-              <div class="brand">
-                <div class="logo-tile" aria-hidden="true">
-                  CV
-                </div>
-                <div class="flex flex-col gap-0.5">
-                  <span class="font-display text-base font-semibold">Curriculum</span>
-                  <span class="text-xs text-muted">Admin</span>
-                </div>
+            <header class="topbar">
+              <div class="logo-tile" aria-hidden="true">
+                CV
               </div>
               <nav aria-label="Admin">
                 <a href={`${admin}/profile`}>
                   <NavIcon name="profile" />
                   Profile
-                </a>
-                <a href={`${admin}/settings`}>
-                  <NavIcon name="settings" />
-                  Settings
                 </a>
                 <a href={`${admin}/personal-info`}>
                   <NavIcon name="personal-info" />
@@ -143,15 +133,17 @@ export const Layout: FC<PropsWithChildren<LayoutProps>> = ({
                   <NavIcon name="mcp" />
                   MCP access
                 </a>
+                <a href={`${admin}/settings`}>
+                  <NavIcon name="settings" />
+                  Settings
+                </a>
               </nav>
-              <div class="sidebar-foot">
-                <form method="post" action={`${admin}/logout`}>
-                  <button type="submit" class="btn-ghost w-full">
-                    Logout
-                  </button>
-                </form>
-              </div>
-            </aside>
+              <form method="post" action={`${admin}/logout`}>
+                <button type="submit" class="btn-ghost btn-sm">
+                  Logout
+                </button>
+              </form>
+            </header>
           )}
           <main class="main">
             <div class={bare ? "main-inner justify-center" : "main-inner"}>{children}</div>
