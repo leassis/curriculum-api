@@ -1,57 +1,71 @@
 /*
- * Curriculum — Admin design system (generic look)
- * Tailwind CSS v4. Import this file once as your main stylesheet:
- *   npx @tailwindcss/cli -i ./theme.css -o ./public/app.css --watch
- *
- * Tokens live in @theme (they become utilities: bg-surface, text-muted,
- * border-line, rounded-control, font-display, shadow-raised …).
- * Recurring UI pieces live in @layer components (.btn, .card, .field …),
- * so TSX templates stay short and htmx-swapped fragments look the same.
+ * Curriculum admin design system. Tailwind CSS v4.
+ * A copy of src/admin/styles/admin.css (the stylesheet the app compiles), minus
+ * the rules no view uses. Change the look there, then copy the change here.
  */
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@import "notyf/notyf.min.css";
 
-/* Scan .tsx templates for class names */
-@source "../**/*.{tsx,ts}";
+@source "./src";
+
+/* Self-hosted (the admin CSP only allows same-origin fonts). Served from ./fonts/. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("fonts/inter.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("fonts/space-grotesk.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("fonts/jetbrains-mono.woff2") format("woff2-variations");
+}
 
 @theme {
-  /* ---- Fonts ---- */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* ---- Colours: neutrals ---- */
-  --color-page: #f7f7f8;          /* app background */
-  --color-surface: #ffffff;       /* cards, sidebar, inputs on page */
-  --color-subtle: #f1f1f4;        /* active nav item, hover on ghost buttons */
-  --color-row-hover: #fafafa;     /* table/list row hover */
-  --color-line: #e4e4e9;          /* borders, dividers, empty track of bars */
-  --color-ink: #18181b;           /* body text and headings (17:1 on page) */
-  --color-muted: #5f5f6b;         /* secondary text (6.2:1 on page) */
-  --color-placeholder: #71717a;   /* input placeholders (4.6:1 on white) */
+  --color-page: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-subtle: #f1f1f4;
+  --color-row-hover: #fafafa;
+  --color-line: #e4e4e9;
+  --color-ink: #18181b;
+  --color-muted: #5f5f6b;
+  --color-placeholder: #71717a;
 
-  /* ---- Colours: brand ---- */
-  --color-primary: #4f46e5;       /* primary buttons, active nav bar, focus ring */
-  --color-primary-hover: #4338ca; /* primary hover; also link colour */
-  --color-primary-strong: #312e81;/* link hover */
-  --color-primary-soft: #eef2ff;  /* selected chips, icon tiles */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-strong: #312e81;
+  --color-primary-soft: #eef2ff;
   --color-on-primary: #ffffff;
 
-  /* ---- Colours: status ---- */
-  --color-success: #15803d;       /* match >= 80, Active, strong fit */
-  --color-warning: #b45309;       /* match 65–79, gaps */
-  --color-danger: #dc2626;        /* match < 65, Revoked, destructive */
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-success-soft: #dcfce7;
+  --color-warning-soft: #fef3c7;
 
-  /* ---- Radii ---- */
-  --radius-bar: 4px;              /* score bars */
-  --radius-control: 8px;          /* buttons, inputs, nav items */
-  --radius-card: 12px;            /* cards, panels, empty states */
-  --radius-pill: 999px;           /* badges, chips */
+  --radius-bar: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
 
-  /* ---- Shadows ---- */
   --shadow-button: 0 1px 2px rgba(24, 24, 27, 0.12);
-  --shadow-raised: 0 8px 24px rgba(24, 24, 27, 0.06); /* floating paper, menus */
+  --shadow-raised: 0 8px 24px rgba(24, 24, 27, 0.06);
 
-  /* ---- Type scale ---- */
   --text-eyebrow: 12px;
   --text-eyebrow--letter-spacing: 1px;
   --text-h1: 34px;
@@ -60,137 +74,827 @@
   --text-h2: 20px;
   --text-h2--line-height: 1.3;
 
-  /* ---- Sizes ---- */
-  --spacing-control: 44px;        /* min height of every control (touch target) */
+  --spacing-control: 44px;
   --spacing-sidebar: 240px;
 }
 
 @layer base {
-  html { background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); }
-  h1, h2, h3 { font-family: var(--font-display); }
-  a { color: var(--color-primary-hover); }
-  a:hover { color: var(--color-primary-strong); }
-  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-  ::placeholder { color: var(--color-placeholder); }
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  body {
+    margin: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  a {
+    color: var(--color-primary-hover);
+  }
+  a:hover {
+    color: var(--color-primary-strong);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  ::placeholder {
+    color: var(--color-placeholder);
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
 }
 
 @layer components {
-  /* ---------- Layout ---------- */
-  .app-shell { @apply flex min-h-screen flex-wrap bg-page text-ink; }
+  /* ---------- Shell ---------- */
+  .app-shell {
+    @apply flex min-h-screen flex-wrap bg-page text-ink;
+  }
   .sidebar {
-    @apply flex max-w-full flex-[1_1_var(--spacing-sidebar)] flex-col gap-8
-           border-r border-line bg-surface px-[18px] py-7;
+    @apply flex max-w-full flex-[1_1_var(--spacing-sidebar)] flex-col gap-8 border-r border-line bg-surface px-[18px] py-7;
   }
-  .main { @apply min-w-0 flex-[999_1_640px] px-[clamp(20px,4vw,48px)] pt-10 pb-16; }
-  .main-inner { @apply mx-auto flex max-w-[1120px] flex-col gap-8; }
+  .main {
+    @apply min-w-0 flex-[999_1_640px] px-[clamp(20px,4vw,48px)] pt-10 pb-16;
+  }
+  .main-inner {
+    @apply mx-auto flex max-w-[1120px] flex-col gap-8;
+  }
 
-  /* ---------- Brand mark ---------- */
+  .brand {
+    @apply flex items-center gap-3 px-1.5;
+  }
   .logo-tile {
-    @apply flex size-9 items-center justify-center rounded-control bg-primary
-           font-display text-[15px] font-bold text-on-primary;
+    @apply flex size-9 items-center justify-center rounded-control bg-primary font-display text-[15px] font-bold text-on-primary;
   }
 
-  /* ---------- Sidebar nav ---------- */
-  .nav-item {
-    @apply flex min-h-control items-center gap-3 rounded-control px-3.5
-           text-[15px] font-medium text-muted no-underline
-           hover:bg-subtle hover:text-ink;
+  /* Nav links stay plain <a href>; styled here, active state from body[data-section]. */
+  .sidebar nav {
+    @apply flex flex-col gap-1;
   }
-  .nav-item[aria-current="page"] {
+  .sidebar nav a {
+    @apply flex min-h-control items-center gap-3 rounded-control px-3.5 text-[15px] font-medium text-muted no-underline hover:bg-subtle hover:text-ink;
+  }
+  .sidebar nav a svg {
+    @apply size-5 shrink-0;
+  }
+  body[data-section="profile"] .sidebar nav a[href$="/admin/profile"],
+  body[data-section="settings"] .sidebar nav a[href$="/admin/settings"],
+  body[data-section="personal-info"] .sidebar nav a[href$="/admin/personal-info"],
+  body[data-section="resumes"] .sidebar nav a[href$="/admin/resumes"],
+  body[data-section="chats"] .sidebar nav a[href$="/admin/chats"],
+  body[data-section="mcp"] .sidebar nav a[href$="/admin/mcp"] {
     @apply bg-subtle font-semibold text-ink shadow-[inset_3px_0_0_0_var(--color-primary)];
+  }
+  .sidebar-foot {
+    @apply mt-auto flex flex-col gap-3 border-t border-line px-1.5 pt-4;
   }
 
   /* ---------- Page header ---------- */
-  .eyebrow { @apply font-mono text-eyebrow text-success uppercase; }
-  .page-title { @apply m-0 font-display text-h1 font-bold; }
-  .page-sub { @apply m-0 text-base text-muted; }
-  .section-title { @apply m-0 font-display text-h2 font-semibold; }
+  .page-header {
+    @apply flex flex-wrap items-end justify-between gap-5;
+  }
+  .page-header-text {
+    @apply flex min-w-0 flex-col gap-2.5;
+  }
+  .eyebrow {
+    @apply font-mono text-eyebrow text-success uppercase;
+  }
+  .page-title {
+    @apply m-0 font-display text-h1 font-bold;
+  }
+  .page-sub {
+    @apply m-0 text-base text-muted;
+  }
+  .section-title {
+    @apply m-0 font-display text-h2 font-semibold;
+  }
+  .back-link {
+    @apply inline-flex items-center gap-1.5 text-sm no-underline;
+  }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    @apply my-5 flex gap-1 border-b border-line;
+  }
+  .tab {
+    @apply -mb-px border-b-2 border-transparent px-4 py-2.5 font-semibold text-muted no-underline;
+  }
+  .tab:hover {
+    @apply text-ink;
+  }
+  .tab[aria-selected="true"] {
+    @apply border-primary text-ink;
+  }
+  .tab {
+    @apply inline-flex items-center gap-2 whitespace-nowrap;
+  }
 
   /* ---------- Buttons ---------- */
   .btn {
-    @apply inline-flex min-h-control cursor-pointer items-center justify-center gap-2
-           rounded-control border-0 bg-primary px-[18px] text-[15px] font-semibold
-           text-on-primary no-underline shadow-button transition
-           hover:bg-primary-hover hover:text-on-primary active:translate-y-px
-           disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-control cursor-pointer items-center justify-center gap-2 rounded-control border-0 bg-primary px-[18px] font-sans text-[15px] font-semibold text-on-primary no-underline shadow-button transition hover:bg-primary-hover hover:text-on-primary active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-ghost {
-    @apply inline-flex min-h-control cursor-pointer items-center justify-center gap-2
-           rounded-control border border-line bg-transparent px-4 text-[15px] font-medium
-           text-ink no-underline hover:bg-subtle hover:text-ink;
+    @apply inline-flex min-h-control cursor-pointer items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 font-sans text-[15px] font-medium text-ink no-underline hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-icon {
-    @apply inline-flex size-control cursor-pointer items-center justify-center
-           rounded-control border border-line bg-transparent text-ink hover:bg-subtle;
+  .btn-sm {
+    @apply min-h-9 px-3 text-sm;
   }
-  .btn-icon-danger { @apply text-danger; } /* use with .btn-icon */
+  .btn-danger {
+    @apply text-danger hover:bg-danger-soft hover:text-danger;
+  }
+  .actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .icon-btn {
+    @apply inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-control border border-line bg-surface text-ink no-underline hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .icon-btn-danger {
+    @apply text-danger hover:bg-danger-soft hover:text-danger;
+  }
+  .icon-btn.is-copied {
+    @apply border-primary bg-primary-soft text-primary;
+  }
+
+  /* ---------- Confirm dialog (replaces window.confirm behind hx-confirm) ---------- */
+  .confirm-dialog {
+    @apply m-auto w-[min(420px,calc(100vw-32px))] rounded-card border border-line bg-surface p-0 text-ink shadow-raised;
+  }
+  .confirm-dialog::backdrop {
+    @apply bg-ink/40;
+  }
+  .confirm-body {
+    @apply flex flex-col gap-6 p-6;
+  }
+  .confirm-message {
+    @apply m-0 text-[15px] leading-normal font-medium whitespace-pre-line;
+  }
+  .confirm-actions {
+    @apply flex justify-end gap-2;
+  }
+  /* No fade: the button is reused, so a fade would flash the previous question's color. */
+  .confirm-ok {
+    @apply transition-none;
+  }
+  .confirm-ok-danger {
+    @apply bg-danger hover:bg-danger/90;
+  }
 
   /* ---------- Forms ---------- */
-  .field { @apply flex flex-col gap-2; }
-  .field-label { @apply text-[13px] font-semibold text-ink; }
-  .field-help { @apply text-[13px] text-muted; }
+  .form {
+    @apply flex flex-col gap-5;
+  }
+  .form-grid {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4;
+  }
+  .field {
+    @apply flex flex-col gap-2;
+  }
+  .field-label {
+    @apply text-[13px] font-semibold text-ink;
+  }
+  .field-help {
+    @apply m-0 text-[13px] text-muted;
+  }
   .input {
-    @apply min-h-control w-full rounded-control border border-line bg-page
-           px-3.5 py-2.5 font-sans text-[15px] text-ink;
+    @apply box-border min-h-control w-full rounded-control border border-line bg-page px-3.5 py-2.5 font-sans text-[15px] text-ink;
   }
-  textarea.input { @apply resize-y leading-normal; }
-  .search {
-    @apply flex items-center gap-2.5 rounded-control border border-line bg-surface
-           px-3.5 text-muted;
+  textarea.input {
+    @apply resize-y leading-normal;
   }
-  .search > input { @apply min-h-control min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none; }
-
-  /* Toggle chip: <button class="chip" aria-pressed="true|false"> */
-  .chip {
-    @apply min-h-9 cursor-pointer rounded-pill border border-line bg-transparent px-3.5
-           text-sm font-medium text-muted;
+  .code-block {
+    @apply m-0 overflow-x-auto rounded-control border border-line bg-subtle p-4 font-mono text-[13px] break-all whitespace-pre-wrap;
   }
-  .chip[aria-pressed="true"] { @apply border-primary-hover bg-primary-soft font-semibold text-primary-hover; }
+  textarea.input.mono {
+    @apply font-mono text-[13px];
+  }
+  .checks {
+    @apply m-0 flex flex-wrap gap-x-5 gap-y-2 rounded-control border border-line p-4;
+  }
+  .checks legend {
+    @apply px-1 text-[13px] font-semibold;
+  }
+  .check {
+    @apply inline-flex items-center gap-2 text-sm;
+  }
+  .check input {
+    @apply size-4 accent-primary;
+  }
 
   /* ---------- Surfaces ---------- */
-  .card { @apply rounded-card border border-line bg-surface; }
-  .card-pad { @apply flex flex-col gap-5 rounded-card border border-line bg-surface p-6; }
+  .card {
+    @apply rounded-card border border-line bg-surface;
+  }
+  .card-pad {
+    @apply flex flex-col gap-5 rounded-card border border-line bg-surface p-6;
+  }
   .empty-state {
-    @apply flex flex-col items-center gap-4 rounded-card border border-dashed border-line bg-surface px-8 py-14 text-center;
-  }
-  .icon-tile {
-    @apply flex size-14 items-center justify-center rounded-card bg-primary-soft text-primary;
-  }
-  .paper {
-    @apply flex flex-col gap-[18px] rounded-card border border-line bg-surface
-           px-10 py-9 text-ink shadow-raised;
+    @apply m-0 rounded-card border border-dashed border-line bg-surface px-8 py-12 text-center text-muted;
   }
 
-  /* ---------- Lists / tables ---------- */
-  .list-head { @apply grid gap-5 px-[22px] py-3.5 font-mono text-xs tracking-[0.5px] text-muted uppercase; }
-  .list-row { @apply grid items-center gap-5 border-t border-line px-[22px] py-4 text-ink no-underline hover:bg-row-hover; }
-  .table-scroll { @apply overflow-x-auto rounded-card border border-line bg-surface; }
-
-  /* ---------- Badges ---------- */
-  .badge {
-    @apply inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5
-           text-xs font-semibold whitespace-nowrap
-           before:size-1.5 before:bg-current before:content-[''];
+  /* Stat tiles: a <dl> of dt/dd pairs */
+  .stats {
+    @apply m-0 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4;
   }
-  .badge-success { @apply border-success text-success; } /* use with .badge */
-  .badge-warning { @apply border-warning text-warning; }
-  .badge-danger { @apply border-danger text-danger; }
-  .badge-neutral { @apply border-muted text-muted; }
+  .stat {
+    @apply flex flex-col-reverse gap-2 rounded-card border border-line bg-surface p-6;
+  }
+  .stat dt {
+    @apply text-sm text-muted;
+  }
+  .stat dd {
+    @apply m-0 font-display text-[36px] leading-none font-bold;
+  }
 
-  /* ---------- Score bar ---------- */
-  .score { @apply flex min-w-[140px] items-center gap-2.5; }
-  .score-track { @apply h-2 flex-1 rounded-bar bg-line; }
-  .score-fill { @apply h-2 rounded-bar; }
-  .score-fill[data-level="high"] { @apply bg-success; }
-  .score-fill[data-level="mid"] { @apply bg-warning; }
-  .score-fill[data-level="low"] { @apply bg-danger; }
-  .score-value { @apply font-mono text-[13px] text-ink; }
+  /* ---------- Tables (real <table>, markup kept plain) ---------- */
+  .table-wrap {
+    @apply overflow-x-auto rounded-card border border-line bg-surface;
+  }
+  .table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .table th {
+    @apply px-4 py-3 font-mono text-xs font-normal tracking-[0.5px] whitespace-nowrap text-muted uppercase;
+  }
+  .table td {
+    @apply border-t border-line px-4 py-3 align-middle;
+  }
+  .table tbody tr:hover {
+    @apply bg-row-hover;
+  }
+  .table td:last-child {
+    @apply text-right;
+  }
+  .table .input {
+    @apply min-h-9 py-1.5;
+  }
+  /* Score bar: rounded track filled to the score, then the percentage */
+  .score {
+    @apply inline-flex items-center gap-3 whitespace-nowrap;
+  }
+  .score-track {
+    @apply block h-2 w-28 overflow-hidden rounded-pill bg-line;
+  }
+  .score-fill {
+    @apply block h-full rounded-pill bg-success;
+  }
+  .score-value {
+    @apply min-w-[3ch] text-right font-semibold tabular-nums;
+  }
 
   /* ---------- Feedback ---------- */
-  .status-ok { @apply inline-flex items-center gap-2 text-sm text-success; }
-  .dirty-dot { @apply inline-flex items-center gap-2 text-sm text-warning before:size-2 before:bg-current before:content-['']; }
+  .error {
+    @apply rounded-control border border-danger bg-danger-soft px-4 py-3 text-sm text-danger;
+  }
+  .status {
+    @apply m-0 min-h-5 text-sm text-success;
+  }
+  .htmx-indicator {
+    @apply hidden;
+  }
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    @apply inline-flex;
+  }
+  .muted {
+    @apply text-muted;
+  }
+  .mono {
+    @apply font-mono;
+  }
 
-  /* htmx: show while a request is in flight */
-  .htmx-indicator { @apply hidden; }
-  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { @apply inline-flex; }
+  /* ---------- Resume editor ---------- */
+  .transcript pre {
+    @apply font-sans text-[15px];
+  }
+  details.disclosure {
+    @apply rounded-control border border-line bg-surface px-4 py-3;
+  }
+  details.disclosure summary {
+    @apply cursor-pointer text-sm font-semibold;
+  }
+  details.disclosure pre {
+    @apply mt-3 mb-0 font-sans text-sm whitespace-pre-wrap text-muted;
+  }
+
+  /* ---------- Career cards ---------- */
+  .career-cards {
+    @apply flex flex-col gap-6;
+  }
+  .career-toolbar {
+    @apply flex flex-wrap items-center justify-between gap-4;
+  }
+  .career-card {
+    @apply flex flex-col rounded-card border border-line bg-surface px-7 py-6;
+  }
+  .career-head {
+    @apply flex items-center justify-between gap-4 border-b-2 border-line pb-5;
+  }
+  .career-title {
+    @apply m-0 flex items-center gap-3 font-display text-h2 font-medium;
+  }
+  .badge {
+    @apply rounded-pill bg-subtle px-3 py-0.5 font-sans text-sm font-normal;
+  }
+  .career-add {
+    @apply inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-sans text-[15px] font-semibold text-primary-hover hover:text-primary-strong;
+  }
+  .career-empty {
+    @apply m-0 pt-5 pb-1 text-muted;
+  }
+  .career-rows {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  .career-row {
+    @apply flex items-center justify-between gap-4 border-b border-line py-5 last:border-b-0 last:pb-1;
+  }
+  .career-row:has(> .career-form) {
+    @apply block;
+  }
+  .career-row-text {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .career-row-title {
+    @apply text-base font-medium;
+  }
+  .career-row-meta {
+    @apply text-[15px] text-muted;
+  }
+  .career-row-controls {
+    @apply flex shrink-0 items-center gap-1;
+  }
+  .career-icon {
+    @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:text-line disabled:hover:bg-transparent;
+  }
+  .career-danger {
+    @apply text-danger hover:bg-danger-soft;
+  }
+  .career-form {
+    @apply mt-5 grid grid-cols-2 gap-x-6 gap-y-5 rounded-card border border-line p-6;
+  }
+  .career-wide {
+    @apply col-span-2;
+  }
+  .career-ongoing {
+    @apply text-muted;
+  }
+  .career-ongoing input {
+    @apply size-5 cursor-pointer appearance-none rounded-full border border-muted bg-surface checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_3px_var(--color-surface)];
+  }
+  .career-actions {
+    @apply flex items-center justify-end gap-6;
+  }
+  .career-cancel {
+    @apply cursor-pointer border-0 bg-transparent p-0 font-sans text-[15px] font-semibold text-ink;
+  }
+
+  /* ---------- Status badges and tags ---------- */
+  /* Status modifiers on .badge (outlined, with a dot), as in design-system/theme.css */
+  .badge-success,
+  .badge-warning,
+  .badge-danger,
+  .badge-neutral {
+    @apply inline-flex items-center gap-1.5 border bg-transparent px-2.5 text-xs font-semibold whitespace-nowrap before:size-1.5 before:rounded-pill before:bg-current before:content-[''];
+  }
+  .badge-success {
+    @apply border-success text-success;
+  }
+  .badge-warning {
+    @apply border-warning text-warning;
+  }
+  .badge-danger {
+    @apply border-danger text-danger;
+  }
+  .badge-neutral {
+    @apply border-muted text-muted;
+  }
+  /* Static keyword pills (the design system's .chip is a toggle button) */
+  .tags {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-pill bg-subtle px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-ink;
+  }
+  .tag-brand {
+    @apply bg-primary-soft text-primary-hover;
+  }
+  .tone-success {
+    --tone: var(--color-success);
+  }
+  .tone-warning {
+    --tone: var(--color-warning);
+  }
+  .tone-danger {
+    --tone: var(--color-danger);
+  }
+  .text-link {
+    @apply text-sm font-semibold no-underline hover:underline;
+  }
+
+  /* ---------- Resume editor: header ---------- */
+  .resume-head {
+    @apply flex flex-wrap items-start justify-between gap-5;
+  }
+  .resume-head-main {
+    @apply flex min-w-0 items-center gap-5;
+  }
+  .resume-title {
+    @apply text-[30px] break-words;
+  }
+  .resume-head-meta {
+    @apply m-0 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-muted;
+  }
+  .resume-head-meta strong {
+    @apply font-semibold text-ink;
+  }
+  .resume-head-actions {
+    @apply flex flex-col items-end gap-2;
+  }
+  .resume-head-actions .actions {
+    @apply justify-end;
+  }
+  .generate-meta {
+    @apply text-xs text-muted;
+  }
+  .generate-meta:has(.htmx-request) .generate-meta-idle {
+    @apply hidden;
+  }
+  .score-ring {
+    @apply relative block size-[72px] shrink-0 text-ink no-underline hover:text-ink;
+  }
+  .score-ring-svg {
+    @apply size-full;
+  }
+  .score-ring-track,
+  .score-ring-fill {
+    fill: none;
+    stroke-width: 6;
+  }
+  .score-ring-track {
+    stroke: var(--color-line);
+  }
+  .score-ring-fill {
+    stroke: var(--tone, var(--color-primary));
+    stroke-linecap: round;
+  }
+  .score-ring-value {
+    @apply absolute inset-0 flex items-center justify-center font-display text-xl font-bold;
+  }
+  .score-ring:hover .score-ring-track {
+    stroke: var(--color-subtle);
+  }
+
+  /* ---------- Resume editor: tabs and panels ---------- */
+  .resume-tabs {
+    @apply my-0 overflow-x-auto;
+  }
+  .tab-panel:focus-visible {
+    @apply outline-offset-4;
+  }
+  .tab-stack {
+    @apply flex flex-col gap-4;
+  }
+  .tab-lead {
+    @apply m-0 text-sm leading-relaxed;
+  }
+  .card-head {
+    @apply flex flex-wrap items-baseline justify-between gap-3;
+  }
+  .card-title {
+    @apply m-0 font-display text-lg font-semibold;
+  }
+  .card-figure {
+    @apply font-display text-base font-bold;
+  }
+
+  /* Resume tab: the document on the left, the fit rail on the right (stacks when narrow) */
+  .resume-layout {
+    @apply flex flex-wrap items-start gap-6;
+  }
+  .resume-main {
+    @apply min-w-0 flex-[999_1_560px];
+  }
+  .resume-rail {
+    @apply flex min-w-0 flex-[1_1_300px] flex-col gap-4 lg:sticky lg:top-6;
+  }
+  .rail-card {
+    @apply gap-3 p-5;
+  }
+  .rail-list {
+    @apply flex flex-col gap-2 border-t border-line pt-3;
+  }
+  .meter {
+    @apply block h-2 overflow-hidden rounded-bar bg-line;
+  }
+  .meter-fill {
+    @apply block h-full rounded-bar;
+    background: var(--tone, var(--color-primary));
+  }
+  .uncovered {
+    @apply m-0 flex list-none flex-col gap-2.5 p-0 text-sm;
+  }
+  .uncovered li {
+    @apply flex flex-col gap-1.5;
+  }
+  .left-out-rows {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  .left-out-row {
+    @apply flex items-start justify-between gap-3 border-t border-line py-2.5 last:pb-0;
+  }
+  .left-out-title {
+    @apply text-sm font-semibold;
+  }
+  .left-out-row .career-add {
+    @apply text-sm whitespace-nowrap;
+  }
+  .resume-header-fields {
+    @apply m-0 pt-4 text-sm;
+  }
+  .resume-header-form {
+    @apply mt-4 flex flex-col gap-5;
+  }
+  .no-document-card {
+    @apply items-start;
+  }
+
+  /* Fit & gaps tab */
+  .fit-grid {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-start gap-4;
+  }
+  .fit-score {
+    @apply col-span-full;
+  }
+  .fit-score-line {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .fit-score-value {
+    @apply font-display text-[40px] leading-none font-bold;
+    color: var(--tone, var(--color-ink));
+  }
+  .fit-rationale {
+    @apply max-w-[72ch] leading-relaxed;
+  }
+  .omissions {
+    @apply m-0 flex list-none flex-col gap-3 p-0 text-sm;
+  }
+  .omissions li {
+    @apply flex flex-col gap-0.5;
+  }
+
+  /* Job analysis tab */
+  .facts {
+    @apply m-0 grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3;
+  }
+  .fact {
+    @apply flex flex-col gap-1 rounded-card border border-line bg-surface px-[18px] py-4;
+  }
+  .fact dt {
+    @apply text-[13px] font-semibold text-muted;
+  }
+  .fact dd {
+    @apply m-0 font-semibold break-words;
+  }
+  .req-card {
+    @apply overflow-hidden;
+  }
+  .req-head {
+    @apply flex flex-wrap items-center justify-between gap-3 px-5 py-4;
+  }
+  .req-empty {
+    @apply m-0 border-t border-line px-5 py-4;
+  }
+  .seg-group {
+    @apply flex;
+  }
+  .seg {
+    @apply -ml-px inline-flex min-h-9 items-center border border-line bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-muted no-underline first:ml-0 first:rounded-l-control last:rounded-r-control hover:bg-subtle hover:text-ink;
+  }
+  .seg[aria-current="true"] {
+    @apply relative z-10 border-primary-hover bg-primary-soft font-semibold text-primary-hover;
+  }
+  .req-card .table-scroll {
+    @apply rounded-none border-0 border-t;
+  }
+  .req-table {
+    @apply min-w-[760px];
+  }
+  .req-table th {
+    @apply bg-row-hover;
+  }
+  .req-table td {
+    @apply align-top;
+  }
+  .req-table td:last-child {
+    @apply text-left;
+  }
+  .req-name {
+    @apply w-[28%];
+  }
+  .req-name,
+  .req-evidence {
+    @apply leading-normal;
+  }
+  .req-name strong,
+  .req-evidence > span {
+    @apply block;
+  }
+  .req-priority {
+    @apply mt-1 block font-mono text-[11px] tracking-[1px] text-muted uppercase;
+  }
+  .req-evidence .muted {
+    @apply mt-1 text-[13px];
+  }
+  .keyword-groups {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5 p-5;
+  }
+  .keyword-group {
+    @apply flex flex-col gap-2;
+  }
+  .keyword-group h3 {
+    @apply m-0 font-sans;
+  }
+
+  /* Questions tab */
+  .questions {
+    @apply max-w-[760px];
+  }
+  .question {
+    @apply gap-2.5 p-5;
+  }
+  .question-head {
+    @apply flex items-start justify-between gap-3;
+  }
+  .question-text {
+    @apply text-sm leading-normal;
+  }
+  .char-count {
+    @apply self-end font-mono text-[11px] text-muted;
+  }
+
+  /* Job details tab: two columns, one form, a save bar while it differs from the saved state */
+  .details-grid {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-6 pb-20;
+  }
+  .details-grid .card-pad .card-title + .form-grid,
+  .details-grid .card-pad .card-title + .field {
+    @apply -mt-1;
+  }
+  .field-note {
+    @apply font-normal text-muted;
+  }
+  .save-bar {
+    @apply fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-card bg-ink py-2.5 pr-2.5 pl-[18px] text-sm text-on-primary shadow-raised;
+  }
+  .save-bar[hidden] {
+    @apply hidden;
+  }
+  .save-bar-discard,
+  .save-bar-save {
+    @apply min-h-9 cursor-pointer rounded-control px-3 font-sans text-[13px];
+  }
+  .save-bar-discard {
+    @apply border border-muted bg-transparent font-medium text-on-primary hover:bg-white/10;
+  }
+  .save-bar-save {
+    @apply border-0 bg-surface font-semibold text-ink hover:bg-subtle disabled:opacity-60;
+  }
+
+  /* ---------- Messages / chat ---------- */
+  .transcript {
+    @apply m-0 flex list-none flex-col gap-3 p-0;
+  }
+  .transcript li {
+    @apply rounded-card border border-line bg-surface px-5 py-4;
+  }
+  .transcript li[data-role="user"] {
+    @apply border-primary-soft bg-primary-soft;
+  }
+  .transcript strong {
+    @apply text-sm;
+  }
+  .transcript time {
+    @apply font-mono text-xs text-muted;
+  }
+
+  #log.chat-log {
+    @apply min-h-40 rounded-card border border-line bg-surface px-5 py-4;
+  }
+  .chat-log .msg {
+    @apply my-2 whitespace-pre-wrap;
+  }
+  .chat-log .msg.user {
+    @apply font-semibold;
+  }
+
+  /* Chats page: list full width on top; form on the left, the test panel on the right below */
+  .chats-list {
+    @apply mb-6 flex min-w-0 flex-col gap-6;
+  }
+  .chats-split {
+    @apply grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px];
+  }
+  .chats-main {
+    @apply flex min-w-0 flex-col gap-6;
+  }
+  .chats-side {
+    @apply flex flex-col gap-4 lg:sticky lg:top-6;
+  }
+  .chats-side .stats {
+    @apply grid-cols-2;
+  }
+  .chats-side .stat {
+    @apply justify-end;
+  }
+  .test-panel {
+    @apply flex flex-col gap-4 rounded-card border border-line bg-surface p-6;
+  }
+  .test-head {
+    @apply flex items-center justify-between gap-3;
+  }
+  .test-title {
+    @apply m-0 font-display text-lg font-bold;
+  }
+  .test-tag {
+    @apply font-mono text-xs font-semibold tracking-[2px] text-muted uppercase;
+  }
+  .test-log {
+    @apply flex max-h-[60vh] min-h-24 flex-col gap-3 overflow-y-auto;
+  }
+  .test-log:empty::before {
+    content: "Questions here are not counted or stored.";
+    @apply text-sm text-muted;
+  }
+  .test-msg {
+    @apply max-w-[88%] rounded-control px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap;
+  }
+  .test-msg.user {
+    @apply self-end bg-subtle;
+  }
+  .test-msg.assistant {
+    @apply self-start bg-primary-soft;
+  }
+  .test-msg.assistant:empty::before {
+    content: "...";
+    @apply text-muted;
+  }
+  .test-form {
+    @apply flex items-center gap-3;
+  }
+  .test-form .input {
+    @apply min-w-0 flex-1;
+  }
+
+  /* Empty htmx targets take no space until something is swapped in */
+  .status:empty,
+  #pi-error:empty,
+  #created:empty,
+  #test-status:empty {
+    @apply hidden;
+  }
+  .table .actions {
+    @apply flex-nowrap;
+  }
+  .btn,
+  .btn-ghost {
+    @apply whitespace-nowrap;
+  }
+  .table td.mono {
+    @apply whitespace-nowrap;
+  }
+}
+
+/* ---------- Toasts (Notyf) ---------- */
+/* Tagged feedback lives in a toast, never in the page flow. Hidden from first paint (toast.js is
+   deferred, so waiting for it would flash the inline text); toast.js reads textContent. */
+[data-toast] {
+  display: none;
+}
+.notyf {
+  z-index: 100;
+}
+.notyf__toast {
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-raised);
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+.notyf__toast--success .notyf__icon--success,
+.notyf__toast--error .notyf__icon--error {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+.notyf__toast--success .notyf__icon--success::before,
+.notyf__toast--success .notyf__icon--success::after,
+.notyf__toast--error .notyf__icon--error::before,
+.notyf__toast--error .notyf__icon--error::after {
+  background-color: var(--color-on-primary);
+}
+.notyf__message {
+  color: var(--color-on-primary);
 }
