@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.11.0...curriculum-api-v0.11.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **deps:** Bump the minor-and-patch group with 6 updates ([#45](https://github.com/leassis/curriculum-api/issues/45)) ([98e0ce7](https://github.com/leassis/curriculum-api/commit/98e0ce7ba1d75ba881b97ebb46019b94afbbde5a))
+
 ## [0.11.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.10.1...curriculum-api-v0.11.0) (2026-12-14)
 
 
