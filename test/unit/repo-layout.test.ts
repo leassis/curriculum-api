@@ -297,7 +297,7 @@ describe("repo layout", () => {
 
   it("docs describe the local Postgres", () => {
     const banned = ["curriculum_test", "db.localtest.me", "local-neon-http-proxy", "Postgres 17"];
-    for (const file of ["README.md", "CLAUDE.md"]) {
+    for (const file of ["README.md", "AGENTS.md"]) {
       const text = read(file);
       for (const word of banned) {
         expect(text.includes(word), `${file} mentions ${word}`).toBe(false);
@@ -313,7 +313,7 @@ describe("repo layout", () => {
   });
 
   it("docs describe the test container", () => {
-    for (const file of ["README.md", "CLAUDE.md"]) {
+    for (const file of ["README.md", "AGENTS.md"]) {
       const text = read(file);
       expect(text, `${file} mentions Testcontainers`).toContain("Testcontainers");
       expect(text, `${file} mentions Docker`).toContain("Docker");
