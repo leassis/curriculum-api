@@ -180,8 +180,7 @@ export type ConfirmedFact = z.infer<typeof ConfirmedFactSchema>;
 export type StoredAnalysis = z.infer<typeof StoredAnalysisSchema>;
 
 export type CheckAnalysisResult =
-  | { ok: true; analysis: JobAnalysis }
-  | { ok: false; reason: "keywords" | "schema" };
+  { ok: true; analysis: JobAnalysis } | { ok: false; reason: "keywords" | "schema" };
 
 /** Cleaned, non-empty entries of a list, in order. */
 function lines(values: string[]): string[] {

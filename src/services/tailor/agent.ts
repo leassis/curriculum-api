@@ -24,8 +24,7 @@ export type AgentAssessment = Pick<
 >;
 
 export type AgentDocumentResult =
-  | { ok: true; doc: ResumeDocument; assessment: Assessment | null }
-  | { ok: false; reason: string };
+  { ok: true; doc: ResumeDocument; assessment: Assessment | null } | { ok: false; reason: string };
 
 const REJECTIONS = {
   unknown_id: "an item names an id that is not a Career Item",
@@ -108,8 +107,7 @@ export interface AgentAnalysisInput {
 }
 
 export type AgentAnalysisResult =
-  | { ok: true; stored: StoredAnalysis | null }
-  | { ok: false; reason: string };
+  { ok: true; stored: StoredAnalysis | null } | { ok: false; reason: string };
 
 const NO_ANALYSIS = "Send a Job Analysis before its answers";
 const CHECK_REJECTIONS = {

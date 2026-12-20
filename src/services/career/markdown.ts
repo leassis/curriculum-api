@@ -56,8 +56,7 @@ export function renderItemsMarkdown(items: MarkedItem[], ids?: Map<string, strin
 }
 
 export type ParseResult =
-  | { ok: true; items: CareerItem[] }
-  | { ok: false; line: number; reason: string };
+  { ok: true; items: CareerItem[] } | { ok: false; line: number; reason: string };
 
 interface Draft {
   line: number;
