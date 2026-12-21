@@ -5,5 +5,11 @@ export { seed } from "./db/seed.js";
 export { Inline } from "./print/inline.js";
 export type { PrintData, PrintItem, PrintTemplate } from "./print/template.js";
 export { Text } from "./print/text.js";
+export {
+  createReadServices,
+  type ReadServices,
+  type ReadServicesConfig,
+} from "./read-services.js";
 export { dateRange, groupByKind } from "./services/career/display.js";
 export * from "./services/errors.js";
+export type { ReadOnlyProfile } from "./services/read-only.service.js";
