@@ -11,5 +11,6 @@ export {
   type ReadServicesConfig,
 } from "./read-services.js";
 export { dateRange, groupByKind } from "./services/career/display.js";
+export type { CareerItem, CareerLibrary, Kind } from "./services/career/item.js";
 export * from "./services/errors.js";
 export type { ReadOnlyProfile } from "./services/read-only.service.js";

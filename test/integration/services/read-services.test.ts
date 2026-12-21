@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createReadServices, NotFoundError } from "../../../src/index";
+import { CareerRepository } from "../../../src/repositories/career.repository";
 import { ProfileRepository } from "../../../src/repositories/profile.repository";
+import { renderItemsMarkdown } from "../../../src/services/career/markdown";
+import { sampleLibrary } from "../../support/career";
 import { resetDb, TEST_DATABASE_URL, testDb } from "../../support/db";
 
 describe("createReadServices (integration)", () => {
@@ -52,5 +55,29 @@ describe("createReadServices (integration)", () => {
     await reader.close();
     await expect(reader.close()).resolves.toBeUndefined();
     await expect(reader.profile.get()).rejects.toThrow(/closed/i);
+    await expect(reader.career.library()).rejects.toThrow(/closed/i);
+  });
+
+  it("reads an empty and populated career library, filters by kind, and renders markdown", async () => {
+    await using reader = createReadServices({ databaseUrl: TEST_DATABASE_URL });
+
+    expect(await reader.career.library()).toEqual({ version: 1, items: [] });
+    expect(await reader.career.items()).toEqual([]);
+    expect(await reader.career.markdown()).toBe("");
+
+    const lib = sampleLibrary();
+    const careerRepo = new CareerRepository(testDb());
+    await careerRepo.update(() => lib);
+
+    expect(await reader.career.library()).toEqual(lib);
+    expect((await reader.career.items({ kind: "experience" })).map((i) => i.title)).toEqual([
+      "Staff Engineer",
+      "Engineer",
+    ]);
+    expect(
+      (await reader.career.items({ kind: ["experience", "project"] })).map((i) => i.title),
+    ).toEqual(["Staff Engineer", "Engineer", "Open source CLI"]);
+    expect(await reader.career.items({ kind: [] })).toEqual([]);
+    expect(await reader.career.markdown()).toBe(renderItemsMarkdown(lib.items));
   });
 });
