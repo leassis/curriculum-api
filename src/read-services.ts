@@ -2,12 +2,15 @@ import { z } from "zod";
 import { closeDb, createDb } from "./db/client.js";
 import { CareerRepository } from "./repositories/career.repository.js";
 import { ProfileRepository } from "./repositories/profile.repository.js";
+import { ResumeRepository } from "./repositories/resume.repository.js";
 import { ConfigError } from "./services/errors.js";
 import {
   createReadOnlyCareerService,
   createReadOnlyProfileService,
+  createReadOnlyResumeService,
   type ReadOnlyCareerService,
   type ReadOnlyProfileService,
+  type ReadOnlyResumeService,
 } from "./services/read-only.service.js";
 
 export interface ReadServicesConfig {
@@ -17,6 +20,7 @@ export interface ReadServicesConfig {
 export interface ReadServices {
   readonly profile: ReadOnlyProfileService;
   readonly career: ReadOnlyCareerService;
+  readonly resumes: ReadOnlyResumeService;
   close(): Promise<void>;
   [Symbol.asyncDispose](): Promise<void>;
 }
@@ -53,10 +57,12 @@ export function createReadServices(config: ReadServicesConfig): ReadServices {
 
   const profileRepo = new ProfileRepository(db);
   const careerRepo = new CareerRepository(db);
+  const resumeRepo = new ResumeRepository(db);
 
   return {
     profile: createReadOnlyProfileService(profileRepo, assertOpen),
     career: createReadOnlyCareerService(careerRepo, assertOpen),
+    resumes: createReadOnlyResumeService(resumeRepo, assertOpen),
     close,
     [Symbol.asyncDispose]: () => close(),
   };

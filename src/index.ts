@@ -13,4 +13,13 @@ export {
 export { dateRange, groupByKind } from "./services/career/display.js";
 export type { CareerItem, CareerLibrary, Kind } from "./services/career/item.js";
 export * from "./services/errors.js";
-export type { ReadOnlyProfile } from "./services/read-only.service.js";
+export type {
+  CareerItemFilter,
+  ReadOnlyCareerService,
+  ReadOnlyProfile,
+  ReadOnlyProfileService,
+  ReadOnlyResume,
+  ReadOnlyResumeService,
+} from "./services/read-only.service.js";
+export type { Assessment } from "./services/tailor/assessment.js";
+export type { ResumeDocument, ResumeItem } from "./services/tailor/document.js";

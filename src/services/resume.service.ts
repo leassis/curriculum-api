@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 import { dataBlock, sanitizeMarkers } from "../llm/data-block.js";
 import { findPii, type PiiField } from "../llm/pii-guard.js";
 import type { PrintData, PrintItem } from "../print/template.js";
@@ -48,17 +47,13 @@ import {
 import { confirmedFactsBlock } from "./tailor/answers.js";
 import type { Assessment } from "./tailor/assessment.js";
 import { keywordsBlock, type UncoveredRequirement } from "./tailor/coverage.js";
-import {
-  parseDocument,
-  type ResumeDocument,
-  ResumeDocumentSchema,
-  type ResumeItem,
-} from "./tailor/document.js";
+import { type ResumeDocument, ResumeDocumentSchema, type ResumeItem } from "./tailor/document.js";
 import { type FinishResult, finish } from "./tailor/finish.js";
 import { earlyCareerIds, layoutRules } from "./tailor/layout.js";
 import { annotate, TailorOutputSchema } from "./tailor/output.js";
 import { pipelineRules } from "./tailor/pipeline-rules.js";
 import { redactFullName } from "./tailor/redact.js";
+import { parseAssessment, parseResumeDocument, RESUME_UUID } from "./tailor/row-parser.js";
 import { TAILOR_ASSESSMENT_RULES } from "./tailor/rubric.js";
 import { SHORT_JD_MAX_CHARS, SHORT_JD_RULES } from "./tailor/short-description.js";
 
@@ -76,8 +71,6 @@ export type Resume = Omit<
   /** The stored Job Analysis with its Confirmed Facts; null when none or when the stored value is invalid. */
   jobAnalysis: StoredAnalysis | null;
 };
-
-const StoredOmissions = z.array(z.object({ what: z.string(), reason: z.string() }));
 
 /** What a Job Analysis adds to a writer call. */
 export interface WriterContext {
@@ -175,7 +168,7 @@ function itemNotFound(): never {
   throw new NotFoundError(ITEM_NOT_FOUND);
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = RESUME_UUID;
 
 export interface ResumeInput {
   title: string;
@@ -840,24 +833,12 @@ export class ResumeService {
     const { structured, score, scoreRationale, missingSkills, omissions, jobAnalysis, ...rest } =
       row;
     const stored = parseStoredAnalysis(jobAnalysis);
-    const parsedOmissions = StoredOmissions.safeParse(omissions);
-    const assessment: Assessment | null =
-      score === null
-        ? null
-        : {
-            score,
-            rationale: scoreRationale,
-            missingSkills,
-            omissions: parsedOmissions.success ? parsedOmissions.data : [],
-          };
-    if (structured === null || structured === undefined) {
-      return { ...rest, document: null, invalid: false, assessment, jobAnalysis: stored };
+    const assessment = parseAssessment({ score, scoreRationale, missingSkills, omissions });
+    const { document, invalid, path } = parseResumeDocument(structured);
+    if (invalid) {
+      this.logger.error("stored resume document invalid", { id: row.id, path });
     }
-    const parsed = parseDocument(structured);
-    if (parsed.ok)
-      return { ...rest, document: parsed.doc, invalid: false, assessment, jobAnalysis: stored };
-    this.logger.error("stored resume document invalid", { id: row.id, path: parsed.path });
-    return { ...rest, document: null, invalid: true, assessment, jobAnalysis: stored };
+    return { ...rest, document, invalid, assessment, jobAnalysis: stored };
   }
 
   private async loadProfile(): Promise<Profile | null> {

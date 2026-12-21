@@ -5,10 +5,12 @@ import { NotFoundError } from "../../../src/services/errors";
 import {
   createReadOnlyCareerService,
   createReadOnlyProfileService,
+  createReadOnlyResumeService,
 } from "../../../src/services/read-only.service";
-import { item, sampleLibrary } from "../../support/career";
+import { item, sampleDocumentV2, sampleLibrary } from "../../support/career";
 import { FakeCareerRepo } from "../../support/fakes/career.fake";
 import { FakeProfileRepo, profileInput } from "../../support/fakes/profile.fake";
+import { FakeResumeRepo } from "../../support/resume.fake";
 
 describe("ReadOnlyProfileService", () => {
   it("projects only the 6 public profile fields and omits id and system prompts", async () => {
@@ -142,5 +144,199 @@ describe("ReadOnlyCareerService", () => {
     expect("remove" in service).toBe(false);
     expect("saveMarkdown" in service).toBe(false);
     expect("importText" in service).toBe(false);
+  });
+});
+
+const READ_ONLY_RESUME_KEYS = [
+  "assessment",
+  "company",
+  "createdAt",
+  "document",
+  "id",
+  "invalid",
+  "jobDescriptionShort",
+  "model",
+  "title",
+  "updatedAt",
+];
+
+const PRIVATE_RESUME_KEYS = [
+  "recruiterName",
+  "notes",
+  "jobLink",
+  "customInstructions",
+  "headerFields",
+  "jobDescription",
+  "jobAnalysis",
+  "structured",
+  "score",
+  "scoreRationale",
+  "missingSkills",
+  "omissions",
+];
+
+describe("ReadOnlyResumeService", () => {
+  it("lists resumes newest-first with exact 10 sanitized keys and no private fields", async () => {
+    const repo = new FakeResumeRepo();
+    const doc = sampleDocumentV2();
+    const older = await repo.insertWith(
+      {
+        title: "Older Role",
+        company: "Acme",
+        jobDescription: "PRIVATE FULL JD",
+        customInstructions: "PRIVATE INSTRUCTIONS",
+        headerFields: ["email"],
+        jobLink: "https://example.com/private-job",
+        recruiterName: "Secret Recruiter",
+        notes: "Private notes",
+      },
+      {
+        model: "anthropic/claude-sonnet",
+        structured: doc,
+        score: 85,
+        scoreRationale: "Strong fit",
+        missingSkills: ["Go"],
+        omissions: [{ what: "Old internship", reason: "Not relevant" }],
+        jobDescriptionShort: "Short JD",
+        jobAnalysis: { version: 1, requirements: [] },
+      },
+    );
+    const newer = await repo.insert({
+      title: "Newer Role",
+      company: null,
+      jobDescription: "ANOTHER PRIVATE JD",
+      customInstructions: "",
+    });
+
+    const service = createReadOnlyResumeService(repo, () => {});
+    const list = await service.list();
+
+    expect(list.map((r) => r.id)).toEqual([newer.id, older.id]);
+    for (const entry of list) {
+      expect(Object.keys(entry).sort()).toEqual(READ_ONLY_RESUME_KEYS);
+      for (const forbidden of PRIVATE_RESUME_KEYS) {
+        expect(forbidden in entry).toBe(false);
+      }
+    }
+    expect(list[0]).toMatchObject({
+      id: newer.id,
+      title: "Newer Role",
+      company: null,
+      model: null,
+      document: null,
+      invalid: false,
+      assessment: null,
+      jobDescriptionShort: null,
+    });
+    expect(list[1]).toMatchObject({
+      id: older.id,
+      title: "Older Role",
+      company: "Acme",
+      model: "anthropic/claude-sonnet",
+      document: doc,
+      invalid: false,
+      assessment: {
+        score: 85,
+        rationale: "Strong fit",
+        missingSkills: ["Go"],
+        omissions: [{ what: "Old internship", reason: "Not relevant" }],
+      },
+      jobDescriptionShort: "Short JD",
+    });
+  });
+
+  it("returns empty array when no resumes exist", async () => {
+    const repo = new FakeResumeRepo();
+    const service = createReadOnlyResumeService(repo, () => {});
+
+    await expect(service.list()).resolves.toEqual([]);
+  });
+
+  it("fetches a single sanitized resume by UUID and throws NotFoundError for non-UUID or missing UUID", async () => {
+    const repo = new FakeResumeRepo();
+    const created = await repo.insert({
+      title: "Staff Role",
+      company: "Globex",
+      jobDescription: "SECRET JD",
+      customInstructions: "SECRET",
+      recruiterName: "Alice",
+      notes: "Internal",
+      jobLink: "https://globex.example/jobs/1",
+    });
+    const findSpy = vi.spyOn(repo, "find");
+    const service = createReadOnlyResumeService(repo, () => {});
+
+    await expect(service.get("not-a-uuid")).rejects.toBeInstanceOf(NotFoundError);
+    expect(findSpy).not.toHaveBeenCalled();
+
+    await expect(service.get("00000000-0000-4000-8000-999999999999")).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    expect(findSpy).toHaveBeenCalledTimes(1);
+
+    const found = await service.get(created.id);
+    expect(Object.keys(found).sort()).toEqual(READ_ONLY_RESUME_KEYS);
+    expect(found.id).toBe(created.id);
+    expect(found.title).toBe("Staff Role");
+    for (const forbidden of PRIVATE_RESUME_KEYS) {
+      expect(forbidden in found).toBe(false);
+    }
+  });
+
+  it("tolerates invalid structured jsonb without throwing on list() or get()", async () => {
+    const repo = new FakeResumeRepo();
+    const bad = await repo.insertWith(
+      {
+        title: "Corrupt Resume",
+        company: "Broken Co",
+        jobDescription: "JD",
+        customInstructions: "",
+      },
+      {
+        structured: { version: 99, broken: true },
+        score: 50,
+        scoreRationale: "Partial",
+        missingSkills: [],
+        omissions: "not-an-array",
+      },
+    );
+    const service = createReadOnlyResumeService(repo, () => {});
+
+    const [listed] = await service.list();
+    expect(listed?.document).toBeNull();
+    expect(listed?.invalid).toBe(true);
+    expect(listed?.assessment).toEqual({
+      score: 50,
+      rationale: "Partial",
+      missingSkills: [],
+      omissions: [],
+    });
+
+    const fetched = await service.get(bad.id);
+    expect(fetched.document).toBeNull();
+    expect(fetched.invalid).toBe(true);
+  });
+
+  it("rejects without querying the repository when closed", async () => {
+    const list = vi.fn();
+    const find = vi.fn();
+    const service = createReadOnlyResumeService({ list, find }, () => {
+      throw new Error("Read services handle is closed");
+    });
+
+    await expect(service.list()).rejects.toThrow(/closed/i);
+    await expect(service.get("00000000-0000-4000-8000-000000000001")).rejects.toThrow(/closed/i);
+    expect(list).not.toHaveBeenCalled();
+    expect(find).not.toHaveBeenCalled();
+  });
+
+  it("exposes only read methods on the resumes sub-service", () => {
+    const repo = new FakeResumeRepo();
+    const service = createReadOnlyResumeService(repo, () => {});
+
+    expect(Object.keys(service).sort()).toEqual(["get", "list"]);
+    expect("create" in service).toBe(false);
+    expect("delete" in service).toBe(false);
+    expect("generate" in service).toBe(false);
   });
 });

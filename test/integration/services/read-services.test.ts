@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createReadServices, NotFoundError } from "../../../src/index";
 import { CareerRepository } from "../../../src/repositories/career.repository";
 import { ProfileRepository } from "../../../src/repositories/profile.repository";
+import { ResumeRepository } from "../../../src/repositories/resume.repository";
 import { renderItemsMarkdown } from "../../../src/services/career/markdown";
-import { sampleLibrary } from "../../support/career";
+import { sampleDocumentV2, sampleLibrary } from "../../support/career";
 import { resetDb, TEST_DATABASE_URL, testDb } from "../../support/db";
 
 describe("createReadServices (integration)", () => {
@@ -56,6 +57,10 @@ describe("createReadServices (integration)", () => {
     await expect(reader.close()).resolves.toBeUndefined();
     await expect(reader.profile.get()).rejects.toThrow(/closed/i);
     await expect(reader.career.library()).rejects.toThrow(/closed/i);
+    await expect(reader.resumes.list()).rejects.toThrow(/closed/i);
+    await expect(reader.resumes.get("00000000-0000-4000-8000-000000000001")).rejects.toThrow(
+      /closed/i,
+    );
   });
 
   it("reads an empty and populated career library, filters by kind, and renders markdown", async () => {
@@ -79,5 +84,101 @@ describe("createReadServices (integration)", () => {
     ).toEqual(["Staff Engineer", "Engineer", "Open source CLI"]);
     expect(await reader.career.items({ kind: [] })).toEqual([]);
     expect(await reader.career.markdown()).toBe(renderItemsMarkdown(lib.items));
+  });
+
+  it("lists and fetches sanitized resumes newest-first and tolerates invalid structured jsonb", async () => {
+    await using reader = createReadServices({ databaseUrl: TEST_DATABASE_URL });
+    expect(await reader.resumes.list()).toEqual([]);
+
+    const resumeRepo = new ResumeRepository(testDb());
+    const doc = sampleDocumentV2();
+    const first = await resumeRepo.insertWith(
+      {
+        title: "Backend Staff",
+        company: "Globex",
+        jobDescription: "PRIVATE FULL JD",
+        customInstructions: "PRIVATE STEERING",
+        headerFields: ["email"],
+        jobLink: "https://globex.example/jobs/42",
+        recruiterName: "Jane Recruiter",
+        notes: "Internal notes",
+      },
+      {
+        model: "openai/gpt-5",
+        structured: doc,
+        score: 90,
+        scoreRationale: "Great match",
+        missingSkills: ["Rust"],
+        omissions: [{ what: "Course", reason: "Space" }],
+        jobDescriptionShort: "Backend role at Globex",
+        jobAnalysis: { version: 1, requirements: [] },
+      },
+    );
+    const second = await resumeRepo.insertWith(
+      {
+        title: "Corrupt Resume",
+        company: null,
+        jobDescription: "PRIVATE JD 2",
+        customInstructions: "",
+      },
+      {
+        structured: { version: 99, invalid: true },
+      },
+    );
+
+    const list = await reader.resumes.list();
+    expect(list.map((r) => r.id)).toEqual([second.id, first.id]);
+    expect(list[0]).toMatchObject({
+      id: second.id,
+      title: "Corrupt Resume",
+      document: null,
+      invalid: true,
+      assessment: null,
+    });
+    expect(list[1]).toMatchObject({
+      id: first.id,
+      title: "Backend Staff",
+      company: "Globex",
+      model: "openai/gpt-5",
+      document: doc,
+      invalid: false,
+      assessment: {
+        score: 90,
+        rationale: "Great match",
+        missingSkills: ["Rust"],
+        omissions: [{ what: "Course", reason: "Space" }],
+      },
+      jobDescriptionShort: "Backend role at Globex",
+    });
+
+    const fetched = await reader.resumes.get(first.id);
+    expect(Object.keys(fetched).sort()).toEqual([
+      "assessment",
+      "company",
+      "createdAt",
+      "document",
+      "id",
+      "invalid",
+      "jobDescriptionShort",
+      "model",
+      "title",
+      "updatedAt",
+    ]);
+    for (const forbidden of [
+      "recruiterName",
+      "notes",
+      "jobLink",
+      "customInstructions",
+      "headerFields",
+      "jobDescription",
+      "jobAnalysis",
+    ]) {
+      expect(forbidden in fetched).toBe(false);
+    }
+
+    await expect(reader.resumes.get("not-a-uuid")).rejects.toBeInstanceOf(NotFoundError);
+    await expect(reader.resumes.get("00000000-0000-4000-8000-999999999999")).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 });
