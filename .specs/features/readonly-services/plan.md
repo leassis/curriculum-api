@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-21 - user: "/tlc-spec-lean implement .specs/features/readonly-services"
 **Settled mid-build:** none
-**Review:** pending
-**Fix pass:** pending
+**Review:** sent at 6a0fe5b
+**Fix pass:** done - no changes needed
 **Break the plan:** round 1 - critical: 0, high: 0 - nothing critical or high-impact found
 
 ## Problem
