@@ -10,6 +10,7 @@
       "**",
       "!dist",
       "!drizzle",
+      "!.specs",
       "!docs",
       "!pnpm-lock.yaml",
       "!CHANGELOG.md",
