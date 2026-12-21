@@ -31,7 +31,30 @@ describe("admin login", () => {
     const html = await res.text();
     expect(html.match(/type="password"/g)).toHaveLength(1);
     expect(html).toContain('name="password"');
+    expect(html).toContain('type="button"');
+    expect(html).toContain("data-toggle-password");
+    expect(html).toContain('aria-label="Show password"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("/admin/static/login.js?v=");
     expect(html).toContain("Sign in</button>");
+  });
+
+  it("serves the login script without authentication", async () => {
+    const { app } = setup("/x");
+    const res = await app.request("/x/admin/static/login.js");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/javascript");
+    expect(await res.text()).toContain("data-toggle-password");
+  });
+
+  it("resets the password field to hidden after a failed login", async () => {
+    const { post } = setup();
+    const res = await post("nope");
+    expect(res.status).toBe(401);
+    const html = await res.text();
+    expect(html).toContain('type="password"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('aria-label="Show password"');
   });
 
   it("sets curr_admin and redirects on the right password", async () => {

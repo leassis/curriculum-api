@@ -19,6 +19,7 @@ import { settingsRouter } from "./settings/routes.js";
 import adminCss from "./static/admin-css.generated.js";
 import { FONTS } from "./static/fonts.generated.js";
 import htmx from "./static/htmx.generated.js";
+import { LOGIN_JS } from "./static/login-js.generated.js";
 import { TOAST_JS } from "./static/toast-js.generated.js";
 
 const decodedFonts = new Map<string, Uint8Array<ArrayBuffer>>();
@@ -76,6 +77,12 @@ export function adminRouter(config: ResolvedConfig, services: Services): Hono<En
   );
   admin.get("/static/toast.js", (c) =>
     c.body(TOAST_JS, 200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    }),
+  );
+  admin.get("/static/login.js", (c) =>
+    c.body(LOGIN_JS, 200, {
       "Content-Type": "text/javascript; charset=utf-8",
       "Cache-Control": "public, max-age=31536000, immutable",
     }),

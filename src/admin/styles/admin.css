@@ -282,6 +282,25 @@
   .input {
     @apply box-border min-h-control w-full rounded-control border border-line bg-page px-3.5 py-2.5 font-sans text-[15px] text-ink;
   }
+  .password-field {
+    @apply relative;
+  }
+  .password-field .input {
+    @apply pr-11;
+  }
+  .password-field input[type="password"]::-ms-reveal {
+    display: none;
+  }
+  .password-toggle {
+    @apply absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-control border-0 bg-transparent text-muted hover:text-ink;
+  }
+  .password-toggle svg {
+    @apply h-[18px] w-[18px];
+  }
+  .password-toggle[aria-pressed="false"] .password-toggle-icon-hide,
+  .password-toggle[aria-pressed="true"] .password-toggle-icon-show {
+    display: none;
+  }
   textarea.input {
     @apply resize-y leading-normal;
   }

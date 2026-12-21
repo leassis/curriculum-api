@@ -16,6 +16,7 @@ export const CLIENTS = [
   { page: "career", name: "CAREER_JS" },
   { page: "chat-page", name: "CHAT_PAGE_JS" },
   { page: "chats", name: "CHATS_JS" },
+  { page: "login", name: "LOGIN_JS" },
   { page: "personal-info", name: "UI_JS" },
   { page: "print", name: "PRINT_JS" },
   { page: "resumes", name: "EDITOR_JS" },
