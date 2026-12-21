@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.12.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.11.1...curriculum-api-v0.12.0) (2026-12-21)
+
+
+### Features
+
+* **admin:** add password visibility toggle to login ([1a62811](https://github.com/leassis/curriculum-api/commit/1a62811ad9d16a247ae28700776f5f6c9f5d21ed))
+* **services:** add read-only career library reader (S2, criteria 6-8) ([49e8657](https://github.com/leassis/curriculum-api/commit/49e8657cbd65e265f7301d04155cf38fa8629b0b))
+* **services:** add read-only factory and profile (S1, criteria 1-5) ([157aaba](https://github.com/leassis/curriculum-api/commit/157aaba718b51f2bb4ed34fcd8e9a3a5f41a5798))
+* **services:** add read-only resumes reader (S3, criteria 9-13) ([6a0fe5b](https://github.com/leassis/curriculum-api/commit/6a0fe5bb402b9ed9328f079029defa128f92ee3b))
+* **settings:** set analysis and import budgets (S2, criteria 2-3, 6) ([1fb5ee3](https://github.com/leassis/curriculum-api/commit/1fb5ee396f7054ef087d880eef2162bc64e14b2f))
+* **settings:** set the tailored resume token budget on Settings (S1, criterion 1) ([4ac5094](https://github.com/leassis/curriculum-api/commit/4ac50941a0181452c3b12bd965d6826598474911))
+
+
+### Bug Fixes
+
+* **llm:** refuse a structured reply cut by the output budget ([43247f6](https://github.com/leassis/curriculum-api/commit/43247f65d6a6bd399529e3f87cc3d1003a2e669b))
+* **llm:** send no reasoning effort unless one is set ([cd143aa](https://github.com/leassis/curriculum-api/commit/cd143aa4637591db2e0c28164750f3824ad83bfb))
+
 ## [0.11.1](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.11.0...curriculum-api-v0.11.1) (2026-12-20)
 
 
