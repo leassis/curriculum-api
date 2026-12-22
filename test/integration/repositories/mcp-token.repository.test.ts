@@ -5,50 +5,54 @@ import { resetDb, testDb } from "../../support/db";
 const db = testDb();
 const repo = new McpTokenRepository(db);
 
-describe("mcp token repository", () => {
+describe("mcp token repository (S1)", () => {
   beforeEach(async () => {
     await resetDb(db);
   });
 
-  it("get returns null while no token is stored", async () => {
-    expect(await repo.get()).toBeNull();
+  it("list returns empty while no token is stored", async () => {
+    expect(await repo.list()).toEqual([]);
   });
 
-  it("replace stores the hash with a created time and no last use", async () => {
-    const row = await repo.replace("hash-a");
+  it("create stores label, hash, prefix, zero useCount, and null timestamps", async () => {
+    const row = await repo.create({
+      label: "Claude Code",
+      tokenHash: "hash-a",
+      tokenPrefix: "cmcp_abcd",
+    });
+    expect(row.label).toBe("Claude Code");
     expect(row.tokenHash).toBe("hash-a");
+    expect(row.tokenPrefix).toBe("cmcp_abcd");
+    expect(row.useCount).toBe(0);
     expect(row.lastUsedAt).toBeNull();
+    expect(row.revokedAt).toBeNull();
     expect(row.createdAt).toBeInstanceOf(Date);
-    expect(await repo.get()).toEqual(row);
+    expect(await repo.list()).toEqual([row]);
   });
 
-  it("replace keeps one row and touch matches the hash", async () => {
-    await repo.replace("hash-a");
-    await repo.replace("hash-b");
-    const row = await repo.get();
-    expect(row?.tokenHash).toBe("hash-b");
+  it("allows multiple active tokens and tracks use independently", async () => {
+    const a = await repo.create({
+      label: "Laptop",
+      tokenHash: "hash-a",
+      tokenPrefix: "cmcp_aaaa",
+    });
+    const b = await repo.create({
+      label: "Laptop",
+      tokenHash: "hash-b",
+      tokenPrefix: "cmcp_bbbb",
+    });
 
-    await repo.touch("hash-a");
-    expect((await repo.get())?.lastUsedAt).toBeNull();
+    expect(await repo.recordUse("hash-missing")).toBe(false);
+    expect(await repo.recordUse("hash-a")).toBe(true);
+    expect(await repo.recordUse("hash-a")).toBe(true);
 
-    await repo.touch("hash-b");
-    expect((await repo.get())?.lastUsedAt).toBeInstanceOf(Date);
-  });
-
-  it("replace clears the last use of the previous token", async () => {
-    await repo.replace("hash-a");
-    await repo.touch("hash-a");
-    await repo.replace("hash-b");
-    expect((await repo.get())?.lastUsedAt).toBeNull();
-  });
-
-  it("delete removes the token", async () => {
-    await repo.replace("hash-a");
-    await repo.delete();
-    expect(await repo.get()).toBeNull();
-  });
-
-  it("delete with no token does nothing", async () => {
-    await expect(repo.delete()).resolves.toBeUndefined();
+    const rows = await repo.list();
+    expect(rows).toHaveLength(2);
+    const updatedA = rows.find((r) => r.id === a.id);
+    const updatedB = rows.find((r) => r.id === b.id);
+    expect(updatedA?.useCount).toBe(2);
+    expect(updatedA?.lastUsedAt).toBeInstanceOf(Date);
+    expect(updatedB?.useCount).toBe(0);
+    expect(updatedB?.lastUsedAt).toBeNull();
   });
 });

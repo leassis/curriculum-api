@@ -252,9 +252,10 @@ describe("repo layout", () => {
       "0010_daily_tag.sql",
       "0011_regular_master_chief.sql",
       "0012_application_timeline.sql",
+      "0013_multi_mcp_tokens.sql",
     ]);
     const journal = JSON.parse(read("drizzle/meta/_journal.json"));
-    expect(journal.entries).toHaveLength(13);
+    expect(journal.entries).toHaveLength(14);
     expect(JSON.parse(read("package.json")).files).toContain("drizzle");
   });
 

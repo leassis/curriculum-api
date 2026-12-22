@@ -1,9 +1,14 @@
 import { formatDateTime } from "../../lib/timezone.js";
 import { Layout, PageHeader } from "../layout.js";
 
-export interface McpStatusView {
+export interface McpTokenView {
+  id: string;
+  label: string;
+  tokenPrefix: string;
   createdAt: Date;
   lastUsedAt: Date | null;
+  useCount: number;
+  revokedAt: Date | null;
 }
 
 /** The Claude Code command and the Gemini snippet, carrying the real token or `<your token>`. */
@@ -12,9 +17,10 @@ export interface SnippetsView {
   gemini: string;
 }
 
-/** A token just generated; shown once. */
+/** A token just created; shown once. */
 export interface IssuedTokenView {
   token: string;
+  label: string;
 }
 
 const Snippets = ({ snippets }: { snippets: SnippetsView }) => (
@@ -31,56 +37,34 @@ const Snippets = ({ snippets }: { snippets: SnippetsView }) => (
 );
 
 const stamp = (d: Date, timezone = "UTC") => formatDateTime(d, timezone);
-
-const ActionForm = ({
-  action,
-  label,
-  confirm,
-  confirmOk,
-  danger,
-}: {
-  action: string;
-  label: string;
-  confirm?: string;
-  confirmOk?: string;
-  danger?: boolean;
-}) => (
-  <form
-    method="post"
-    action={action}
-    hx-post={action}
-    hx-target="#mcp-panel"
-    hx-swap="outerHTML"
-    hx-confirm={confirm}
-    data-confirm-ok={confirmOk}
-    data-confirm-danger={danger ? "" : undefined}
-  >
-    <button type="submit" class={danger ? "btn-ghost btn-danger" : "btn"}>
-      {label}
-    </button>
-  </form>
-);
+const prefixHint = (prefix: string) => (prefix ? `${prefix}…` : "cmcp_…");
 
 export const McpPanel = ({
   basePath,
-  status,
+  active,
+  revoked = [],
   issued,
   snippets,
+  error,
+  labelInput = "",
   timezone = "UTC",
 }: {
   basePath: string;
-  status: McpStatusView | null;
+  active: McpTokenView[];
+  revoked?: McpTokenView[];
   issued?: IssuedTokenView;
-  /** Present while a token exists. */
+  /** Present while at least one active token exists. */
   snippets?: SnippetsView;
+  error?: string;
+  labelInput?: string;
   timezone?: string;
 }) => {
-  const tokenUrl = `${basePath}/admin/mcp/token`;
+  const tokensUrl = `${basePath}/admin/mcp/tokens`;
   return (
-    <div id="mcp-panel" class="flex flex-col gap-6">
+    <div id="mcp-panel" class="flex flex-col gap-6" data-swap-errors>
       {issued && snippets ? (
         <section class="card-pad flex flex-col gap-4">
-          <h2 class="section-title">Your token</h2>
+          <h2 class="section-title">Your token for {issued.label}</h2>
           <p class="field-help">
             Copy it now: it is shown only once and the app keeps only its hash.
           </p>
@@ -93,52 +77,125 @@ export const McpPanel = ({
         <section class="card-pad flex flex-col gap-4">
           <h2 class="section-title">Connect an agent</h2>
           <p class="field-help">
-            Replace <code>&lt;your token&gt;</code> with your token. It is not shown again, so
-            regenerate it if you lost it.
+            Replace <code>&lt;your token&gt;</code> with one of your active tokens. It is not shown
+            again, so create a new token if you lost it.
           </p>
           <Snippets snippets={snippets} />
         </section>
       ) : null}
+
       <section class="card-pad flex flex-col gap-4">
-        <h2 class="section-title">Access token</h2>
-        {status ? (
-          <>
-            <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
-              <dt class="field-label">Created</dt>
-              <dd class="m-0 mono">{stamp(status.createdAt, timezone)}</dd>
-              <dt class="field-label">Last used</dt>
-              <dd class="m-0 mono">
-                {status.lastUsedAt ? stamp(status.lastUsedAt, timezone) : "Never"}
-              </dd>
-            </dl>
-            <div class="actions">
-              <ActionForm
-                action={tokenUrl}
-                label="Regenerate token"
-                confirm="Regenerate the token? The old token stops working at once."
-                confirmOk="Regenerate"
-              />
-              <ActionForm
-                action={`${tokenUrl}/revoke`}
-                label="Revoke"
-                confirm="Revoke the token? Agents that use it lose access at once."
-                confirmOk="Revoke"
-                danger
-              />
-            </div>
-          </>
-        ) : (
-          <>
-            <p class="field-help">
-              No token yet. Generate one to let Claude Code or Gemini CLI read your Career Library
-              and write Tailored Resumes.
+        <h2 class="section-title">Create token</h2>
+        <form
+          method="post"
+          action={tokensUrl}
+          hx-post={tokensUrl}
+          hx-target="#mcp-panel"
+          hx-swap="outerHTML"
+          class="flex flex-col gap-4"
+        >
+          {error ? (
+            <p class="error m-0" role="alert">
+              {error}
             </p>
-            <div class="actions">
-              <ActionForm action={tokenUrl} label="Generate token" />
-            </div>
-          </>
+          ) : null}
+          <div class="field">
+            <label for="token-label" class="field-label">
+              Label
+            </label>
+            <input
+              id="token-label"
+              name="label"
+              type="text"
+              required
+              maxlength={80}
+              placeholder="e.g. Claude Code (laptop)"
+              value={labelInput}
+              class="input"
+            />
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn">
+              Create token
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card-pad flex flex-col gap-4" aria-labelledby="active-tokens-title">
+        <h2 id="active-tokens-title" class="section-title">
+          Active tokens
+        </h2>
+        {active.length > 0 ? (
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Label</th>
+                  <th>Prefix</th>
+                  <th>Created</th>
+                  <th>Last used</th>
+                  <th>Requests</th>
+                </tr>
+              </thead>
+              <tbody>
+                {active.map((token) => (
+                  <tr>
+                    <td>{token.label}</td>
+                    <td class="mono muted">{prefixHint(token.tokenPrefix)}</td>
+                    <td class="mono">{stamp(token.createdAt, timezone)}</td>
+                    <td class="mono">
+                      {token.lastUsedAt ? stamp(token.lastUsedAt, timezone) : "Never"}
+                    </td>
+                    <td class="mono">{token.useCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p class="field-help">
+            No active tokens yet. Create one to let Claude Code or Gemini CLI read your Career
+            Library and write Tailored Resumes.
+          </p>
         )}
       </section>
+
+      {revoked.length > 0 ? (
+        <section class="card-pad flex flex-col gap-4" aria-labelledby="revoked-tokens-title">
+          <h2 id="revoked-tokens-title" class="section-title">
+            Revoked
+          </h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Label</th>
+                  <th>Prefix</th>
+                  <th>Created</th>
+                  <th>Last used</th>
+                  <th>Requests</th>
+                  <th>Revoked</th>
+                </tr>
+              </thead>
+              <tbody>
+                {revoked.map((token) => (
+                  <tr>
+                    <td>{token.label}</td>
+                    <td class="mono muted">{prefixHint(token.tokenPrefix)}</td>
+                    <td class="mono">{stamp(token.createdAt, timezone)}</td>
+                    <td class="mono">
+                      {token.lastUsedAt ? stamp(token.lastUsedAt, timezone) : "Never"}
+                    </td>
+                    <td class="mono">{token.useCount}</td>
+                    <td class="mono">{token.revokedAt ? stamp(token.revokedAt, timezone) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 };
@@ -146,22 +203,28 @@ export const McpPanel = ({
 export const McpPage = (props: {
   basePath: string;
   faviconUrl?: string;
-  status: McpStatusView | null;
+  active: McpTokenView[];
+  revoked?: McpTokenView[];
   issued?: IssuedTokenView;
   snippets?: SnippetsView;
+  error?: string;
+  labelInput?: string;
   timezone?: string;
 }) => (
   <Layout title="MCP access" basePath={props.basePath} faviconUrl={props.faviconUrl} section="mcp">
     <PageHeader
       eyebrow="Agents"
       title="MCP access"
-      sub="A bearer token lets your own agent read the Career Library and write Tailored Resumes over HTTP."
+      sub="Bearer tokens let your own agents read the Career Library and write Tailored Resumes over HTTP."
     />
     <McpPanel
       basePath={props.basePath}
-      status={props.status}
+      active={props.active}
+      revoked={props.revoked}
       issued={props.issued}
       snippets={props.snippets}
+      error={props.error}
+      labelInput={props.labelInput}
       timezone={props.timezone}
     />
   </Layout>

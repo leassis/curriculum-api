@@ -118,7 +118,17 @@ describe("admin timezone formatting (S4)", () => {
     const mcpMadrid = String(
       <McpPage
         basePath=""
-        status={{ createdAt: INSTANT, lastUsedAt: INSTANT }}
+        active={[
+          {
+            id: "00000000-0000-4000-8000-000000000001",
+            label: "Laptop",
+            tokenPrefix: "cmcp_abcd",
+            createdAt: INSTANT,
+            lastUsedAt: INSTANT,
+            useCount: 3,
+            revokedAt: null,
+          },
+        ]}
         timezone="Europe/Madrid"
       />,
     );
@@ -127,7 +137,17 @@ describe("admin timezone formatting (S4)", () => {
     const mcpBad = String(
       <McpPage
         basePath=""
-        status={{ createdAt: INSTANT, lastUsedAt: INSTANT }}
+        active={[
+          {
+            id: "00000000-0000-4000-8000-000000000001",
+            label: "Laptop",
+            tokenPrefix: "cmcp_abcd",
+            createdAt: INSTANT,
+            lastUsedAt: INSTANT,
+            useCount: 3,
+            revokedAt: null,
+          },
+        ]}
         timezone="Mars/Olympus"
       />,
     );

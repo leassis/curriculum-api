@@ -151,13 +151,24 @@ export const adminLoginAttempts = curriculum.table(
   (t) => [primaryKey({ columns: [t.ipHash, t.windowStart] })],
 );
 
-/** At most one row: the SHA-256 hex of the MCP bearer token. */
-export const mcpTokens = curriculum.table("mcp_tokens", {
-  id: uuid().primaryKey().defaultRandom(),
-  tokenHash: text().notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  lastUsedAt: timestamp({ withTimezone: true }),
-});
+/** Labelled bearer tokens that let an agent use `/mcp`; only their SHA-256 hashes are stored. */
+export const mcpTokens = curriculum.table(
+  "mcp_tokens",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    label: text().notNull(),
+    tokenHash: text().notNull(),
+    tokenPrefix: text().notNull().default(""),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp({ withTimezone: true }),
+    useCount: integer().notNull().default(0),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("mcp_tokens_token_hash_idx").on(t.tokenHash),
+    check("mcp_tokens_label_length", sql`char_length(${t.label}) between 1 and 80`),
+  ],
+);
 
 /** Configurable statuses for tracking a Tailored Resume's application history. Admin-only. */
 export const applicationStatuses = curriculum.table(

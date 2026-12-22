@@ -1,43 +1,65 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { mcpTokens } from "../db/schema.js";
 
 export type McpTokenRow = typeof mcpTokens.$inferSelect;
 
-export interface McpTokenRepo {
-  get(): Promise<McpTokenRow | null>;
-  replace(hash: string): Promise<McpTokenRow>;
-  delete(): Promise<void>;
-  touch(hash: string): Promise<void>;
+export interface CreateMcpTokenInput {
+  label: string;
+  tokenHash: string;
+  tokenPrefix: string;
 }
+
+export interface McpTokenRepo {
+  list(): Promise<McpTokenRow[]>;
+  create(input: CreateMcpTokenInput): Promise<McpTokenRow>;
+  recordUse(hash: string): Promise<boolean>;
+  revoke(id: string): Promise<McpTokenRow | null>;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class McpTokenRepository implements McpTokenRepo {
   constructor(private readonly db: Db) {}
 
-  async get(): Promise<McpTokenRow | null> {
-    const [row] = await this.db.select().from(mcpTokens).limit(1);
-    return row ?? null;
+  async list(): Promise<McpTokenRow[]> {
+    return this.db.select().from(mcpTokens).orderBy(desc(mcpTokens.createdAt), desc(mcpTokens.id));
   }
 
-  /** Deletes every row and inserts the new hash in one transaction: at most one token exists. */
-  async replace(hash: string): Promise<McpTokenRow> {
-    return this.db.transaction(async (tx) => {
-      await tx.delete(mcpTokens);
-      const [row] = await tx.insert(mcpTokens).values({ tokenHash: hash }).returning();
-      if (!row) throw new Error("mcp token insert returned no row");
-      return row;
-    });
+  async create(input: CreateMcpTokenInput): Promise<McpTokenRow> {
+    const [row] = await this.db
+      .insert(mcpTokens)
+      .values({
+        label: input.label,
+        tokenHash: input.tokenHash,
+        tokenPrefix: input.tokenPrefix,
+      })
+      .returning();
+    if (!row) throw new Error("mcp token insert returned no row");
+    return row;
   }
 
-  async delete(): Promise<void> {
-    await this.db.delete(mcpTokens);
-  }
-
-  /** Sets last_used_at only when the stored hash matches. */
-  async touch(hash: string): Promise<void> {
-    await this.db
+  /** Atomically verifies an active token hash and increments its usage counters. */
+  async recordUse(hash: string): Promise<boolean> {
+    const [row] = await this.db
       .update(mcpTokens)
-      .set({ lastUsedAt: new Date() })
-      .where(eq(mcpTokens.tokenHash, hash));
+      .set({
+        lastUsedAt: sql`now()`,
+        useCount: sql`${mcpTokens.useCount} + 1`,
+      })
+      .where(and(eq(mcpTokens.tokenHash, hash), isNull(mcpTokens.revokedAt)))
+      .returning({ id: mcpTokens.id });
+    return row !== undefined;
+  }
+
+  /** Soft-revokes a token idempotently; returns null for unknown or non-UUID ids. */
+  async revoke(id: string): Promise<McpTokenRow | null> {
+    if (!UUID_RE.test(id)) return null;
+    const [row] = await this.db
+      .update(mcpTokens)
+      .set({ revokedAt: sql`COALESCE(${mcpTokens.revokedAt}, now())` })
+      .where(eq(mcpTokens.id, id))
+      .returning();
+    return row ?? null;
   }
 }

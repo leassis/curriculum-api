@@ -102,13 +102,17 @@ describe("mcp route", () => {
   });
 
   describe("auth", () => {
-    it("handles a valid token and records last use", async () => {
-      const { rpc, services } = await setup();
-      expect((await services.mcpToken.status())?.lastUsedAt).toBeNull();
+    it("handles a valid token and records last use and useCount", async () => {
+      const { rpc, services, tokenId } = await setup();
+      const before = (await services.mcpToken.list()).find((t) => t.id === tokenId);
+      expect(before?.lastUsedAt).toBeNull();
+      expect(before?.useCount).toBe(0);
       const { status, json } = await rpc("tools/list");
       expect(status).toBe(200);
       expect(json.result.tools.length).toBeGreaterThan(0);
-      expect((await services.mcpToken.status())?.lastUsedAt).toBeInstanceOf(Date);
+      const after = (await services.mcpToken.list()).find((t) => t.id === tokenId);
+      expect(after?.lastUsedAt).toBeInstanceOf(Date);
+      expect(after?.useCount).toBe(1);
     });
 
     it("answers 401 with WWW-Authenticate for missing, non-Bearer and wrong tokens", async () => {
@@ -135,9 +139,9 @@ describe("mcp route", () => {
       expect((await call("get_career_library")).isError).toBeUndefined();
     });
 
-    it("answers 401 while no token exists", async () => {
-      const { post, services, token } = await setup();
-      await services.mcpToken.revoke();
+    it("answers 401 after the token is revoked", async () => {
+      const { post, services, token, tokenId } = await setup();
+      await services.mcpToken.revoke(tokenId);
       const res = await post(
         { jsonrpc: "2.0", id: 1, method: "tools/list" },
         { authorization: `Bearer ${token}` },

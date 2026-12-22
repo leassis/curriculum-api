@@ -12,7 +12,9 @@ export interface ToolResult {
 export async function mcpApp(opts: Parameters<typeof createTestApp>[0] = {}) {
   const built = createTestApp(opts);
   const { app, services } = built;
-  const token = await services.mcpToken.generate();
+  const created = await services.mcpToken.create("Test agent");
+  const token = created.token;
+  const tokenId = created.record.id;
   let nextId = 1;
 
   const post = (
@@ -52,7 +54,7 @@ export async function mcpApp(opts: Parameters<typeof createTestApp>[0] = {}) {
   const adminCookie = async () =>
     `curr_admin=${await signSession({ scope: "admin" }, resolvedConfig(opts.config).sessionSecret, 60)}`;
 
-  return { ...built, token, post, rpc, call, adminCookie };
+  return { ...built, token, tokenId, post, rpc, call, adminCookie };
 }
 
 /** The JSON a tool returned as text. */
