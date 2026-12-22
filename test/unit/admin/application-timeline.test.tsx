@@ -171,4 +171,16 @@ describe("admin application timeline (S2)", () => {
     expect((await s.del(`/admin/resumes/${r2.id}/application/${entry.id}`)).status).toBe(404);
     expect(s.applicationRepo.updates).toHaveLength(1);
   });
+
+  it("shows a link to Settings and no Add update button when no status is active (criterion 21)", async () => {
+    const s = await resumeApp();
+    for (const status of s.applicationRepo.statuses) {
+      status.archivedAt = new Date("2026-12-01T00:00:00Z");
+    }
+    const resume = await s.resumes.create({ title: "Backend", jobDescription: JD });
+    const html = await (await s.get(`/admin/resumes/${resume.id}`)).text();
+    expect(html).toContain("No active statuses. Add one in ");
+    expect(html).toContain('href="/admin/settings"');
+    expect(html).not.toContain("Add update");
+  });
 });

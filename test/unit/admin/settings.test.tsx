@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { signSession } from "../../../src/security/session";
+import { ApplicationService } from "../../../src/services/application.service";
 import { SettingsService } from "../../../src/services/settings.service";
+import { FakeApplicationRepo } from "../../support/application.fake";
 import { careerSetup } from "../../support/career-service";
 import { resolvedConfig } from "../../support/config";
 import { FakeSettingsRepo } from "../../support/fakes/settings.fake";
@@ -41,9 +43,11 @@ function setup(rows: Record<string, string> = {}) {
   });
   const repo = new FakeSettingsRepo(rows);
   const settings = new SettingsService(repo, config);
+  const applicationRepo = new FakeApplicationRepo(() => false);
+  const applications = new ApplicationService(applicationRepo, settings);
   const { app } = createTestApp({
     config: { models: { public: "cfg/public" }, temperatures: { public: 0.4 } },
-    services: { settings },
+    services: { settings, applications },
   });
   const cookie = signSession({ scope: "admin" }, config.sessionSecret, 60).then(
     (t) => `curr_admin=${t}`,
@@ -56,7 +60,13 @@ function setup(rows: Record<string, string> = {}) {
     });
   const get = async (query = "") =>
     app.request(`/admin/settings${query}`, { headers: { cookie: await cookie } });
-  return { repo, post, get };
+  const send = async (method: string, path: string, fields: Record<string, string> = {}) =>
+    app.request(path, {
+      method,
+      headers: { "content-type": "application/x-www-form-urlencoded", cookie: await cookie },
+      body: new URLSearchParams(fields).toString(),
+    });
+  return { repo, applicationRepo, applications, post, get, send };
 }
 
 describe("admin settings", () => {
@@ -275,6 +285,7 @@ describe("admin settings import model", () => {
       config: s.config,
       services: {
         settings: s.settings,
+        applications: new ApplicationService(new FakeApplicationRepo(() => false), s.settings),
         career: s.career,
         profile: s.profile,
         personalInfo: s.personalInfo,
@@ -307,5 +318,61 @@ describe("admin settings import model", () => {
 
     await send("/admin/profile/import", { text: "Worked at Acme" });
     expect(s.calls.at(-1)?.modelId).toBe("ovr/import");
+  });
+});
+
+describe("admin settings application statuses (S3)", () => {
+  it("renders active statuses with reorder/rename/archive controls, omitting ↑ on first and ↓ on last (criteria 15, 18, 20)", async () => {
+    const { get, applicationRepo } = setup();
+    const html = await (await get()).text();
+    const section = html.slice(html.indexOf('id="application-statuses"'));
+    expect(section).toContain("Application statuses");
+    expect(section).toContain("Add status");
+    expect(section).not.toMatch(/Delete/i);
+
+    const first = applicationRepo.statuses[0];
+    const last = applicationRepo.statuses.at(-1);
+    if (!first || !last) throw new Error("missing seeded statuses");
+    const firstItem = section.slice(
+      section.indexOf(`id="status-${first.id}"`),
+      section.indexOf("</li>", section.indexOf(`id="status-${first.id}"`)),
+    );
+    const lastItem = section.slice(
+      section.indexOf(`id="status-${last.id}"`),
+      section.indexOf("</li>", section.indexOf(`id="status-${last.id}"`)),
+    );
+    expect(firstItem).not.toContain('aria-label="Move Applied up"');
+    expect(firstItem).toContain('aria-label="Move Applied down"');
+    expect(lastItem).toContain('aria-label="Move Withdrawn up"');
+    expect(lastItem).not.toContain('aria-label="Move Withdrawn down"');
+  });
+
+  it("adds, validates duplicates/length, renames, moves, archives and unarchives (criteria 16-19)", async () => {
+    const { send, applicationRepo } = setup();
+    const dup = await send("POST", "/admin/settings/statuses", { name: "  offer  " });
+    expect(dup.status).toBe(400);
+    expect(await dup.text()).toContain("name");
+
+    const add = await send("POST", "/admin/settings/statuses", { name: "Offer call" });
+    expect(add.status).toBe(200);
+    expect(await add.text()).toContain("Offer call");
+
+    const offer = applicationRepo.statuses.find((s) => s.name === "Offer");
+    const applied = applicationRepo.statuses.find((s) => s.name === "Applied");
+    if (!offer || !applied) throw new Error("missing statuses");
+
+    expect(
+      (await send("PUT", `/admin/settings/statuses/${offer.id}`, { name: "offer" })).status,
+    ).toBe(200);
+    expect(
+      (await send("POST", `/admin/settings/statuses/${applied.id}/move`, { direction: "down" }))
+        .status,
+    ).toBe(200);
+    expect((await send("POST", `/admin/settings/statuses/${offer.id}/archive`)).status).toBe(200);
+    const archivedHtml = await (
+      await send("POST", `/admin/settings/statuses/${offer.id}/unarchive`)
+    ).text();
+    expect(archivedHtml).toContain("offer");
+    expect((await send("DELETE", `/admin/settings/statuses/${offer.id}`)).status).toBe(404);
   });
 });

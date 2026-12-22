@@ -149,121 +149,136 @@ export const ApplicationSection = ({
   values,
   error,
   editing,
-}: ApplicationSectionProps) => (
-  <article
-    id="application-section"
-    class="card-pad"
-    aria-labelledby="application-heading"
-    data-swap-errors
-  >
-    <h2 id="application-heading" class="section-title">
-      Application
-    </h2>
-    {error ? <ErrorFragment message={error} toast /> : null}
-    <form
-      class="form"
-      method="post"
-      action={`${url}/application`}
-      hx-post={`${url}/application`}
-      hx-target="#application-section"
-      hx-swap="outerHTML"
+}: ApplicationSectionProps) => {
+  const settingsUrl = `${url.replace(/\/resumes\/[^/]+$/, "")}/settings`;
+  return (
+    <article
+      id="application-section"
+      class="card-pad"
+      aria-labelledby="application-heading"
+      data-swap-errors
     >
-      <div class="form-grid">
-        <div class="field">
-          <label class="field-label" for="application-status">
-            Status
-          </label>
-          <select class="input" id="application-status" name="statusId" required>
-            {statuses.map((status) => (
-              <option value={status.id} selected={status.id === values?.statusId}>
-                {status.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div class="field">
-          <label class="field-label" for="application-when">
-            When
-          </label>
-          <input
-            class="input"
-            id="application-when"
-            type="datetime-local"
-            name="occurredAt"
-            value={values?.occurredAt ?? defaultWhen}
-            required
-          />
-        </div>
-      </div>
-      <div class="field">
-        <label class="field-label" for="application-comment">
-          Comment
-        </label>
-        <textarea class="input" id="application-comment" name="comment" rows={3} maxlength={2000}>
-          {values?.comment ?? ""}
-        </textarea>
-      </div>
-      <div class="actions">
-        <button type="submit" class="btn">
-          Add update
-        </button>
-      </div>
-    </form>
-    {timeline.length === 0 ? (
-      <p class="muted m-0">No application updates yet.</p>
-    ) : (
-      <ol
-        class="application-timeline"
-        style="display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 0; list-style: none;"
-      >
-        {timeline.map((entry) =>
-          editing?.id === entry.id ? (
-            <ApplicationEditItem
-              url={url}
-              entry={entry}
-              statuses={statuses}
-              timezone={timezone}
-              values={editing.values}
-              error={editing.error}
-            />
-          ) : (
-            <li id={`application-update-${entry.id}`} style={ENTRY_STYLE}>
-              <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem;">
-                <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem;">
-                  <strong>{entry.statusName}</strong>
-                  <time class="mono muted text-sm" datetime={entry.occurredAt.toISOString()}>
-                    {formatDateTime(entry.occurredAt, timezone)}
-                  </time>
+      <h2 id="application-heading" class="section-title">
+        Application
+      </h2>
+      {error ? <ErrorFragment message={error} toast /> : null}
+      {statuses.length === 0 ? (
+        <p class="muted m-0">
+          No active statuses. Add one in <a href={settingsUrl}>Settings</a>.
+        </p>
+      ) : (
+        <form
+          class="form"
+          method="post"
+          action={`${url}/application`}
+          hx-post={`${url}/application`}
+          hx-target="#application-section"
+          hx-swap="outerHTML"
+        >
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label" for="application-status">
+                Status
+              </label>
+              <select class="input" id="application-status" name="statusId" required>
+                {statuses.map((status) => (
+                  <option value={status.id} selected={status.id === values?.statusId}>
+                    {status.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="application-when">
+                When
+              </label>
+              <input
+                class="input"
+                id="application-when"
+                type="datetime-local"
+                name="occurredAt"
+                value={values?.occurredAt ?? defaultWhen}
+                required
+              />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="application-comment">
+              Comment
+            </label>
+            <textarea
+              class="input"
+              id="application-comment"
+              name="comment"
+              rows={3}
+              maxlength={2000}
+            >
+              {values?.comment ?? ""}
+            </textarea>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn">
+              Add update
+            </button>
+          </div>
+        </form>
+      )}
+      {timeline.length === 0 ? (
+        <p class="muted m-0">No application updates yet.</p>
+      ) : (
+        <ol
+          class="application-timeline"
+          style="display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 0; list-style: none;"
+        >
+          {timeline.map((entry) =>
+            editing?.id === entry.id ? (
+              <ApplicationEditItem
+                url={url}
+                entry={entry}
+                statuses={statuses}
+                timezone={timezone}
+                values={editing.values}
+                error={editing.error}
+              />
+            ) : (
+              <li id={`application-update-${entry.id}`} style={ENTRY_STYLE}>
+                <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem;">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem;">
+                    <strong>{entry.statusName}</strong>
+                    <time class="mono muted text-sm" datetime={entry.occurredAt.toISOString()}>
+                      {formatDateTime(entry.occurredAt, timezone)}
+                    </time>
+                  </div>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="btn-ghost btn-sm"
+                      hx-get={`${url}/application/${entry.id}/edit`}
+                      hx-target={`#application-update-${entry.id}`}
+                      hx-swap="outerHTML"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-ghost btn-sm btn-danger"
+                      hx-delete={`${url}/application/${entry.id}`}
+                      hx-confirm="Delete this update?"
+                      data-confirm-ok="Delete"
+                      data-confirm-danger
+                      hx-target="#application-section"
+                      hx-swap="outerHTML"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-                <div class="actions">
-                  <button
-                    type="button"
-                    class="btn-ghost btn-sm"
-                    hx-get={`${url}/application/${entry.id}/edit`}
-                    hx-target={`#application-update-${entry.id}`}
-                    hx-swap="outerHTML"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-ghost btn-sm btn-danger"
-                    hx-delete={`${url}/application/${entry.id}`}
-                    hx-confirm="Delete this update?"
-                    data-confirm-ok="Delete"
-                    data-confirm-danger
-                    hx-target="#application-section"
-                    hx-swap="outerHTML"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-              {entry.comment !== "" ? <p style={COMMENT_STYLE}>{entry.comment}</p> : null}
-            </li>
-          ),
-        )}
-      </ol>
-    )}
-  </article>
-);
+                {entry.comment !== "" ? <p style={COMMENT_STYLE}>{entry.comment}</p> : null}
+              </li>
+            ),
+          )}
+        </ol>
+      )}
+    </article>
+  );
+};

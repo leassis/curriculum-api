@@ -16,7 +16,10 @@ import {
   SETTINGS_KEYS,
   temperatureKey,
 } from "../../services/settings-keys.js";
+import { type ApplicationStatusesProps, ApplicationStatusesSection } from "./statuses-view.js";
 import { type Row, SettingsForm, SettingsPage } from "./view.js";
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 const LIMIT_LABELS: Record<(typeof LIMIT_NAMES)[number], string> = {
   publicQuestionsPerIpPerDay: "Public questions per IP per day",
@@ -92,16 +95,97 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
   };
 }
 
+async function statusesProps(
+  c: { var: Env["Variables"] },
+  extra: Omit<ApplicationStatusesProps, "basePath" | "active" | "archived"> = {},
+): Promise<ApplicationStatusesProps> {
+  const grouped = await c.var.services.applications.statuses();
+  return {
+    basePath: c.var.config.basePath,
+    active: grouped.active.map((s) => ({ id: s.id, name: s.name })),
+    archived: grouped.archived.map((s) => ({ id: s.id, name: s.name })),
+    ...extra,
+  };
+}
+
 settingsRouter.get("/settings", async (c) =>
   c.html(
     SettingsPage({
       basePath: c.var.config.basePath,
       faviconUrl: c.var.config.faviconUrl,
       ...(await rowsFor(c)),
+      statuses: await statusesProps(c),
       saved: c.req.query("saved") === "1",
     }),
   ),
 );
+
+settingsRouter.post("/settings/statuses", async (c) => {
+  const body = await c.req.parseBody();
+  const name = text(body.name);
+  try {
+    await c.var.services.applications.addStatus(name);
+    return c.html(ApplicationStatusesSection(await statusesProps(c)));
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return c.html(
+        ApplicationStatusesSection(await statusesProps(c, { error: error.message, addName: name })),
+        400,
+      );
+    }
+    throw error;
+  }
+});
+
+settingsRouter.put("/settings/statuses/:statusId", async (c) => {
+  const statusId = c.req.param("statusId");
+  const body = await c.req.parseBody();
+  const name = text(body.name);
+  try {
+    await c.var.services.applications.renameStatus(statusId, name);
+    return c.html(ApplicationStatusesSection(await statusesProps(c)));
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return c.html(
+        ApplicationStatusesSection(
+          await statusesProps(c, {
+            error: error.message,
+            renameDraft: { id: statusId, name },
+          }),
+        ),
+        400,
+      );
+    }
+    throw error;
+  }
+});
+
+settingsRouter.post("/settings/statuses/:statusId/move", async (c) => {
+  const statusId = c.req.param("statusId");
+  const body = await c.req.parseBody();
+  try {
+    await c.var.services.applications.moveStatus(statusId, text(body.direction));
+    return c.html(ApplicationStatusesSection(await statusesProps(c)));
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return c.html(
+        ApplicationStatusesSection(await statusesProps(c, { error: error.message })),
+        400,
+      );
+    }
+    throw error;
+  }
+});
+
+settingsRouter.post("/settings/statuses/:statusId/archive", async (c) => {
+  await c.var.services.applications.archiveStatus(c.req.param("statusId"));
+  return c.html(ApplicationStatusesSection(await statusesProps(c)));
+});
+
+settingsRouter.post("/settings/statuses/:statusId/unarchive", async (c) => {
+  await c.var.services.applications.unarchiveStatus(c.req.param("statusId"));
+  return c.html(ApplicationStatusesSection(await statusesProps(c)));
+});
 
 settingsRouter.post("/settings", async (c) => {
   const basePath = c.var.config.basePath;

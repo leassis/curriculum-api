@@ -49,6 +49,73 @@ export class FakeApplicationRepo implements ApplicationRepo {
     return this.statuses.find((s) => s.id === id) ?? null;
   }
 
+  async findStatusByNameLower(name: string): Promise<ApplicationStatusRow | null> {
+    const lower = name.toLowerCase();
+    return this.statuses.find((s) => s.name.toLowerCase() === lower) ?? null;
+  }
+
+  async insertStatus(name: string): Promise<ApplicationStatusRow> {
+    const active = this.statuses.filter((s) => s.archivedAt === null);
+    const maxOrder = active.reduce((max, s) => Math.max(max, s.sortOrder), -1);
+    const row: ApplicationStatusRow = {
+      id: randomUUID(),
+      name,
+      sortOrder: maxOrder + 1,
+      archivedAt: null,
+      createdAt: new Date(1_700_000_000_000 + ++this.seq * 1000),
+    };
+    this.statuses.push(row);
+    return row;
+  }
+
+  async renameStatus(id: string, name: string): Promise<ApplicationStatusRow | null> {
+    const row = this.statuses.find((s) => s.id === id);
+    if (!row) return null;
+    row.name = name;
+    return row;
+  }
+
+  async swapActiveStatuses(
+    id: string,
+    direction: "up" | "down",
+  ): Promise<"ok" | "not_found" | "archived"> {
+    const all = this.statuses.find((s) => s.id === id);
+    if (!all) return "not_found";
+    if (all.archivedAt !== null) return "archived";
+    const active = (await this.listStatuses()).filter((s) => s.archivedAt === null);
+    const index = active.findIndex((s) => s.id === id);
+    const neighbor = direction === "up" ? index - 1 : index + 1;
+    if (neighbor < 0 || neighbor >= active.length) return "ok";
+    const reordered = [...active];
+    const current = reordered[index] as ApplicationStatusRow;
+    const target = reordered[neighbor] as ApplicationStatusRow;
+    reordered[index] = target;
+    reordered[neighbor] = current;
+    for (const [sortOrder, row] of reordered.entries()) {
+      row.sortOrder = sortOrder;
+    }
+    return "ok";
+  }
+
+  async archiveStatus(id: string): Promise<ApplicationStatusRow | null> {
+    const row = this.statuses.find((s) => s.id === id);
+    if (!row) return null;
+    if (row.archivedAt === null) row.archivedAt = new Date();
+    return row;
+  }
+
+  async unarchiveStatus(id: string): Promise<ApplicationStatusRow | null> {
+    const row = this.statuses.find((s) => s.id === id);
+    if (!row) return null;
+    if (row.archivedAt !== null) {
+      const active = this.statuses.filter((s) => s.archivedAt === null);
+      const maxOrder = active.reduce((max, s) => Math.max(max, s.sortOrder), -1);
+      row.archivedAt = null;
+      row.sortOrder = maxOrder + 1;
+    }
+    return row;
+  }
+
   async resumeExists(resumeId: string): Promise<boolean> {
     return this.hasResume(resumeId);
   }

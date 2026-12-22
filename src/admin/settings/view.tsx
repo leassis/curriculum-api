@@ -1,5 +1,6 @@
 import { ErrorFragment } from "../error-fragment.js";
 import { Layout, PageHeader } from "../layout.js";
+import { type ApplicationStatusesProps, ApplicationStatusesSection } from "./statuses-view.js";
 
 export interface Row {
   key: string;
@@ -190,6 +191,7 @@ export const SettingsPage = ({
   reasoningEfforts,
   error,
   saved,
+  statuses,
 }: {
   basePath: string;
   faviconUrl?: string;
@@ -202,6 +204,7 @@ export const SettingsPage = ({
   reasoningEfforts: readonly string[];
   error?: string;
   saved?: boolean;
+  statuses?: ApplicationStatusesProps;
 }) => (
   <Layout title="Settings" basePath={basePath} faviconUrl={faviconUrl} section="settings">
     <PageHeader
@@ -221,5 +224,6 @@ export const SettingsPage = ({
       error={error}
       saved={saved}
     />
+    {statuses ? <ApplicationStatusesSection {...statuses} /> : null}
   </Layout>
 );

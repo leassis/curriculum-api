@@ -11,6 +11,7 @@ import type { SettingsService } from "./settings.service.js";
 export type { ApplicationStatusRow, ApplicationTimelineEntry, CurrentApplicationStatus };
 
 export const MAX_APPLICATION_COMMENT_CHARS = 2000;
+export const MAX_STATUS_NAME_CHARS = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ApplicationUpdateInput {
@@ -36,6 +37,11 @@ function normalizeComment(raw: string | undefined): string {
   return comment;
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  const e = error as { code?: string; cause?: { code?: string } };
+  return (e?.code ?? e?.cause?.code) === "23505";
+}
+
 /** Manages Application Statuses and per-resume Application Timelines. Admin-only; never sent to LLMs. */
 export class ApplicationService {
   constructor(
@@ -53,6 +59,55 @@ export class ApplicationService {
 
   async activeStatuses(): Promise<ApplicationStatusRow[]> {
     return (await this.statuses()).active;
+  }
+
+  async addStatus(rawName: string | undefined): Promise<GroupedStatuses> {
+    const name = await this.validateStatusName(rawName);
+    try {
+      await this.repo.insertStatus(name);
+    } catch (error) {
+      if (isUniqueViolation(error)) invalid("name", "already exists");
+      throw error;
+    }
+    return this.statuses();
+  }
+
+  async renameStatus(id: string, rawName: string | undefined): Promise<GroupedStatuses> {
+    if (!UUID.test(id) || !(await this.repo.findStatus(id))) {
+      throw new NotFoundError("Application Status not found");
+    }
+    const name = await this.validateStatusName(rawName, id);
+    try {
+      const updated = await this.repo.renameStatus(id, name);
+      if (!updated) throw new NotFoundError("Application Status not found");
+    } catch (error) {
+      if (isUniqueViolation(error)) invalid("name", "already exists");
+      throw error;
+    }
+    return this.statuses();
+  }
+
+  async moveStatus(id: string, direction: string): Promise<GroupedStatuses> {
+    if (direction !== "up" && direction !== "down") {
+      invalid("direction", "must be up or down");
+    }
+    if (!UUID.test(id)) throw new NotFoundError("Application Status not found");
+    const outcome = await this.repo.swapActiveStatuses(id, direction);
+    if (outcome === "not_found") throw new NotFoundError("Application Status not found");
+    if (outcome === "archived") invalid("statusId", "cannot reorder an archived status");
+    return this.statuses();
+  }
+
+  async archiveStatus(id: string): Promise<GroupedStatuses> {
+    const updated = UUID.test(id) ? await this.repo.archiveStatus(id) : null;
+    if (!updated) throw new NotFoundError("Application Status not found");
+    return this.statuses();
+  }
+
+  async unarchiveStatus(id: string): Promise<GroupedStatuses> {
+    const updated = UUID.test(id) ? await this.repo.unarchiveStatus(id) : null;
+    if (!updated) throw new NotFoundError("Application Status not found");
+    return this.statuses();
   }
 
   async timeline(resumeId: string): Promise<ApplicationTimelineEntry[]> {
@@ -112,6 +167,19 @@ export class ApplicationService {
     const deleted = UUID.test(updateId) ? await this.repo.deleteUpdate(resumeId, updateId) : false;
     if (!deleted) throw new NotFoundError("Application Update not found");
     return this.repo.timeline(resumeId);
+  }
+
+  private async validateStatusName(raw: string | undefined, excludeId?: string): Promise<string> {
+    const name = (raw ?? "").trim();
+    if (name === "") invalid("name", "must not be empty");
+    if ([...name].length > MAX_STATUS_NAME_CHARS) {
+      invalid("name", `must be at most ${MAX_STATUS_NAME_CHARS} characters`);
+    }
+    const existing = await this.repo.findStatusByNameLower(name);
+    if (existing && existing.id !== excludeId) {
+      invalid("name", "already exists");
+    }
+    return name;
   }
 
   private async requireResume(resumeId: string): Promise<void> {

@@ -243,3 +243,56 @@ describe("ApplicationService (S2)", () => {
     expect(await service.timeline(RESUME_ID)).toHaveLength(1);
   });
 });
+
+describe("ApplicationService statuses (S3)", () => {
+  it("adds trimmed status at end and enforces non-empty, 60-char max and case-insensitive uniqueness (criterion 16)", async () => {
+    const { service } = setup();
+    const after = await service.addStatus("  Offer call  ");
+    expect(after.active.at(-1)?.name).toBe("Offer call");
+
+    for (const bad of ["  ", "  offer  ", "a".repeat(61)]) {
+      const err = await service.addStatus(bad).catch((e: unknown) => e);
+      expect(err, bad).toBeInstanceOf(ValidationError);
+      expect((err as ValidationError).message).toContain("name");
+    }
+    const max = await service.addStatus("b".repeat(60));
+    expect(max.active.at(-1)?.name).toBe("b".repeat(60));
+  });
+
+  it("renames with self-exclusion so case-only change works and propagates to timeline (criterion 17)", async () => {
+    const { service, statusId } = setup();
+    const offerId = statusId("Offer");
+    await service.add(RESUME_ID, {
+      statusId: offerId,
+      occurredAt: "2026-12-10T09:00",
+    });
+
+    await service.renameStatus(offerId, "offer");
+    expect((await service.timeline(RESUME_ID))[0]?.statusName).toBe("offer");
+    await expect(service.renameStatus(offerId, "applied")).rejects.toBeInstanceOf(ValidationError);
+    await service.renameStatus(offerId, "Final offer");
+    expect((await service.timeline(RESUME_ID))[0]?.statusName).toBe("Final offer");
+  });
+
+  it("swaps active neighbours, archives keeping history, and unarchives last active (criteria 18, 19)", async () => {
+    const { service, statusId } = setup();
+    const appliedId = statusId("Applied");
+    await service.add(RESUME_ID, {
+      statusId: appliedId,
+      occurredAt: "2026-12-10T09:00",
+    });
+
+    const moved = await service.moveStatus(appliedId, "down");
+    expect(moved.active.slice(0, 2).map((s) => s.name)).toEqual(["Interview scheduled", "Applied"]);
+
+    const archived = await service.archiveStatus(appliedId);
+    expect(archived.active.map((s) => s.name)).not.toContain("Applied");
+    expect(archived.archived.map((s) => s.name)).toContain("Applied");
+    expect((await service.timeline(RESUME_ID))[0]?.statusName).toBe("Applied");
+    await expect(service.moveStatus(appliedId, "up")).rejects.toBeInstanceOf(ValidationError);
+
+    const unarchived = await service.unarchiveStatus(appliedId);
+    expect(unarchived.active.at(-1)?.name).toBe("Applied");
+    expect(unarchived.archived).toEqual([]);
+  });
+});
