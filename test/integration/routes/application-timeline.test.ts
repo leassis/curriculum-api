@@ -83,7 +83,11 @@ async function setup() {
     services.career,
     createTransactionRunner(db, (tx) => ({ resumes: new ResumeRepository(tx) })),
   );
-  const applications = new ApplicationService(appRepo, services.settings);
+  const applications = new ApplicationService(
+    appRepo,
+    services.settings,
+    createTransactionRunner(db, (tx) => ({ applications: new ApplicationRepository(tx) })),
+  );
   const tailor = new TailorService(
     resumeRepo,
     resumes,

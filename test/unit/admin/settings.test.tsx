@@ -7,6 +7,7 @@ import { careerSetup } from "../../support/career-service";
 import { resolvedConfig } from "../../support/config";
 import { FakeSettingsRepo } from "../../support/fakes/settings.fake";
 import { createTestApp } from "../../support/test-app";
+import { fakeTransactionRunner } from "../../support/transaction.fake";
 
 const KEYS = [
   "model.public",
@@ -45,7 +46,11 @@ function setup(rows: Record<string, string> = {}) {
   const repo = new FakeSettingsRepo(rows);
   const settings = new SettingsService(repo, config);
   const applicationRepo = new FakeApplicationRepo(() => false);
-  const applications = new ApplicationService(applicationRepo, settings);
+  const applications = new ApplicationService(
+    applicationRepo,
+    settings,
+    fakeTransactionRunner({ applications: applicationRepo }),
+  );
   const { app } = createTestApp({
     config: { models: { public: "cfg/public" }, temperatures: { public: 0.4 } },
     services: { settings, applications },
@@ -286,7 +291,10 @@ describe("admin settings import model", () => {
       config: s.config,
       services: {
         settings: s.settings,
-        applications: new ApplicationService(new FakeApplicationRepo(() => false), s.settings),
+        applications: (() => {
+          const r = new FakeApplicationRepo(() => false);
+          return new ApplicationService(r, s.settings, fakeTransactionRunner({ applications: r }));
+        })(),
         career: s.career,
         profile: s.profile,
         personalInfo: s.personalInfo,

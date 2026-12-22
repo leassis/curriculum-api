@@ -167,7 +167,12 @@ describe("admin timezone formatting (S4)", () => {
       new FakeSettingsRepo({ "admin.timezone": "Mars/Olympus" }),
       config,
     );
-    const applications = new ApplicationService(new FakeApplicationRepo(() => false), settings);
+    const appRepo = new FakeApplicationRepo(() => false);
+    const applications = new ApplicationService(
+      appRepo,
+      settings,
+      fakeTransactionRunner({ applications: appRepo }),
+    );
     const mcpTokenRepo = new FakeMcpTokenRepo();
     const { app } = createTestApp({
       services: {

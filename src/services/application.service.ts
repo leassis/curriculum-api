@@ -5,6 +5,7 @@ import type {
   ApplicationTimelineEntry,
   CurrentApplicationStatus,
 } from "../repositories/application.repository.js";
+import type { TransactionRunner } from "../repositories/transaction.js";
 import { NotFoundError, ValidationError } from "./errors.js";
 import type { SettingsService } from "./settings.service.js";
 
@@ -42,11 +43,16 @@ function isUniqueViolation(error: unknown): boolean {
   return (e?.code ?? e?.cause?.code) === "23505";
 }
 
+export interface ApplicationTxRepos {
+  applications: ApplicationRepo;
+}
+
 /** Manages Application Statuses and per-resume Application Timelines. Admin-only; never sent to LLMs. */
 export class ApplicationService {
   constructor(
     private readonly repo: ApplicationRepo,
     private readonly settings: SettingsService,
+    private readonly tx: TransactionRunner<ApplicationTxRepos>,
   ) {}
 
   async statuses(): Promise<GroupedStatuses> {
@@ -62,9 +68,14 @@ export class ApplicationService {
   }
 
   async addStatus(rawName: string | undefined): Promise<GroupedStatuses> {
-    const name = await this.validateStatusName(rawName);
+    const name = this.normalizeStatusName(rawName);
     try {
-      await this.repo.insertStatus(name);
+      await this.tx.run(async ({ applications }) => {
+        const existing = await applications.findStatusByNameLower(name);
+        if (existing) invalid("name", "already exists");
+        const max = await applications.maxActiveSortOrder();
+        await applications.insertStatus(name, max + 1);
+      });
     } catch (error) {
       if (isUniqueViolation(error)) invalid("name", "already exists");
       throw error;
@@ -73,13 +84,16 @@ export class ApplicationService {
   }
 
   async renameStatus(id: string, rawName: string | undefined): Promise<GroupedStatuses> {
-    if (!UUID.test(id) || !(await this.repo.findStatus(id))) {
-      throw new NotFoundError("Application Status not found");
-    }
-    const name = await this.validateStatusName(rawName, id);
+    if (!UUID.test(id)) throw new NotFoundError("Application Status not found");
+    const name = this.normalizeStatusName(rawName);
     try {
-      const updated = await this.repo.renameStatus(id, name);
-      if (!updated) throw new NotFoundError("Application Status not found");
+      await this.tx.run(async ({ applications }) => {
+        const current = await applications.findStatusForUpdate(id);
+        if (!current) throw new NotFoundError("Application Status not found");
+        const existing = await applications.findStatusByNameLower(name);
+        if (existing && existing.id !== id) invalid("name", "already exists");
+        await applications.renameStatus(id, name);
+      });
     } catch (error) {
       if (isUniqueViolation(error)) invalid("name", "already exists");
       throw error;
@@ -92,21 +106,48 @@ export class ApplicationService {
       invalid("direction", "must be up or down");
     }
     if (!UUID.test(id)) throw new NotFoundError("Application Status not found");
-    const outcome = await this.repo.swapActiveStatuses(id, direction);
-    if (outcome === "not_found") throw new NotFoundError("Application Status not found");
-    if (outcome === "archived") invalid("statusId", "cannot reorder an archived status");
+    await this.tx.run(async ({ applications }) => {
+      const active = await applications.listActiveStatusesForUpdate();
+      const index = active.findIndex((s) => s.id === id);
+      if (index === -1) {
+        const existing = await applications.findStatus(id);
+        if (existing) invalid("statusId", "cannot reorder an archived status");
+        throw new NotFoundError("Application Status not found");
+      }
+      const neighbor = direction === "up" ? index - 1 : index + 1;
+      if (neighbor < 0 || neighbor >= active.length) return;
+      const reordered = [...active];
+      const current = reordered[index] as ApplicationStatusRow;
+      const target = reordered[neighbor] as ApplicationStatusRow;
+      reordered[index] = target;
+      reordered[neighbor] = current;
+      for (const [sortOrder, row] of reordered.entries()) {
+        await applications.setStatusSortOrder(row.id, sortOrder);
+      }
+    });
     return this.statuses();
   }
 
   async archiveStatus(id: string): Promise<GroupedStatuses> {
-    const updated = UUID.test(id) ? await this.repo.archiveStatus(id) : null;
-    if (!updated) throw new NotFoundError("Application Status not found");
+    if (!UUID.test(id)) throw new NotFoundError("Application Status not found");
+    await this.tx.run(async ({ applications }) => {
+      const existing = await applications.findStatusForUpdate(id);
+      if (!existing) throw new NotFoundError("Application Status not found");
+      if (existing.archivedAt !== null) return;
+      await applications.setStatusArchived(id);
+    });
     return this.statuses();
   }
 
   async unarchiveStatus(id: string): Promise<GroupedStatuses> {
-    const updated = UUID.test(id) ? await this.repo.unarchiveStatus(id) : null;
-    if (!updated) throw new NotFoundError("Application Status not found");
+    if (!UUID.test(id)) throw new NotFoundError("Application Status not found");
+    await this.tx.run(async ({ applications }) => {
+      const existing = await applications.findStatusForUpdate(id);
+      if (!existing) throw new NotFoundError("Application Status not found");
+      if (existing.archivedAt === null) return;
+      const max = await applications.maxActiveSortOrder();
+      await applications.unarchiveStatusAt(id, max + 1);
+    });
     return this.statuses();
   }
 
@@ -169,15 +210,11 @@ export class ApplicationService {
     return this.repo.timeline(resumeId);
   }
 
-  private async validateStatusName(raw: string | undefined, excludeId?: string): Promise<string> {
+  private normalizeStatusName(raw: string | undefined): string {
     const name = (raw ?? "").trim();
     if (name === "") invalid("name", "must not be empty");
     if ([...name].length > MAX_STATUS_NAME_CHARS) {
       invalid("name", `must be at most ${MAX_STATUS_NAME_CHARS} characters`);
-    }
-    const existing = await this.repo.findStatusByNameLower(name);
-    if (existing && existing.id !== excludeId) {
-      invalid("name", "already exists");
     }
     return name;
   }

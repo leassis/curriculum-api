@@ -38,16 +38,16 @@ export interface ApplicationUpdatePatch {
 
 export interface ApplicationRepo {
   listStatuses(): Promise<ApplicationStatusRow[]>;
+  listActiveStatusesForUpdate(): Promise<ApplicationStatusRow[]>;
   findStatus(id: string): Promise<ApplicationStatusRow | null>;
+  findStatusForUpdate(id: string): Promise<ApplicationStatusRow | null>;
   findStatusByNameLower(name: string): Promise<ApplicationStatusRow | null>;
-  insertStatus(name: string): Promise<ApplicationStatusRow>;
+  maxActiveSortOrder(): Promise<number>;
+  insertStatus(name: string, sortOrder: number): Promise<ApplicationStatusRow>;
   renameStatus(id: string, name: string): Promise<ApplicationStatusRow | null>;
-  swapActiveStatuses(
-    id: string,
-    direction: "up" | "down",
-  ): Promise<"ok" | "not_found" | "archived">;
-  archiveStatus(id: string): Promise<ApplicationStatusRow | null>;
-  unarchiveStatus(id: string): Promise<ApplicationStatusRow | null>;
+  setStatusSortOrder(id: string, sortOrder: number): Promise<void>;
+  setStatusArchived(id: string): Promise<ApplicationStatusRow | null>;
+  unarchiveStatusAt(id: string, sortOrder: number): Promise<ApplicationStatusRow | null>;
   resumeExists(resumeId: string): Promise<boolean>;
   timeline(resumeId: string): Promise<ApplicationTimelineEntry[]>;
   currentStatuses(resumeIds?: string[]): Promise<Map<string, CurrentApplicationStatus>>;
@@ -71,11 +71,29 @@ export class ApplicationRepository implements ApplicationRepo {
       .orderBy(asc(applicationStatuses.sortOrder), asc(applicationStatuses.createdAt));
   }
 
+  listActiveStatusesForUpdate(): Promise<ApplicationStatusRow[]> {
+    return this.db
+      .select()
+      .from(applicationStatuses)
+      .where(isNull(applicationStatuses.archivedAt))
+      .orderBy(asc(applicationStatuses.sortOrder), asc(applicationStatuses.createdAt))
+      .for("update");
+  }
+
   async findStatus(id: string): Promise<ApplicationStatusRow | null> {
     const [row] = await this.db
       .select()
       .from(applicationStatuses)
       .where(eq(applicationStatuses.id, id));
+    return row ?? null;
+  }
+
+  async findStatusForUpdate(id: string): Promise<ApplicationStatusRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(applicationStatuses)
+      .where(eq(applicationStatuses.id, id))
+      .for("update");
     return row ?? null;
   }
 
@@ -87,18 +105,20 @@ export class ApplicationRepository implements ApplicationRepo {
     return row ?? null;
   }
 
-  async insertStatus(name: string): Promise<ApplicationStatusRow> {
-    return this.db.transaction(async (tx) => {
-      const [maxRow] = await tx
-        .select({ max: sql<number>`coalesce(max(${applicationStatuses.sortOrder}), -1)` })
-        .from(applicationStatuses)
-        .where(isNull(applicationStatuses.archivedAt));
-      const [created] = await tx
-        .insert(applicationStatuses)
-        .values({ name, sortOrder: Number(maxRow?.max ?? -1) + 1 })
-        .returning();
-      return created as ApplicationStatusRow;
-    });
+  async maxActiveSortOrder(): Promise<number> {
+    const [maxRow] = await this.db
+      .select({ max: sql<number>`coalesce(max(${applicationStatuses.sortOrder}), -1)` })
+      .from(applicationStatuses)
+      .where(isNull(applicationStatuses.archivedAt));
+    return Number(maxRow?.max ?? -1);
+  }
+
+  async insertStatus(name: string, sortOrder: number): Promise<ApplicationStatusRow> {
+    const [created] = await this.db
+      .insert(applicationStatuses)
+      .values({ name, sortOrder })
+      .returning();
+    return created as ApplicationStatusRow;
   }
 
   async renameStatus(id: string, name: string): Promise<ApplicationStatusRow | null> {
@@ -110,49 +130,14 @@ export class ApplicationRepository implements ApplicationRepo {
     return updated ?? null;
   }
 
-  async swapActiveStatuses(
-    id: string,
-    direction: "up" | "down",
-  ): Promise<"ok" | "not_found" | "archived"> {
-    return this.db.transaction(async (tx) => {
-      const active = await tx
-        .select()
-        .from(applicationStatuses)
-        .where(isNull(applicationStatuses.archivedAt))
-        .orderBy(asc(applicationStatuses.sortOrder), asc(applicationStatuses.createdAt))
-        .for("update");
-      const index = active.findIndex((s) => s.id === id);
-      if (index === -1) {
-        const [existing] = await tx
-          .select({ id: applicationStatuses.id })
-          .from(applicationStatuses)
-          .where(eq(applicationStatuses.id, id));
-        return existing ? "archived" : "not_found";
-      }
-      const neighbor = direction === "up" ? index - 1 : index + 1;
-      if (neighbor < 0 || neighbor >= active.length) return "ok";
-      const reordered = [...active];
-      const current = reordered[index] as ApplicationStatusRow;
-      const target = reordered[neighbor] as ApplicationStatusRow;
-      reordered[index] = target;
-      reordered[neighbor] = current;
-      for (const [sortOrder, row] of reordered.entries()) {
-        await tx
-          .update(applicationStatuses)
-          .set({ sortOrder })
-          .where(eq(applicationStatuses.id, row.id));
-      }
-      return "ok";
-    });
+  async setStatusSortOrder(id: string, sortOrder: number): Promise<void> {
+    await this.db
+      .update(applicationStatuses)
+      .set({ sortOrder })
+      .where(eq(applicationStatuses.id, id));
   }
 
-  async archiveStatus(id: string): Promise<ApplicationStatusRow | null> {
-    const [existing] = await this.db
-      .select()
-      .from(applicationStatuses)
-      .where(eq(applicationStatuses.id, id));
-    if (!existing) return null;
-    if (existing.archivedAt !== null) return existing;
+  async setStatusArchived(id: string): Promise<ApplicationStatusRow | null> {
     const [updated] = await this.db
       .update(applicationStatuses)
       .set({ archivedAt: sql`now()` })
@@ -161,26 +146,13 @@ export class ApplicationRepository implements ApplicationRepo {
     return updated ?? null;
   }
 
-  async unarchiveStatus(id: string): Promise<ApplicationStatusRow | null> {
-    return this.db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(applicationStatuses)
-        .where(eq(applicationStatuses.id, id))
-        .for("update");
-      if (!existing) return null;
-      if (existing.archivedAt === null) return existing;
-      const [maxRow] = await tx
-        .select({ max: sql<number>`coalesce(max(${applicationStatuses.sortOrder}), -1)` })
-        .from(applicationStatuses)
-        .where(isNull(applicationStatuses.archivedAt));
-      const [updated] = await tx
-        .update(applicationStatuses)
-        .set({ archivedAt: null, sortOrder: Number(maxRow?.max ?? -1) + 1 })
-        .where(eq(applicationStatuses.id, id))
-        .returning();
-      return updated ?? null;
-    });
+  async unarchiveStatusAt(id: string, sortOrder: number): Promise<ApplicationStatusRow | null> {
+    const [updated] = await this.db
+      .update(applicationStatuses)
+      .set({ archivedAt: null, sortOrder })
+      .where(eq(applicationStatuses.id, id))
+      .returning();
+    return updated ?? null;
   }
 
   async resumeExists(resumeId: string): Promise<boolean> {

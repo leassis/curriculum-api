@@ -98,7 +98,11 @@ export async function resumeSetup(
     logger,
   );
   const applicationRepo = new FakeApplicationRepo((id) => repo.rows.some((r) => r.id === id));
-  const applications = new ApplicationService(applicationRepo, settings);
+  const applications = new ApplicationService(
+    applicationRepo,
+    settings,
+    fakeTransactionRunner({ applications: applicationRepo }),
+  );
   const tailor = new TailorService(
     repo,
     resumes,

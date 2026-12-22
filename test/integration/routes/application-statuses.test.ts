@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { createTransactionRunner } from "../../../src/db/transaction";
 import { ApplicationRepository } from "../../../src/repositories/application.repository";
 import { ResumeRepository } from "../../../src/repositories/resume.repository";
 import { signSession } from "../../../src/security/session";
@@ -14,7 +15,11 @@ async function setup() {
   const appRepo = new ApplicationRepository(db);
   const resumeRepo = new ResumeRepository(db);
   const base = createTestApp();
-  const applications = new ApplicationService(appRepo, base.services.settings);
+  const applications = new ApplicationService(
+    appRepo,
+    base.services.settings,
+    createTransactionRunner(db, (tx) => ({ applications: new ApplicationRepository(tx) })),
+  );
   const { app } = createTestApp({ services: { applications } });
   const cookie = `curr_admin=${await signSession({ scope: "admin" }, config.sessionSecret, 60)}`;
   const send = (method: string, path: string, fields: Record<string, string> = {}) =>
@@ -88,5 +93,26 @@ describe("application statuses integration (S3)", () => {
     );
     expect((await s.applications.activeStatuses()).at(-1)?.name).toBe("Final Offer");
     expect((await s.send("DELETE", `/admin/settings/statuses/${offer.id}`)).status).toBe(404);
+  });
+
+  it("serializes concurrent moveStatus calls and preserves original archivedAt on repeat archive (S4-2, S4-5)", async () => {
+    const s = await setup();
+    const initial = await s.applications.statuses();
+    const [first, second] = initial.active;
+    if (!first || !second) throw new Error("missing seeded statuses");
+
+    await Promise.all([
+      s.applications.moveStatus(first.id, "down"),
+      s.applications.moveStatus(second.id, "down"),
+    ]);
+    const active = await s.applications.activeStatuses();
+    expect(active.map((st) => st.sortOrder)).toEqual(active.map((_, i) => i));
+
+    const archived1 = await s.applications.archiveStatus(first.id);
+    const archivedAt1 = archived1.archived.find((st) => st.id === first.id)?.archivedAt;
+    const archived2 = await s.applications.archiveStatus(first.id);
+    const archivedAt2 = archived2.archived.find((st) => st.id === first.id)?.archivedAt;
+    expect(archivedAt1).toBeInstanceOf(Date);
+    expect(archivedAt2).toEqual(archivedAt1);
   });
 });

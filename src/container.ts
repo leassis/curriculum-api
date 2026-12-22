@@ -99,7 +99,11 @@ export function createContainer(config: ResolvedConfig): Services {
       career,
     ),
     resumes,
-    applications: new ApplicationService(repos.applications, settings),
+    applications: new ApplicationService(
+      repos.applications,
+      settings,
+      createTransactionRunner(db, (tx) => ({ applications: new ApplicationRepository(tx) })),
+    ),
     tailor: new TailorService(repos.resumes, resumes, profile, settings, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
     mcpToken: new McpTokenService(

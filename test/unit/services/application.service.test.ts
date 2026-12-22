@@ -5,6 +5,7 @@ import { SettingsService } from "../../../src/services/settings.service";
 import { FakeApplicationRepo } from "../../support/application.fake";
 import { resolvedConfig } from "../../support/config";
 import { FakeSettingsRepo } from "../../support/fakes/settings.fake";
+import { fakeTransactionRunner } from "../../support/transaction.fake";
 
 const RESUME_ID = "00000000-0000-4000-8000-0000000000a1";
 const MISSING_ID = "00000000-0000-4000-8000-0000000000ff";
@@ -13,7 +14,11 @@ function setup(settingsRows: Record<string, string> = {}) {
   const resumes = new Set([RESUME_ID]);
   const repo = new FakeApplicationRepo((id) => resumes.has(id));
   const settings = new SettingsService(new FakeSettingsRepo(settingsRows), resolvedConfig());
-  const service = new ApplicationService(repo, settings);
+  const service = new ApplicationService(
+    repo,
+    settings,
+    fakeTransactionRunner({ applications: repo }),
+  );
   const statusId = (name: string) => {
     const found = repo.statuses.find((s) => s.name === name);
     if (!found) throw new Error(`Missing status ${name}`);
@@ -288,8 +293,17 @@ describe("ApplicationService statuses (S3)", () => {
     const archived = await service.archiveStatus(appliedId);
     expect(archived.active.map((s) => s.name)).not.toContain("Applied");
     expect(archived.archived.map((s) => s.name)).toContain("Applied");
+    const originalArchivedAt = archived.archived.find((s) => s.id === appliedId)?.archivedAt;
+    const archivedAgain = await service.archiveStatus(appliedId);
+    expect(archivedAgain.archived.find((s) => s.id === appliedId)?.archivedAt).toEqual(
+      originalArchivedAt,
+    );
     expect((await service.timeline(RESUME_ID))[0]?.statusName).toBe("Applied");
     await expect(service.moveStatus(appliedId, "up")).rejects.toBeInstanceOf(ValidationError);
+    await expect(service.moveStatus(MISSING_ID, "up")).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.archiveStatus(MISSING_ID)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.unarchiveStatus(MISSING_ID)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.renameStatus(MISSING_ID, "New")).rejects.toBeInstanceOf(NotFoundError);
 
     const unarchived = await service.unarchiveStatus(appliedId);
     expect(unarchived.active.at(-1)?.name).toBe("Applied");

@@ -6,13 +6,19 @@ import { FakeApplicationRepo } from "../../support/application.fake";
 import { resolvedConfig } from "../../support/config";
 import { FakeSettingsRepo } from "../../support/fakes/settings.fake";
 import { createTestApp } from "../../support/test-app";
+import { fakeTransactionRunner } from "../../support/transaction.fake";
 
 const config = resolvedConfig();
 const settings = new SettingsService(new FakeSettingsRepo({}), config);
+const appRepo = new FakeApplicationRepo(() => false);
 const { app } = createTestApp({
   services: {
     settings,
-    applications: new ApplicationService(new FakeApplicationRepo(() => false), settings),
+    applications: new ApplicationService(
+      appRepo,
+      settings,
+      fakeTransactionRunner({ applications: appRepo }),
+    ),
   },
 });
 const cookie = async () =>
