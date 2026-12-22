@@ -72,7 +72,29 @@ export interface HeaderOption {
 
 const day = (d: Date, timezone = "UTC") => formatDate(d, timezone);
 
-/** A rounded track filled to the score, then the score as a percentage; a muted dash when not assessed. */
+/** The status colour of a score or a percentage, on the Score Bands' boundaries. */
+const tone = (score: number) => (score >= 80 ? "success" : score >= 60 ? "warning" : "danger");
+
+const RING_R = 31;
+const RING_C = 2 * Math.PI * RING_R;
+
+const RingSvg = ({ pct }: { pct: number | null }) => (
+  <svg class="score-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+    <circle class="score-ring-track" cx="36" cy="36" r={RING_R} />
+    {pct !== null && (
+      <circle
+        class="score-ring-fill"
+        cx="36"
+        cy="36"
+        r={RING_R}
+        stroke-dasharray={`${((pct / 100) * RING_C).toFixed(1)} ${RING_C.toFixed(1)}`}
+        transform="rotate(-90 36 36)"
+      />
+    )}
+  </svg>
+);
+
+/** A small circular score ring for the resumes list; a muted dash when not assessed. */
 export const ScoreBar = ({ score }: { score: number | null | undefined }) => {
   if (score === null || score === undefined) {
     return (
@@ -84,12 +106,11 @@ export const ScoreBar = ({ score }: { score: number | null | undefined }) => {
   }
   const pct = Math.max(0, Math.min(100, Math.round(score)));
   return (
-    <span class="score">
-      <span class="score-track" aria-hidden="true">
-        <span class="score-fill" style={`width: ${pct}%`} />
-      </span>
-      <span class="score-value">
-        {pct}%<span class="sr-only"> match score</span>
+    <span class={`score-ring score-ring-sm tone-${tone(pct)}`}>
+      <RingSvg pct={pct} />
+      <span class="score-ring-value">
+        {pct}
+        <span class="sr-only">% match score</span>
       </span>
     </span>
   );
@@ -119,9 +140,11 @@ const ResumeRow = ({
       </td>
       <td data-label="Status">
         {resume.currentStatus ? (
-          <span>
-            <span class="font-medium">{resume.currentStatus.name}</span>{" "}
-            <span class="mono muted text-sm">{day(resume.currentStatus.occurredAt, timezone)}</span>
+          <span class="flex flex-col gap-0.5">
+            <span class="font-medium">{resume.currentStatus.name}</span>
+            <span class="mono muted text-xs whitespace-nowrap">
+              {day(resume.currentStatus.occurredAt, timezone)}
+            </span>
           </span>
         ) : (
           <span class="muted">
@@ -276,20 +299,12 @@ export const ResumesPage = ({
   </Layout>
 );
 
-/** The status colour of a score or a percentage, on the Score Bands' boundaries. */
-const tone = (score: number) => (score >= 80 ? "success" : score >= 60 ? "warning" : "danger");
-
-const RING_R = 31;
-const RING_C = 2 * Math.PI * RING_R;
-
 /** The Fit Score as a ring; links to the Fit & gaps tab. A dash while not assessed. */
 const ScoreRing = ({ url, assessment }: { url: string; assessment: AssessmentView | null }) => {
   if (!assessment) {
     return (
       <TabLink url={url} tab="fit" class="score-ring" label="Not assessed yet. Open fit and gaps">
-        <svg class="score-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
-          <circle class="score-ring-track" cx="36" cy="36" r={RING_R} />
-        </svg>
+        <RingSvg pct={null} />
         <span class="score-ring-value muted" aria-hidden="true">
           —
         </span>
@@ -297,7 +312,6 @@ const ScoreRing = ({ url, assessment }: { url: string; assessment: AssessmentVie
     );
   }
   const pct = Math.max(0, Math.min(100, Math.round(assessment.score)));
-  const dash = ((pct / 100) * RING_C).toFixed(1);
   return (
     <TabLink
       url={url}
@@ -305,17 +319,7 @@ const ScoreRing = ({ url, assessment }: { url: string; assessment: AssessmentVie
       class={`score-ring tone-${tone(pct)}`}
       label={`Fit Score ${pct}, ${assessment.band}. Open fit and gaps`}
     >
-      <svg class="score-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
-        <circle class="score-ring-track" cx="36" cy="36" r={RING_R} />
-        <circle
-          class="score-ring-fill"
-          cx="36"
-          cy="36"
-          r={RING_R}
-          stroke-dasharray={`${dash} ${RING_C.toFixed(1)}`}
-          transform="rotate(-90 36 36)"
-        />
-      </svg>
+      <RingSvg pct={pct} />
       <span class="score-ring-value" aria-hidden="true">
         {pct}
       </span>

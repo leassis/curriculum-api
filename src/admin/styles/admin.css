@@ -630,6 +630,16 @@
   .score-ring-value {
     @apply absolute inset-0 flex items-center justify-center font-display text-xl font-bold;
   }
+  .score-ring-sm {
+    @apply size-10;
+  }
+  .score-ring-sm .score-ring-track,
+  .score-ring-sm .score-ring-fill {
+    stroke-width: 7;
+  }
+  .score-ring-sm .score-ring-value {
+    @apply text-xs;
+  }
   .score-ring:hover .score-ring-track {
     stroke: var(--color-subtle);
   }

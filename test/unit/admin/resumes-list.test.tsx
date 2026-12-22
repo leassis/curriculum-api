@@ -26,17 +26,36 @@ const render = (resumes: ResumeView[]) =>
 const rows = (html: string) => tags(tags(html, "tbody")[0]?.html ?? "", "tr");
 
 describe("resumes list", () => {
-  it("renders a score bar filled to the score with the percentage", () => {
+  it("renders a score ring filled to the score with the value inside", () => {
     const [row] = rows(render([resume({ score: 85 })]));
-    expect(row?.html).toContain('class="score-fill" style="width: 85%"');
-    expect(row?.html).toContain("85%");
+    expect(row?.html).toContain("score-ring score-ring-sm tone-success");
+    expect(row?.html).toContain("score-ring-fill");
+    expect(row?.html).toContain("85");
   });
 
-  it("shows a muted dash and no bar when the score is null", () => {
+  it("shows a muted dash and no ring when the score is null", () => {
     const [row] = rows(render([resume({ score: null })]));
-    expect(row?.html).not.toContain("score-fill");
+    expect(row?.html).not.toContain("score-ring-fill");
     expect(row?.html).toContain("—");
     expect(row?.html).toContain("Not assessed");
+  });
+
+  it("stacks status above the date in the Status column", () => {
+    const html = render([
+      resume({
+        currentStatus: {
+          name: "Applied",
+          occurredAt: new Date("2026-12-22T10:00:00Z"),
+        },
+      }),
+    ]);
+    const [row] = rows(html);
+    const headers = tags(tags(html, "thead")[0]?.html ?? "", "th").map((th) => th.text);
+    const statusCell = tags(row?.html ?? "", "td")[headers.indexOf("Status")];
+    expect(statusCell?.html).toContain("flex-col");
+    expect(statusCell?.html).toContain("Applied");
+    expect(statusCell?.html).toContain("2026-12-22");
+    expect(statusCell?.html).toContain("whitespace-nowrap");
   });
 
   it("deletes with a labelled trash icon button and confirms", () => {
