@@ -1,7 +1,7 @@
 # Application timeline
 
 **Approved**: 2026-12-22 - user: "segue suas recomendacoes e implementa isso num contexto novo"
-**Settled mid-build:** none
+**Settled mid-build:** user: "add application as a tab after job details"
 **Review:** sent at 36deeef
 **Fix pass:** done - no changes needed
 **Break the plan:** round 1 - critical: 0, high: 2 - H1 a stored zone can leave the `Intl` list after a Node upgrade (silent reset to UTC, or every Settings save refused): validation now accepts any zone `Intl.DateTimeFormat` accepts, the stored value is always an option, and the check runs in the route before any save (door 2, criteria 22, 23, Must never row 4). H2 re-saving a time in the repeated DST hour moved it 1h earlier: an unchanged wall-clock value keeps the stored instant (criterion 28). Also noted: chat expiry moves from server local time to the configured zone (Changes underneath)

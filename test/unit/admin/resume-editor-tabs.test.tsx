@@ -5,7 +5,7 @@ import { button, decode, gesture, tags } from "../../support/html";
 import { resumeApp } from "../../support/resumes";
 
 const newResume = { title: "Backend at Acme", company: "Acme", jobDescription: "Build things" };
-const TABS = ["resume", "fit", "analysis", "questions", "details"];
+const TABS = ["resume", "fit", "analysis", "questions", "details", "application"];
 const text = (html: string) =>
   decode(
     html
@@ -35,7 +35,7 @@ async function generated(opts: Parameters<typeof resumeApp>[0] = {}) {
 }
 
 describe("resume editor tabs", () => {
-  it("renders five tabs in order with tab ARIA, Resume open by default", async () => {
+  it("renders six tabs in order with tab ARIA, Resume open by default", async () => {
     const { page, url } = await generated();
     const html = await page();
     const tabs = tabLinks(html);
@@ -46,6 +46,7 @@ describe("resume editor tabs", () => {
       "Job analysis",
       expect.stringMatching(/^Questions\d+\/\d+ answered$/),
       "Job details",
+      "Application",
     ]);
     for (const tab of tabs) {
       expect(tab.attrs.href).toBe(`${url}?tab=${tab.attrs["data-tab"]}`);
@@ -57,8 +58,9 @@ describe("resume editor tabs", () => {
       "false",
       "false",
       "false",
+      "false",
     ]);
-    expect(tabs.map((t) => t.attrs.tabindex)).toEqual(["0", "-1", "-1", "-1", "-1"]);
+    expect(tabs.map((t) => t.attrs.tabindex)).toEqual(["0", "-1", "-1", "-1", "-1", "-1"]);
     expect(html).toMatch(/role="tablist" aria-label="Resume sections"/);
     expect(panels(html)).toEqual(TABS.map((id) => ({ id, hidden: id !== "resume" })));
     expect(html).toMatch(/id="panel-fit" aria-labelledby="tab-fit"/);

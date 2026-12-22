@@ -1,7 +1,14 @@
 import type { Child } from "hono/jsx";
 
 /** The editor tabs, in display order; `?tab=` picks one server-side. */
-export const TAB_IDS = ["resume", "fit", "analysis", "questions", "details"] as const;
+export const TAB_IDS = [
+  "resume",
+  "fit",
+  "analysis",
+  "questions",
+  "details",
+  "application",
+] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** The requirement filter of the Job analysis tab; `?req=` picks one server-side. */

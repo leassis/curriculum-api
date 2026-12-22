@@ -171,6 +171,7 @@ async function editor(c: Ctx, resume: Resume) {
     ),
     options: await c.var.services.resumes.headerOptions(),
     timezone: await c.var.services.settings.timezone(),
+    application: await applicationProps(c, resume.id),
     analysis: stored ? analysisView(stored.analysis, library) : null,
     questions: stored
       ? stored.analysis.questions.map((q) => ({
@@ -247,13 +248,10 @@ async function applicationProps(
 }
 
 resumesRouter.get("/resumes/:id", async (c) => {
-  const id = c.req.param("id");
-  const resume = await c.var.services.resumes.get(id);
-  const [props, application] = await Promise.all([editor(c, resume), applicationProps(c, id)]);
+  const resume = await c.var.services.resumes.get(c.req.param("id"));
   return c.html(
     EditorPage({
-      ...props,
-      application,
+      ...(await editor(c, resume)),
       faviconUrl: c.var.config.faviconUrl,
       error: createError(c.req.query("error")),
       tab: tabFrom(c.req.query("tab")),

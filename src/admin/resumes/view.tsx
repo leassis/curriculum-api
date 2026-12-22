@@ -402,6 +402,7 @@ const TAB_LABELS: Record<TabId, string> = {
   analysis: "Job analysis",
   questions: "Questions",
   details: "Job details",
+  application: "Application",
 };
 
 const Tabs = ({
@@ -884,6 +885,8 @@ export interface EditorProps {
   reqFilter?: ReqFilter;
   /** Admin timezone for displaying dates. */
   timezone?: string;
+  /** Application section props for the Application tab. */
+  application?: ApplicationSectionProps;
 }
 
 /** The whole resume editor: header, tabs and every panel; generate and analyze swap all of it. */
@@ -960,19 +963,19 @@ export const Editor = (p: EditorProps) => {
       <Panel id="details" tab={tab}>
         <JobDetailsPanel url={url} resume={resume} options={p.options} />
       </Panel>
+      <Panel id="application" tab={tab}>
+        {p.application ? <ApplicationSection {...p.application} /> : null}
+      </Panel>
     </div>
   );
 };
 
-export const EditorPage = (
-  p: EditorProps & { faviconUrl?: string; application?: ApplicationSectionProps },
-) => (
+export const EditorPage = (p: EditorProps & { faviconUrl?: string }) => (
   <Layout title={p.resume.title} basePath={p.basePath} faviconUrl={p.faviconUrl} section="resumes">
     <a class="back-link" href={`${p.basePath}/admin/resumes`}>
       ← Resumes
     </a>
     <script src={`${p.basePath}/admin/resumes/editor.js`} />
     <Editor {...p} />
-    {p.application ? <ApplicationSection {...p.application} /> : null}
   </Layout>
 );
