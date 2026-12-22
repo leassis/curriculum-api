@@ -161,68 +161,6 @@ export const ApplicationSection = ({
       <h2 id="application-heading" class="section-title">
         Application
       </h2>
-      {error ? <ErrorFragment message={error} toast /> : null}
-      {statuses.length === 0 ? (
-        <p class="muted m-0">
-          No active statuses. Add one in <a href={settingsUrl}>Settings</a>.
-        </p>
-      ) : (
-        <form
-          class="form"
-          method="post"
-          action={`${url}/application`}
-          hx-post={`${url}/application`}
-          hx-target="#application-section"
-          hx-swap="outerHTML"
-        >
-          <div class="form-grid">
-            <div class="field">
-              <label class="field-label" for="application-status">
-                Status
-              </label>
-              <select class="input" id="application-status" name="statusId" required>
-                {statuses.map((status) => (
-                  <option value={status.id} selected={status.id === values?.statusId}>
-                    {status.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label" for="application-when">
-                When
-              </label>
-              <input
-                class="input"
-                id="application-when"
-                type="datetime-local"
-                name="occurredAt"
-                value={values?.occurredAt ?? defaultWhen}
-                required
-              />
-            </div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="application-comment">
-              Comment
-            </label>
-            <textarea
-              class="input"
-              id="application-comment"
-              name="comment"
-              rows={3}
-              maxlength={2000}
-            >
-              {values?.comment ?? ""}
-            </textarea>
-          </div>
-          <div class="actions">
-            <button type="submit" class="btn">
-              Add update
-            </button>
-          </div>
-        </form>
-      )}
       {timeline.length === 0 ? (
         <p class="muted m-0">No application updates yet.</p>
       ) : (
@@ -230,7 +168,7 @@ export const ApplicationSection = ({
           class="application-timeline"
           style="display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 0; list-style: none;"
         >
-          {timeline.map((entry) =>
+          {timeline.map((entry, idx) =>
             editing?.id === entry.id ? (
               <ApplicationEditItem
                 url={url}
@@ -241,7 +179,12 @@ export const ApplicationSection = ({
                 error={editing.error}
               />
             ) : (
-              <li id={`application-update-${entry.id}`} style={ENTRY_STYLE}>
+              <li
+                id={`application-update-${entry.id}`}
+                style={
+                  idx === 0 ? "display: flex; flex-direction: column; gap: 0.375rem;" : ENTRY_STYLE
+                }
+              >
                 <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem;">
                   <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem;">
                     <strong>{entry.statusName}</strong>
@@ -279,6 +222,70 @@ export const ApplicationSection = ({
           )}
         </ol>
       )}
+      <div style="border-top: 1px solid var(--color-line); padding-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+        {error ? <ErrorFragment message={error} toast /> : null}
+        {statuses.length === 0 ? (
+          <p class="muted m-0">
+            No active statuses. Add one in <a href={settingsUrl}>Settings</a>.
+          </p>
+        ) : (
+          <form
+            class="form"
+            method="post"
+            action={`${url}/application`}
+            hx-post={`${url}/application`}
+            hx-target="#application-section"
+            hx-swap="outerHTML"
+          >
+            <div class="form-grid">
+              <div class="field">
+                <label class="field-label" for="application-status">
+                  Status
+                </label>
+                <select class="input" id="application-status" name="statusId" required>
+                  {statuses.map((status) => (
+                    <option value={status.id} selected={status.id === values?.statusId}>
+                      {status.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="application-when">
+                  When
+                </label>
+                <input
+                  class="input"
+                  id="application-when"
+                  type="datetime-local"
+                  name="occurredAt"
+                  value={values?.occurredAt ?? defaultWhen}
+                  required
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="application-comment">
+                Comment
+              </label>
+              <textarea
+                class="input"
+                id="application-comment"
+                name="comment"
+                rows={3}
+                maxlength={2000}
+              >
+                {values?.comment ?? ""}
+              </textarea>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn">
+                Add update
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </article>
   );
 };

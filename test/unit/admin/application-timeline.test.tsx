@@ -55,6 +55,9 @@ describe("admin application timeline (S1)", () => {
     expect(decode(fragment)).toContain("Sent CV\nAsked about remote");
     expect(fragment).toContain("white-space: pre-wrap");
     expect(fragment).not.toContain("No application updates yet.");
+    expect(fragment.indexOf('class="application-timeline"')).toBeLessThan(
+      fragment.indexOf("<form"),
+    );
 
     const listHtml = await (await s.get("/admin/resumes")).text();
     const headers = tags(tags(listHtml, "thead")[0]?.html ?? "", "th").map((th) => th.text);
