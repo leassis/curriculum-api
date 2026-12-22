@@ -20,7 +20,8 @@ describe("check-architecture", () => {
       "routes/a.ts": 'import { db } from "../db/client.js";\n',
       "admin/b.tsx": 'import { ProfileRepository } from "../repositories/profile.repository.js";\n',
       "middleware/c.ts": 'import type { Db } from "../db/client";\n',
-      "services/ok.ts": 'import { db } from "../db/client.js";\n',
+      "services/ok.ts":
+        'import type { TransactionRunner } from "../repositories/transaction.js";\n',
       "routes/clean.ts": 'import { x } from "../services/x.js";\n',
     });
     const files = checkArchitecture(root)
@@ -98,5 +99,31 @@ describe("check-architecture", () => {
       "src/admin/login/view.tsx",
       "src/admin/profile/view.tsx",
     ]);
+  });
+
+  it("rejects .transaction( calls inside src/repositories/", () => {
+    const root = tree({
+      "repositories/bad.repository.ts":
+        "export class Bad { run() { return this.db.transaction(async () => {}); } }\n",
+      "repositories/ok.repository.ts": "export class Ok { run() { return this.db.select(); } }\n",
+    });
+    const violations = checkArchitecture(root);
+    expect(violations.map((v) => v.file)).toEqual(["src/repositories/bad.repository.ts"]);
+    expect(violations[0]?.message).toMatch(/\.transaction\(/);
+  });
+
+  it("rejects src/services/ and src/security/ importing from src/db/", () => {
+    const root = tree({
+      "services/foo.ts": 'import { db } from "../db/client.js";\n',
+      "security/bar.ts": 'import type { Db } from "../db/client.js";\n',
+      "services/ok.ts":
+        'import type { TransactionRunner } from "../repositories/transaction.js";\n',
+    });
+    const violations = checkArchitecture(root);
+    expect(violations.map((v) => v.file).sort()).toEqual([
+      "src/security/bar.ts",
+      "src/services/foo.ts",
+    ]);
+    expect(violations[0]?.message).toMatch(/src\/db\//);
   });
 });

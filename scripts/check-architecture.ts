@@ -45,6 +45,8 @@ const PLATFORM = /^(@vercel\/|aws-sdk$|@aws-sdk\/)/;
 const PROVIDER_PKG = "@openrouter/ai-sdk-provider";
 const DATA_LAYERS = ["db/", "repositories/"];
 const UI_LAYERS = ["routes/", "admin/", "middleware/", "mcp/"];
+const SERVICE_LAYERS = ["services/", "security/"];
+const REPO_TRANSACTION = /\.transaction\(/;
 /** Admin view files are pure JSX: plain props in, markup out. */
 const VIEW_FILE = /^admin\/(?:.+\/)?(?:view|layout|error-fragment)\.tsx$/;
 const VIEW_FORBIDDEN = ["services/", "repositories/", "security/", "db/", "llm/"];
@@ -57,7 +59,13 @@ export function checkArchitecture(root: string): Violation[] {
   for (const abs of listSources(srcDir)) {
     const file = relative(srcDir, abs).split(sep).join("/");
     const report = (message: string) => violations.push({ file: `src/${file}`, message });
-    for (const imp of importsOf(readFileSync(abs, "utf8"))) {
+    const source = readFileSync(abs, "utf8");
+    if (file.startsWith("repositories/") && REPO_TRANSACTION.test(source)) {
+      report(
+        "calls .transaction(): transaction boundaries belong in services via TransactionRunner",
+      );
+    }
+    for (const imp of importsOf(source)) {
       const spec = imp.specifier;
       if (!spec.startsWith(".")) {
         if (PLATFORM.test(spec)) report(`imports platform package ${spec}`);
@@ -79,6 +87,9 @@ export function checkArchitecture(root: string): Violation[] {
         report(
           `imports ${spec}: admin views must not import services, repositories, security, db or llm`,
         );
+      }
+      if (SERVICE_LAYERS.some((l) => file.startsWith(l)) && target.startsWith("db/")) {
+        report(`imports ${spec}: services and security must not import src/db/ directly`);
       }
       if (target === PROVIDER_FILE && !PROVIDER_IMPORTERS.has(file)) {
         report("imports src/llm/openrouter.ts outside the llm service and the container");

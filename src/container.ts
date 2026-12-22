@@ -106,9 +106,6 @@ export function createContainer(config: ResolvedConfig): Services {
     ),
     tailor: new TailorService(repos.resumes, resumes, profile, settings, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
-    mcpToken: new McpTokenService(
-      repos.mcpTokens,
-      createTransactionRunner(db, (tx) => ({ mcpTokens: new McpTokenRepository(tx) })),
-    ),
+    mcpToken: new McpTokenService(repos.mcpTokens),
   };
 }

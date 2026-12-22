@@ -173,15 +173,11 @@ describe("admin timezone formatting (S4)", () => {
       settings,
       fakeTransactionRunner({ applications: appRepo }),
     );
-    const mcpTokenRepo = new FakeMcpTokenRepo();
     const { app } = createTestApp({
       services: {
         settings,
         applications,
-        mcpToken: new McpTokenService(
-          mcpTokenRepo,
-          fakeTransactionRunner({ mcpTokens: mcpTokenRepo }),
-        ),
+        mcpToken: new McpTokenService(new FakeMcpTokenRepo()),
       },
     });
     const cookie = `curr_admin=${await signSession({ scope: "admin" }, config.sessionSecret, 60)}`;
