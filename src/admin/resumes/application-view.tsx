@@ -43,8 +43,6 @@ export interface ApplicationSectionProps {
 }
 
 const COMMENT_STYLE = "white-space: pre-wrap; overflow-wrap: anywhere; margin: 0;";
-const ENTRY_STYLE =
-  "display: flex; flex-direction: column; gap: 0.375rem; border-top: 1px solid var(--color-line); padding-top: 1rem;";
 
 /** Inline edit form for a single Application Timeline entry. */
 export const ApplicationEditItem = ({
@@ -70,7 +68,7 @@ export const ApplicationEditItem = ({
   const commentValue = values?.comment ?? entry.comment;
   const suffix = entry.id;
   return (
-    <li id={`application-update-${entry.id}`} style={ENTRY_STYLE}>
+    <li id={`application-update-${entry.id}`} class="application-timeline-item">
       {error ? <ErrorFragment message={error} toast /> : null}
       <form
         class="form"
@@ -164,11 +162,8 @@ export const ApplicationSection = ({
       {timeline.length === 0 ? (
         <p class="muted m-0">No application updates yet.</p>
       ) : (
-        <ol
-          class="application-timeline"
-          style="display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 0; list-style: none;"
-        >
-          {timeline.map((entry, idx) =>
+        <ol class="application-timeline">
+          {timeline.map((entry) =>
             editing?.id === entry.id ? (
               <ApplicationEditItem
                 url={url}
@@ -179,12 +174,7 @@ export const ApplicationSection = ({
                 error={editing.error}
               />
             ) : (
-              <li
-                id={`application-update-${entry.id}`}
-                style={
-                  idx === 0 ? "display: flex; flex-direction: column; gap: 0.375rem;" : ENTRY_STYLE
-                }
-              >
+              <li id={`application-update-${entry.id}`} class="application-timeline-item">
                 <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem;">
                   <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem;">
                     <strong>{entry.statusName}</strong>
