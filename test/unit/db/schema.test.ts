@@ -18,10 +18,12 @@ describe("drizzle config", () => {
 });
 
 describe("schema", () => {
-  it("declares ten tables in curriculum_api", () => {
+  it("declares twelve tables in curriculum_api", () => {
     const tables = Object.values(schema).filter((v) => is(v, PgTable));
     expect(tables.map((t) => getTableName(t)).sort()).toEqual([
       "admin_login_attempts",
+      "application_statuses",
+      "application_updates",
       "career_library",
       "mcp_tokens",
       "personal_info",

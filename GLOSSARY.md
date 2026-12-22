@@ -134,6 +134,18 @@ _Avoid_: Contact, hiring manager, recruiter (alone, when the Recruiter Chat's co
 The Owner's free notes on the position of one Tailored Resume. Shown only in the admin editor; never sent to an LLM, printed, downloaded or given to a Recruiter Chat.
 _Avoid_: Comments, remarks, Custom Instructions
 
+**Application Status**:
+A configurable label (name and order) managed in Settings that describes a stage of a job application. Archived statuses stay visible on existing Application Updates and cannot be picked for new ones; statuses are never deleted while referenced. Admin-only; never sent to an LLM, Recruiter Chat, print, download or MCP server.
+_Avoid_: State, stage, pipeline step
+
+**Application Update**:
+One dated entry on a Tailored Resume recording an Application Status, the date and time (`timestamptz`) it occurred, and an optional multiline comment (at most 2000 characters). Admin-only; never sent to an LLM, Recruiter Chat, print, download or MCP server.
+_Avoid_: Log entry, event, note (when the Application Update is meant)
+
+**Application Timeline**:
+The list of Application Updates of one Tailored Resume, ordered by date and time descending, then creation descending. The first entry supplies the resume's current status shown in the resumes list.
+_Avoid_: History log, activity feed
+
 **Additional Information**:
 Facts about the Candidate that are not Career Items (hobbies, preferences, anecdotes), kept on the Profile. Appended as an "Additional information" section to the Career Body sent to the public chat, Recruiter Chats and the tailor when the Career Library has items; rejected at save when it holds a Personal Info Field value or the full name. Never printed, downloaded or stored in a Resume Document.
 _Avoid_: Extra information, bio, about me

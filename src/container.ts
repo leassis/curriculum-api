@@ -2,6 +2,7 @@ import type { ResolvedConfig } from "./config.js";
 import { createDb } from "./db/client.js";
 import { createProvider } from "./llm/openrouter.js";
 import { AdminLoginAttemptRepository } from "./repositories/admin-login-attempt.repository.js";
+import { ApplicationRepository } from "./repositories/application.repository.js";
 import { CareerRepository } from "./repositories/career.repository.js";
 import { McpTokenRepository } from "./repositories/mcp-token.repository.js";
 import { PersonalInfoRepository } from "./repositories/personal-info.repository.js";
@@ -12,6 +13,7 @@ import { ResumeRepository } from "./repositories/resume.repository.js";
 import { SettingsRepository } from "./repositories/settings.repository.js";
 import { AdminAuthService } from "./security/admin-auth.js";
 import { McpTokenService } from "./security/mcp-token.js";
+import { ApplicationService } from "./services/application.service.js";
 import { CareerService } from "./services/career.service.js";
 import { LlmService } from "./services/llm.service.js";
 import { PersonalInfoService } from "./services/personal-info.service.js";
@@ -32,6 +34,7 @@ export interface Services {
   publicChat: PublicChatService;
   recruiterChat: RecruiterChatService;
   resumes: ResumeService;
+  applications: ApplicationService;
   tailor: TailorService;
   adminAuth: AdminAuthService;
   mcpToken: McpTokenService;
@@ -48,6 +51,7 @@ export function createContainer(config: ResolvedConfig): Services {
     publicUsage: new PublicUsageRepository(db),
     recruiterChats: new RecruiterChatRepository(db),
     resumes: new ResumeRepository(db),
+    applications: new ApplicationRepository(db),
     loginAttempts: new AdminLoginAttemptRepository(db),
     mcpTokens: new McpTokenRepository(db),
   };
@@ -79,6 +83,7 @@ export function createContainer(config: ResolvedConfig): Services {
       career,
     ),
     resumes,
+    applications: new ApplicationService(repos.applications, settings),
     tailor: new TailorService(repos.resumes, resumes, profile, settings, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
     mcpToken: new McpTokenService(repos.mcpTokens),

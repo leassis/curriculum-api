@@ -8,8 +8,17 @@
  * Compiled by `pnpm build:js` into `src/admin/static/resumes-js.generated.ts`.
  */
 import "../career/client";
-import { swapErrorsInto } from "../static/htmx-client";
+import { type BeforeSwapEvent, swapErrorsInto } from "../static/htmx-client";
 import { answersLine, customLine } from "./confirm-text";
+
+// Let 400 validation fragments for the Application section swap back into it directly.
+document.addEventListener("htmx:beforeSwap", (e) => {
+  const { detail } = e as BeforeSwapEvent;
+  if (detail.xhr.status === 400 && detail.target.id === "application-section") {
+    detail.shouldSwap = true;
+    detail.isError = false;
+  }
+});
 
 swapErrorsInto("editor-status");
 

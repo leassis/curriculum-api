@@ -2,6 +2,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import type { CurriculumApiConfig } from "../../src/config";
 import type { ModelFactory } from "../../src/llm/openrouter";
 import { signSession } from "../../src/security/session";
+import { ApplicationService } from "../../src/services/application.service";
 import { CareerService } from "../../src/services/career.service";
 import { LlmService } from "../../src/services/llm.service";
 import { PersonalInfoService } from "../../src/services/personal-info.service";
@@ -10,6 +11,7 @@ import { ResumeService } from "../../src/services/resume.service";
 import { SettingsService } from "../../src/services/settings.service";
 import { TailorService } from "../../src/services/tailor.service";
 import { storedAnalysis } from "./analysis";
+import { FakeApplicationRepo } from "./application.fake";
 import { sampleLibrary, sampleReplyV2 } from "./career";
 import { resolvedConfig, TEST_PII_KEY } from "./config";
 import { FakeCareerRepo } from "./fakes/career.fake";
@@ -86,6 +88,8 @@ export async function resumeSetup(
     undefined,
     logger,
   );
+  const applicationRepo = new FakeApplicationRepo((id) => repo.rows.some((r) => r.id === id));
+  const applications = new ApplicationService(applicationRepo, settings);
   const tailor = new TailorService(
     repo,
     resumes,
@@ -108,6 +112,8 @@ export async function resumeSetup(
     profileRepo,
     llm,
     resumes,
+    applications,
+    applicationRepo,
     tailor,
     career,
     careerRepo,
@@ -124,6 +130,7 @@ export async function resumeApp(opts: Parameters<typeof resumeSetup>[0] = {}) {
     config: opts.config,
     services: {
       resumes: setup.resumes,
+      applications: setup.applications,
       career: setup.career,
       profile: setup.profile,
       personalInfo: setup.personalInfo,

@@ -1,4 +1,5 @@
 import type { LimitName, ResolvedConfig } from "../config.js";
+import { resolveTimeZone } from "../lib/timezone.js";
 import { isReasoningEffort, REASONING_EFFORTS, type ReasoningEffort } from "../llm/reasoning.js";
 import type { SettingsRepo } from "../repositories/settings.repository.js";
 import { MAX_YEAR, MIN_YEAR } from "./career/item.js";
@@ -17,6 +18,7 @@ import {
   type PageSize,
   reasoningKey,
   SETTINGS_KEYS,
+  TIMEZONE_KEY,
   temperatureKey,
 } from "./settings-keys.js";
 
@@ -80,6 +82,11 @@ export class SettingsService {
   async pageSize(): Promise<PageSize> {
     const override = await this.repo.get(PAGE_SIZE_KEY);
     return PAGE_SIZES.find((p) => p === override) ?? "A4";
+  }
+
+  /** Configured admin timezone, falling back to `UTC` when unset or rejected by `Intl`. */
+  async timezone(): Promise<string> {
+    return resolveTimeZone(await this.repo.get(TIMEZONE_KEY));
   }
 
   /** Year up to which an ended role goes to Early Career; null when the Owner turned it off. */

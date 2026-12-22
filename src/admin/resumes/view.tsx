@@ -1,4 +1,5 @@
 import type { Child } from "hono/jsx";
+import { formatDate } from "../../lib/timezone.js";
 import { type CardView, CareerCards, type FormView, type RowView } from "../career/view.js";
 import { Icon } from "../icons.js";
 import { Layout, PageHeader } from "../layout.js";
@@ -12,6 +13,7 @@ import {
   tabHref,
 } from "./actions.js";
 import { type AnalysisView, JobAnalysisPanel, NoAnalysis } from "./analysis-view.js";
+import { ApplicationSection, type ApplicationSectionProps } from "./application-view.js";
 import { answersLine, fillConfirm, regenerateTemplate } from "./confirm-text.js";
 import { JobDetailsPanel } from "./details-view.js";
 import { answeredCount, QuestionsPanel, type QuestionView } from "./questions-view.js";
@@ -39,6 +41,8 @@ export interface ResumeView {
   invalid: boolean;
   /** The last assessment's score (0-100); null or absent when not assessed yet. */
   score?: number | null;
+  /** The most recent Application Update's status and date; null or absent when none exist. */
+  currentStatus?: { name: string; occurredAt: Date } | null;
 }
 
 /** The last generation's assessment, with the band label already resolved by the route. */
@@ -66,7 +70,7 @@ export interface HeaderOption {
   label: string;
 }
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = (d: Date, timezone = "UTC") => formatDate(d, timezone);
 
 /** A rounded track filled to the score, then the score as a percentage; a muted dash when not assessed. */
 export const ScoreBar = ({ score }: { score: number | null | undefined }) => {
@@ -91,7 +95,15 @@ export const ScoreBar = ({ score }: { score: number | null | undefined }) => {
   );
 };
 
-const ResumeRow = ({ basePath, resume }: { basePath: string; resume: ResumeView }) => {
+const ResumeRow = ({
+  basePath,
+  resume,
+  timezone = "UTC",
+}: {
+  basePath: string;
+  resume: ResumeView;
+  timezone?: string;
+}) => {
   const url = `${basePath}/admin/resumes/${resume.id}`;
   return (
     <tr>
@@ -103,7 +115,20 @@ const ResumeRow = ({ basePath, resume }: { basePath: string; resume: ResumeView 
       <td data-label="Company">{resume.company ?? ""}</td>
       <td data-label="Recruiter">{resume.recruiterName}</td>
       <td data-label="Updated" class="muted">
-        {day(resume.updatedAt)}
+        {day(resume.updatedAt, timezone)}
+      </td>
+      <td data-label="Status">
+        {resume.currentStatus ? (
+          <span>
+            <span class="font-medium">{resume.currentStatus.name}</span>{" "}
+            <span class="mono muted text-sm">{day(resume.currentStatus.occurredAt, timezone)}</span>
+          </span>
+        ) : (
+          <span class="muted">
+            <span aria-hidden="true">—</span>
+            <span class="sr-only">No status</span>
+          </span>
+        )}
       </td>
       <td data-label="Score">
         <ScoreBar score={resume.score} />
@@ -131,11 +156,13 @@ export const ResumesPage = ({
   faviconUrl,
   resumes,
   options,
+  timezone = "UTC",
 }: {
   basePath: string;
   faviconUrl?: string;
   resumes: ResumeView[];
   options: HeaderOption[];
+  timezone?: string;
 }) => (
   <Layout title="Resumes" basePath={basePath} faviconUrl={faviconUrl} section="resumes">
     <PageHeader
@@ -154,6 +181,7 @@ export const ResumesPage = ({
               <th>Company</th>
               <th>Recruiter</th>
               <th>Updated</th>
+              <th>Status</th>
               <th>Score</th>
               <th>
                 <span class="sr-only">Actions</span>
@@ -162,7 +190,7 @@ export const ResumesPage = ({
           </thead>
           <tbody>
             {resumes.map((resume) => (
-              <ResumeRow basePath={basePath} resume={resume} />
+              <ResumeRow basePath={basePath} resume={resume} timezone={timezone} />
             ))}
           </tbody>
         </table>
@@ -300,11 +328,13 @@ const ResumeHeader = ({
   resume,
   assessment,
   ask,
+  timezone = "UTC",
 }: {
   url: string;
   resume: ResumeView;
   assessment: AssessmentView | null;
   ask: Ask;
+  timezone?: string;
 }) => {
   const hasDocument = resume.document !== null;
   return (
@@ -351,7 +381,7 @@ const ResumeHeader = ({
           <GenerateIndicator />
           <span class="generate-meta-idle">
             {hasDocument
-              ? `Updated ${day(resume.updatedAt)}${resume.model ? ` · ${resume.model}` : ""}`
+              ? `Updated ${day(resume.updatedAt, timezone)}${resume.model ? ` · ${resume.model}` : ""}`
               : "Not generated yet"}
           </span>
         </span>
@@ -852,6 +882,8 @@ export interface EditorProps {
   tab?: TabId;
   /** The Job analysis requirement filter. */
   reqFilter?: ReqFilter;
+  /** Admin timezone for displaying dates. */
+  timezone?: string;
 }
 
 /** The whole resume editor: header, tabs and every panel; generate and analyze swap all of it. */
@@ -872,7 +904,13 @@ export const Editor = (p: EditorProps) => {
   };
   return (
     <div id="editor" class="editor" data-tab={tab}>
-      <ResumeHeader url={url} resume={resume} assessment={assessment} ask={ask} />
+      <ResumeHeader
+        url={url}
+        resume={resume}
+        assessment={assessment}
+        ask={ask}
+        timezone={p.timezone}
+      />
       <p id="editor-status" class="status" role="status">
         {p.error && <span class="text-danger">{p.error}</span>}
         {p.generated && <span data-toast="success">Resume generated</span>}
@@ -926,12 +964,15 @@ export const Editor = (p: EditorProps) => {
   );
 };
 
-export const EditorPage = (p: EditorProps & { faviconUrl?: string }) => (
+export const EditorPage = (
+  p: EditorProps & { faviconUrl?: string; application?: ApplicationSectionProps },
+) => (
   <Layout title={p.resume.title} basePath={p.basePath} faviconUrl={p.faviconUrl} section="resumes">
     <a class="back-link" href={`${p.basePath}/admin/resumes`}>
       ← Resumes
     </a>
     <script src={`${p.basePath}/admin/resumes/editor.js`} />
     <Editor {...p} />
+    {p.application ? <ApplicationSection {...p.application} /> : null}
   </Layout>
 );

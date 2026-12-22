@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import type { Env } from "../../env.js";
+import { formatDateTimeInput } from "../../lib/timezone.js";
 import { type CareerItem, KINDS, type Kind } from "../../services/career/item.js";
 import { leftOut } from "../../services/career/ops.js";
 import { LlmUnavailableError, NotFoundError, ValidationError } from "../../services/errors.js";
@@ -15,6 +16,11 @@ import { ErrorFragment } from "../error-fragment.js";
 import { EDITOR_JS } from "../static/resumes-js.generated.js";
 import { reqFilterFrom, type TabId, tabFrom } from "./actions.js";
 import type { AnalysisView } from "./analysis-view.js";
+import {
+  type ApplicationFormValues,
+  ApplicationSection,
+  type ApplicationSectionProps,
+} from "./application-view.js";
 import { Editor, EditorPage, ResumeCards, ResumesPage } from "./view.js";
 
 const ANSWER_PREFIX = "answer.";
@@ -40,19 +46,32 @@ type Fields = Record<string, string>;
 /** Mounted at `/admin`. */
 export const resumesRouter = new Hono<Env>();
 
-resumesRouter.get("/resumes", async (c) =>
-  c.html(
+resumesRouter.get("/resumes", async (c) => {
+  const list = await c.var.services.resumes.list();
+  const [statuses, timezone, options] = await Promise.all([
+    c.var.services.applications.currentStatuses(list.map((r) => r.id)),
+    c.var.services.settings.timezone(),
+    c.var.services.resumes.headerOptions(),
+  ]);
+  return c.html(
     ResumesPage({
       basePath: c.var.config.basePath,
       faviconUrl: c.var.config.faviconUrl,
-      resumes: (await c.var.services.resumes.list()).map((resume) => ({
-        ...resume,
-        score: resume.assessment?.score ?? null,
-      })),
-      options: await c.var.services.resumes.headerOptions(),
+      resumes: list.map((resume) => {
+        const current = statuses.get(resume.id);
+        return {
+          ...resume,
+          score: resume.assessment?.score ?? null,
+          currentStatus: current
+            ? { name: current.statusName, occurredAt: current.occurredAt }
+            : null,
+        };
+      }),
+      options,
+      timezone,
     }),
-  ),
-);
+  );
+});
 
 resumesRouter.post("/resumes", async (c) => {
   const body = await c.req.parseBody({ all: true });
@@ -149,6 +168,7 @@ async function editor(c: Ctx, resume: Resume) {
       leftOut(library, items).filter((i) => i.kind !== "skill_group"),
     ),
     options: await c.var.services.resumes.headerOptions(),
+    timezone: await c.var.services.settings.timezone(),
     analysis: stored ? analysisView(stored.analysis, library) : null,
     questions: stored
       ? stored.analysis.questions.map((q) => ({
@@ -197,17 +217,69 @@ function currentTab(c: Ctx, fallback: TabId): TabId {
   }
 }
 
+async function applicationProps(
+  c: Ctx,
+  resumeId: string,
+  extra: { values?: ApplicationFormValues; error?: string } = {},
+): Promise<ApplicationSectionProps> {
+  const [statuses, timeline, timezone] = await Promise.all([
+    c.var.services.applications.activeStatuses(),
+    c.var.services.applications.timeline(resumeId),
+    c.var.services.settings.timezone(),
+  ]);
+  return {
+    url: `${c.var.config.basePath}/admin/resumes/${resumeId}`,
+    statuses: statuses.map((s) => ({ id: s.id, name: s.name })),
+    timeline: timeline.map((e) => ({
+      id: e.id,
+      statusId: e.statusId,
+      statusName: e.statusName,
+      statusArchived: e.statusArchivedAt !== null,
+      occurredAt: e.occurredAt,
+      comment: e.comment,
+    })),
+    timezone,
+    defaultWhen: formatDateTimeInput(new Date(), timezone),
+    ...extra,
+  };
+}
+
 resumesRouter.get("/resumes/:id", async (c) => {
-  const resume = await c.var.services.resumes.get(c.req.param("id"));
+  const id = c.req.param("id");
+  const resume = await c.var.services.resumes.get(id);
+  const [props, application] = await Promise.all([editor(c, resume), applicationProps(c, id)]);
   return c.html(
     EditorPage({
-      ...(await editor(c, resume)),
+      ...props,
+      application,
       faviconUrl: c.var.config.faviconUrl,
       error: createError(c.req.query("error")),
       tab: tabFrom(c.req.query("tab")),
       reqFilter: reqFilterFrom(c.req.query("req")),
     }),
   );
+});
+
+resumesRouter.post("/resumes/:id/application", async (c) => {
+  const id = c.req.param("id");
+  const body = await fields(c);
+  const values: ApplicationFormValues = {
+    statusId: text(body.statusId),
+    occurredAt: text(body.occurredAt),
+    comment: text(body.comment),
+  };
+  try {
+    await c.var.services.applications.add(id, values);
+    return c.html(ApplicationSection(await applicationProps(c, id)));
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return c.html(
+        ApplicationSection(await applicationProps(c, id, { values, error: error.message })),
+        400,
+      );
+    }
+    throw error;
+  }
 });
 
 resumesRouter.post("/resumes/:id/generate", async (c) => {

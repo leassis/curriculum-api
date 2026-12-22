@@ -1,0 +1,112 @@
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import type { Db } from "../db/client.js";
+import { applicationStatuses, applicationUpdates, tailoredResumes } from "../db/schema.js";
+
+export type ApplicationStatusRow = typeof applicationStatuses.$inferSelect;
+export type ApplicationUpdateRow = typeof applicationUpdates.$inferSelect;
+
+export interface ApplicationTimelineEntry {
+  id: string;
+  resumeId: string;
+  statusId: string;
+  statusName: string;
+  statusArchivedAt: Date | null;
+  occurredAt: Date;
+  comment: string;
+  createdAt: Date;
+}
+
+export interface CurrentApplicationStatus {
+  resumeId: string;
+  statusId: string;
+  statusName: string;
+  occurredAt: Date;
+}
+
+export interface ApplicationUpdateInsert {
+  resumeId: string;
+  statusId: string;
+  occurredAt: Date;
+  comment: string;
+}
+
+export interface ApplicationRepo {
+  listStatuses(): Promise<ApplicationStatusRow[]>;
+  findStatus(id: string): Promise<ApplicationStatusRow | null>;
+  resumeExists(resumeId: string): Promise<boolean>;
+  timeline(resumeId: string): Promise<ApplicationTimelineEntry[]>;
+  currentStatuses(resumeIds?: string[]): Promise<Map<string, CurrentApplicationStatus>>;
+  insertUpdate(input: ApplicationUpdateInsert): Promise<ApplicationUpdateRow>;
+}
+
+export class ApplicationRepository implements ApplicationRepo {
+  constructor(private readonly db: Db) {}
+
+  listStatuses(): Promise<ApplicationStatusRow[]> {
+    return this.db
+      .select()
+      .from(applicationStatuses)
+      .orderBy(asc(applicationStatuses.sortOrder), asc(applicationStatuses.createdAt));
+  }
+
+  async findStatus(id: string): Promise<ApplicationStatusRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(applicationStatuses)
+      .where(eq(applicationStatuses.id, id));
+    return row ?? null;
+  }
+
+  async resumeExists(resumeId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: tailoredResumes.id })
+      .from(tailoredResumes)
+      .where(eq(tailoredResumes.id, resumeId));
+    return row !== undefined;
+  }
+
+  timeline(resumeId: string): Promise<ApplicationTimelineEntry[]> {
+    return this.db
+      .select({
+        id: applicationUpdates.id,
+        resumeId: applicationUpdates.resumeId,
+        statusId: applicationUpdates.statusId,
+        statusName: applicationStatuses.name,
+        statusArchivedAt: applicationStatuses.archivedAt,
+        occurredAt: applicationUpdates.occurredAt,
+        comment: applicationUpdates.comment,
+        createdAt: applicationUpdates.createdAt,
+      })
+      .from(applicationUpdates)
+      .innerJoin(applicationStatuses, eq(applicationUpdates.statusId, applicationStatuses.id))
+      .where(eq(applicationUpdates.resumeId, resumeId))
+      .orderBy(desc(applicationUpdates.occurredAt), desc(applicationUpdates.createdAt));
+  }
+
+  async currentStatuses(resumeIds?: string[]): Promise<Map<string, CurrentApplicationStatus>> {
+    const result = new Map<string, CurrentApplicationStatus>();
+    if (resumeIds && resumeIds.length === 0) return result;
+    const rows = await this.db
+      .selectDistinctOn([applicationUpdates.resumeId], {
+        resumeId: applicationUpdates.resumeId,
+        statusId: applicationUpdates.statusId,
+        statusName: applicationStatuses.name,
+        occurredAt: applicationUpdates.occurredAt,
+      })
+      .from(applicationUpdates)
+      .innerJoin(applicationStatuses, eq(applicationUpdates.statusId, applicationStatuses.id))
+      .where(resumeIds ? inArray(applicationUpdates.resumeId, resumeIds) : undefined)
+      .orderBy(
+        applicationUpdates.resumeId,
+        desc(applicationUpdates.occurredAt),
+        desc(applicationUpdates.createdAt),
+      );
+    for (const row of rows) result.set(row.resumeId, row);
+    return result;
+  }
+
+  async insertUpdate(input: ApplicationUpdateInsert): Promise<ApplicationUpdateRow> {
+    const [created] = await this.db.insert(applicationUpdates).values(input).returning();
+    return created as ApplicationUpdateRow;
+  }
+}

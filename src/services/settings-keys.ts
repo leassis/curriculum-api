@@ -20,6 +20,7 @@ export const PAGE_SIZES = ["A4", "Letter"] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 
 export const PAGE_SIZE_KEY = "print.pageSize";
+export const TIMEZONE_KEY = "admin.timezone";
 
 export const EARLY_CAREER_YEAR_KEY = "resume.earlyCareerYear";
 export const OLDER_ROLE_BULLETS_KEY = "resume.olderRoleBullets";
