@@ -134,3 +134,112 @@ describe("ApplicationService (S1)", () => {
     }
   });
 });
+
+describe("ApplicationService (S2)", () => {
+  it("edits an entry, re-orders the timeline, and removes an entry (criteria 11, 13)", async () => {
+    const { service, statusId } = setup();
+    const first = await service.add(RESUME_ID, {
+      statusId: statusId("Applied"),
+      occurredAt: "2026-12-10T09:00",
+      comment: "Initial",
+    });
+    const entryId = first[0]?.id;
+    if (!entryId) throw new Error("missing entry");
+    await service.add(RESUME_ID, {
+      statusId: statusId("Interview scheduled"),
+      occurredAt: "2026-12-15T10:00",
+      comment: "Call",
+    });
+
+    const edited = await service.update(RESUME_ID, entryId, {
+      statusId: statusId("Offer"),
+      occurredAt: "2026-12-20T12:00",
+      comment: "Updated note",
+    });
+    expect(edited.map((e) => [e.statusName, e.comment])).toEqual([
+      ["Offer", "Updated note"],
+      ["Interview scheduled", "Call"],
+    ]);
+
+    const afterDelete = await service.remove(RESUME_ID, entryId);
+    expect(afterDelete.map((e) => e.statusName)).toEqual(["Interview scheduled"]);
+  });
+
+  it("allows keeping the entry's own archived status while rejecting a different archived status (criterion 12)", async () => {
+    const { service, repo, statusId } = setup();
+    const offer = repo.statuses.find((s) => s.name === "Offer");
+    const withdrawn = repo.statuses.find((s) => s.name === "Withdrawn");
+    if (!offer || !withdrawn) throw new Error("missing statuses");
+
+    const [entry] = await service.add(RESUME_ID, {
+      statusId: offer.id,
+      occurredAt: "2026-12-10T09:00",
+      comment: "Original",
+    });
+    if (!entry) throw new Error("missing entry");
+    offer.archivedAt = new Date("2026-12-11T00:00:00Z");
+    withdrawn.archivedAt = new Date("2026-12-11T00:00:00Z");
+
+    const saved = await service.update(RESUME_ID, entry.id, {
+      statusId: offer.id,
+      occurredAt: "2026-12-10T09:00",
+      comment: "Still offer",
+    });
+    expect(saved[0]).toMatchObject({ statusName: "Offer", comment: "Still offer" });
+
+    const err = await service
+      .update(RESUME_ID, entry.id, {
+        statusId: withdrawn.id,
+        occurredAt: "2026-12-10T09:00",
+        comment: "Switch archived",
+      })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).message).toContain("statusId");
+    expect(statusId("Applied")).toBeTruthy();
+  });
+
+  it("preserves the stored instant when the wall-clock value is unchanged in the repeated DST hour (criterion 28)", async () => {
+    const { service, repo, statusId } = setup({ "admin.timezone": "Europe/Madrid" });
+    const [entry] = await service.add(RESUME_ID, {
+      statusId: statusId("Applied"),
+      occurredAt: "2026-10-25T02:30",
+      comment: "Initial",
+    });
+    if (!entry) throw new Error("missing entry");
+    const row = repo.updates.find((u) => u.id === entry.id);
+    if (!row) throw new Error("missing stored row");
+    row.occurredAt = new Date("2026-10-25T01:30:00.000Z");
+
+    const updated = await service.update(RESUME_ID, entry.id, {
+      statusId: statusId("Applied"),
+      occurredAt: "2026-10-25T02:30",
+      comment: "Edited comment only",
+    });
+    expect(updated[0]?.occurredAt.toISOString()).toBe("2026-10-25T01:30:00.000Z");
+    expect(updated[0]?.comment).toBe("Edited comment only");
+  });
+
+  it("answers NotFoundError when an update id belongs to a different resume (criterion 14)", async () => {
+    const { service, resumes, statusId } = setup();
+    const otherResume = "00000000-0000-4000-8000-0000000000a2";
+    resumes.add(otherResume);
+    const [entry] = await service.add(RESUME_ID, {
+      statusId: statusId("Applied"),
+      occurredAt: "2026-12-10T09:00",
+    });
+    if (!entry) throw new Error("missing entry");
+
+    await expect(service.requireUpdate(otherResume, entry.id)).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    await expect(
+      service.update(otherResume, entry.id, {
+        statusId: statusId("Offer"),
+        occurredAt: "2026-12-11T09:00",
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.remove(otherResume, entry.id)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await service.timeline(RESUME_ID)).toHaveLength(1);
+  });
+});

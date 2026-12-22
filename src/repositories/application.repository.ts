@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { applicationStatuses, applicationUpdates, tailoredResumes } from "../db/schema.js";
 
@@ -30,6 +30,12 @@ export interface ApplicationUpdateInsert {
   comment: string;
 }
 
+export interface ApplicationUpdatePatch {
+  statusId: string;
+  occurredAt: Date;
+  comment: string;
+}
+
 export interface ApplicationRepo {
   listStatuses(): Promise<ApplicationStatusRow[]>;
   findStatus(id: string): Promise<ApplicationStatusRow | null>;
@@ -37,6 +43,13 @@ export interface ApplicationRepo {
   timeline(resumeId: string): Promise<ApplicationTimelineEntry[]>;
   currentStatuses(resumeIds?: string[]): Promise<Map<string, CurrentApplicationStatus>>;
   insertUpdate(input: ApplicationUpdateInsert): Promise<ApplicationUpdateRow>;
+  findUpdate(resumeId: string, updateId: string): Promise<ApplicationUpdateRow | null>;
+  updateUpdate(
+    resumeId: string,
+    updateId: string,
+    patch: ApplicationUpdatePatch,
+  ): Promise<ApplicationUpdateRow | null>;
+  deleteUpdate(resumeId: string, updateId: string): Promise<boolean>;
 }
 
 export class ApplicationRepository implements ApplicationRepo {
@@ -108,5 +121,34 @@ export class ApplicationRepository implements ApplicationRepo {
   async insertUpdate(input: ApplicationUpdateInsert): Promise<ApplicationUpdateRow> {
     const [created] = await this.db.insert(applicationUpdates).values(input).returning();
     return created as ApplicationUpdateRow;
+  }
+
+  async findUpdate(resumeId: string, updateId: string): Promise<ApplicationUpdateRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(applicationUpdates)
+      .where(and(eq(applicationUpdates.id, updateId), eq(applicationUpdates.resumeId, resumeId)));
+    return row ?? null;
+  }
+
+  async updateUpdate(
+    resumeId: string,
+    updateId: string,
+    patch: ApplicationUpdatePatch,
+  ): Promise<ApplicationUpdateRow | null> {
+    const [row] = await this.db
+      .update(applicationUpdates)
+      .set(patch)
+      .where(and(eq(applicationUpdates.id, updateId), eq(applicationUpdates.resumeId, resumeId)))
+      .returning();
+    return row ?? null;
+  }
+
+  async deleteUpdate(resumeId: string, updateId: string): Promise<boolean> {
+    const rows = await this.db
+      .delete(applicationUpdates)
+      .where(and(eq(applicationUpdates.id, updateId), eq(applicationUpdates.resumeId, resumeId)))
+      .returning({ id: applicationUpdates.id });
+    return rows.length > 0;
   }
 }

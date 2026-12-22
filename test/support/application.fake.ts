@@ -4,6 +4,7 @@ import type {
   ApplicationStatusRow,
   ApplicationTimelineEntry,
   ApplicationUpdateInsert,
+  ApplicationUpdatePatch,
   ApplicationUpdateRow,
   CurrentApplicationStatus,
 } from "../../src/repositories/application.repository";
@@ -105,5 +106,29 @@ export class FakeApplicationRepo implements ApplicationRepo {
     };
     this.updates.push(row);
     return row;
+  }
+
+  async findUpdate(resumeId: string, updateId: string): Promise<ApplicationUpdateRow | null> {
+    return this.updates.find((u) => u.id === updateId && u.resumeId === resumeId) ?? null;
+  }
+
+  async updateUpdate(
+    resumeId: string,
+    updateId: string,
+    patch: ApplicationUpdatePatch,
+  ): Promise<ApplicationUpdateRow | null> {
+    const row = this.updates.find((u) => u.id === updateId && u.resumeId === resumeId);
+    if (!row) return null;
+    row.statusId = patch.statusId;
+    row.occurredAt = patch.occurredAt;
+    row.comment = patch.comment;
+    return row;
+  }
+
+  async deleteUpdate(resumeId: string, updateId: string): Promise<boolean> {
+    const idx = this.updates.findIndex((u) => u.id === updateId && u.resumeId === resumeId);
+    if (idx === -1) return false;
+    this.updates.splice(idx, 1);
+    return true;
   }
 }

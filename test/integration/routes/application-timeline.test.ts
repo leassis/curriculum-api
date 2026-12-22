@@ -117,6 +117,12 @@ async function setup() {
       body: new URLSearchParams(fields).toString(),
     });
   const get = (path: string) => rebuilt.app.request(path, { headers: { cookie } });
+  const put = (path: string, fields: Record<string, string>) =>
+    rebuilt.app.request(path, {
+      method: "PUT",
+      headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields).toString(),
+    });
   const del = (path: string) =>
     rebuilt.app.request(path, { method: "DELETE", headers: { cookie } });
   return {
@@ -129,6 +135,7 @@ async function setup() {
     recruiterChat,
     form,
     get,
+    put,
     del,
   };
 }
@@ -263,5 +270,50 @@ describe("application timeline integration (S1)", () => {
       .from(applicationUpdates)
       .where(eq(applicationUpdates.resumeId, resume.id));
     expect(stored[0]?.comment).toBe(COMMENT_MARKER);
+  });
+
+  it("edits, re-orders, deletes updates, falls back on list Status and enforces cross-resume 404 (criteria 11, 13, 14)", async () => {
+    const s = await setup();
+    const r1 = await s.resumes.create({ title: "Target Role", jobDescription: "JD" });
+    const r2 = await s.resumes.create({ title: "Other Role", jobDescription: "JD" });
+    const statuses = await s.applications.activeStatuses();
+    const applied = statuses.find((st) => st.name === "Applied");
+    const offer = statuses.find((st) => st.name === "Offer");
+    if (!applied || !offer) throw new Error("missing statuses");
+
+    const [older] = await s.applications.add(r1.id, {
+      statusId: applied.id,
+      occurredAt: "2026-12-10T09:00",
+      comment: "Applied",
+    });
+    const [newer] = await s.applications.add(r1.id, {
+      statusId: offer.id,
+      occurredAt: "2026-12-15T10:00",
+      comment: "Offer",
+    });
+    if (!older || !newer) throw new Error("missing updates");
+
+    expect((await s.get(`/admin/resumes/${r2.id}/application/${newer.id}/edit`)).status).toBe(404);
+    expect(
+      (
+        await s.put(`/admin/resumes/${r2.id}/application/${newer.id}`, {
+          statusId: applied.id,
+          occurredAt: "2026-12-20T10:00",
+        })
+      ).status,
+    ).toBe(404);
+    expect((await s.del(`/admin/resumes/${r2.id}/application/${newer.id}`)).status).toBe(404);
+
+    expect((await s.del(`/admin/resumes/${r1.id}/application/${newer.id}`)).status).toBe(200);
+    const list1 = await (await s.get("/admin/resumes")).text();
+    expect(list1).toContain("Applied");
+    expect(list1).not.toContain("Offer");
+
+    expect((await s.del(`/admin/resumes/${r1.id}/application/${older.id}`)).status).toBe(200);
+    const list2 = await (await s.get("/admin/resumes")).text();
+    const row = tags(tags(list2, "tbody")[0]?.html ?? "", "tr").find((tr) =>
+      tr.text.includes("Target Role"),
+    );
+    expect(row?.text).toContain("—");
   });
 });

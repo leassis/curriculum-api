@@ -1,4 +1,4 @@
-import { wallClockToInstant } from "../lib/timezone.js";
+import { matchesStoredMinute, wallClockToInstant } from "../lib/timezone.js";
 import type {
   ApplicationRepo,
   ApplicationStatusRow,
@@ -66,11 +66,51 @@ export class ApplicationService {
 
   async add(resumeId: string, input: ApplicationUpdateInput): Promise<ApplicationTimelineEntry[]> {
     await this.requireResume(resumeId);
-    const statusId = await this.checkActiveStatus(input.statusId);
+    const statusId = await this.checkStatus(input.statusId);
     const timezone = await this.settings.timezone();
     const occurredAt = this.parseOccurredAt(input.occurredAt, timezone);
     const comment = normalizeComment(input.comment);
     await this.repo.insertUpdate({ resumeId, statusId, occurredAt, comment });
+    return this.repo.timeline(resumeId);
+  }
+
+  async requireUpdate(resumeId: string, updateId: string): Promise<ApplicationTimelineEntry> {
+    const list = await this.timeline(resumeId);
+    const found = UUID.test(updateId) ? list.find((e) => e.id === updateId) : undefined;
+    if (!found) throw new NotFoundError("Application Update not found");
+    return found;
+  }
+
+  async update(
+    resumeId: string,
+    updateId: string,
+    input: ApplicationUpdateInput,
+  ): Promise<ApplicationTimelineEntry[]> {
+    const existing =
+      UUID.test(resumeId) && UUID.test(updateId)
+        ? await this.repo.findUpdate(resumeId, updateId)
+        : null;
+    if (!existing) throw new NotFoundError("Application Update not found");
+    const statusId = await this.checkStatus(input.statusId, existing.statusId);
+    const timezone = await this.settings.timezone();
+    const rawWhen = (input.occurredAt ?? "").trim();
+    const occurredAt = matchesStoredMinute(rawWhen, existing.occurredAt, timezone)
+      ? existing.occurredAt
+      : this.parseOccurredAt(rawWhen, timezone);
+    const comment = normalizeComment(input.comment);
+    const updated = await this.repo.updateUpdate(resumeId, updateId, {
+      statusId,
+      occurredAt,
+      comment,
+    });
+    if (!updated) throw new NotFoundError("Application Update not found");
+    return this.repo.timeline(resumeId);
+  }
+
+  async remove(resumeId: string, updateId: string): Promise<ApplicationTimelineEntry[]> {
+    await this.requireResume(resumeId);
+    const deleted = UUID.test(updateId) ? await this.repo.deleteUpdate(resumeId, updateId) : false;
+    if (!deleted) throw new NotFoundError("Application Update not found");
     return this.repo.timeline(resumeId);
   }
 
@@ -80,11 +120,13 @@ export class ApplicationService {
     }
   }
 
-  private async checkActiveStatus(raw: string | undefined): Promise<string> {
+  private async checkStatus(raw: string | undefined, allowedArchivedId?: string): Promise<string> {
     const statusId = (raw ?? "").trim();
     const status = UUID.test(statusId) ? await this.repo.findStatus(statusId) : null;
     if (!status) invalid("statusId", "status not found");
-    if (status.archivedAt !== null) invalid("statusId", "status is archived");
+    if (status.archivedAt !== null && status.id !== allowedArchivedId) {
+      invalid("statusId", "status is archived");
+    }
     return status.id;
   }
 

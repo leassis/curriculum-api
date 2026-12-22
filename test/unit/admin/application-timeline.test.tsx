@@ -86,3 +86,89 @@ describe("admin application timeline (S1)", () => {
     expect(s.applicationRepo.updates).toHaveLength(0);
   });
 });
+
+describe("admin application timeline (S2)", () => {
+  it("loads edit form with archived own status, saves, cancels, and asks confirm on delete (criteria 11-13)", async () => {
+    const s = await resumeApp();
+    await s.settingsRepo.set("admin.timezone", "Europe/Madrid");
+    const resume = await s.resumes.create({ title: "Backend", jobDescription: JD });
+    const applied = s.applicationRepo.statuses.find((st) => st.name === "Applied");
+    const offer = s.applicationRepo.statuses.find((st) => st.name === "Offer");
+    const rejected = s.applicationRepo.statuses.find((st) => st.name === "Rejected");
+    if (!applied || !offer || !rejected) throw new Error("missing statuses");
+
+    const [created] = await s.applications.add(resume.id, {
+      statusId: offer.id,
+      occurredAt: "2026-12-23T00:30",
+      comment: "Initial note",
+    });
+    if (!created) throw new Error("missing entry");
+    offer.archivedAt = new Date("2026-12-24T00:00:00Z");
+    rejected.archivedAt = new Date("2026-12-24T00:00:00Z");
+
+    const sectionHtml = await (await s.get(`/admin/resumes/${resume.id}/application`)).text();
+    expect(sectionHtml).toContain('hx-confirm="Delete this update?"');
+    expect(sectionHtml).toContain("Offer");
+    expect(sectionHtml).not.toContain("Offer (archived)");
+
+    const editRes = await s.get(`/admin/resumes/${resume.id}/application/${created.id}/edit`);
+    expect(editRes.status).toBe(200);
+    const editHtml = await editRes.text();
+    expect(editHtml).toContain("Offer (archived)");
+    expect(editHtml).not.toContain("Rejected (archived)");
+    expect(editHtml).toContain('value="2026-12-23T00:30"');
+    expect(editHtml).toContain("Initial note");
+    expect(editHtml).toContain("Save");
+    expect(editHtml).toContain("Cancel");
+
+    const badPut = await s.put(`/admin/resumes/${resume.id}/application/${created.id}`, {
+      statusId: rejected.id,
+      occurredAt: "2026-12-23T00:30",
+      comment: "Bad status",
+    });
+    expect(badPut.status).toBe(400);
+    const badHtml = await badPut.text();
+    expect(badHtml).toContain("statusId");
+    expect(badHtml).toContain("Offer (archived)");
+
+    const okPut = await s.put(`/admin/resumes/${resume.id}/application/${created.id}`, {
+      statusId: applied.id,
+      occurredAt: "2026-12-24T09:15",
+      comment: "Changed note",
+    });
+    expect(okPut.status).toBe(200);
+    const updatedHtml = await okPut.text();
+    expect(updatedHtml).toContain("Applied");
+    expect(updatedHtml).toContain("2026-12-24 09:15");
+    expect(updatedHtml).toContain("Changed note");
+
+    const delRes = await s.del(`/admin/resumes/${resume.id}/application/${created.id}`);
+    expect(delRes.status).toBe(200);
+    expect(await delRes.text()).toContain("No application updates yet.");
+  });
+
+  it("answers 404 for edit, save and delete on an update belonging to another resume (criterion 14)", async () => {
+    const s = await resumeApp();
+    const r1 = await s.resumes.create({ title: "One", jobDescription: JD });
+    const r2 = await s.resumes.create({ title: "Two", jobDescription: JD });
+    const applied = s.applicationRepo.statuses.find((st) => st.name === "Applied");
+    if (!applied) throw new Error("missing Applied");
+    const [entry] = await s.applications.add(r1.id, {
+      statusId: applied.id,
+      occurredAt: "2026-12-23T00:30",
+    });
+    if (!entry) throw new Error("missing entry");
+
+    expect((await s.get(`/admin/resumes/${r2.id}/application/${entry.id}/edit`)).status).toBe(404);
+    expect(
+      (
+        await s.put(`/admin/resumes/${r2.id}/application/${entry.id}`, {
+          statusId: applied.id,
+          occurredAt: "2026-12-24T00:30",
+        })
+      ).status,
+    ).toBe(404);
+    expect((await s.del(`/admin/resumes/${r2.id}/application/${entry.id}`)).status).toBe(404);
+    expect(s.applicationRepo.updates).toHaveLength(1);
+  });
+});

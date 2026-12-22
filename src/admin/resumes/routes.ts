@@ -17,6 +17,8 @@ import { EDITOR_JS } from "../static/resumes-js.generated.js";
 import { reqFilterFrom, type TabId, tabFrom } from "./actions.js";
 import type { AnalysisView } from "./analysis-view.js";
 import {
+  ApplicationEditItem,
+  type ApplicationEditingState,
   type ApplicationFormValues,
   ApplicationSection,
   type ApplicationSectionProps,
@@ -220,7 +222,7 @@ function currentTab(c: Ctx, fallback: TabId): TabId {
 async function applicationProps(
   c: Ctx,
   resumeId: string,
-  extra: { values?: ApplicationFormValues; error?: string } = {},
+  extra: { values?: ApplicationFormValues; error?: string; editing?: ApplicationEditingState } = {},
 ): Promise<ApplicationSectionProps> {
   const [statuses, timeline, timezone] = await Promise.all([
     c.var.services.applications.activeStatuses(),
@@ -258,6 +260,68 @@ resumesRouter.get("/resumes/:id", async (c) => {
       reqFilter: reqFilterFrom(c.req.query("req")),
     }),
   );
+});
+
+resumesRouter.get("/resumes/:id/application", async (c) =>
+  c.html(ApplicationSection(await applicationProps(c, c.req.param("id")))),
+);
+
+resumesRouter.get("/resumes/:id/application/:updateId/edit", async (c) => {
+  const id = c.req.param("id");
+  const updateId = c.req.param("updateId");
+  const entry = await c.var.services.applications.requireUpdate(id, updateId);
+  const [statuses, timezone] = await Promise.all([
+    c.var.services.applications.activeStatuses(),
+    c.var.services.settings.timezone(),
+  ]);
+  return c.html(
+    ApplicationEditItem({
+      url: `${c.var.config.basePath}/admin/resumes/${id}`,
+      entry: {
+        id: entry.id,
+        statusId: entry.statusId,
+        statusName: entry.statusName,
+        statusArchived: entry.statusArchivedAt !== null,
+        occurredAt: entry.occurredAt,
+        comment: entry.comment,
+      },
+      statuses: statuses.map((s) => ({ id: s.id, name: s.name })),
+      timezone,
+    }),
+  );
+});
+
+resumesRouter.put("/resumes/:id/application/:updateId", async (c) => {
+  const id = c.req.param("id");
+  const updateId = c.req.param("updateId");
+  const body = await fields(c);
+  const values: ApplicationFormValues = {
+    statusId: text(body.statusId),
+    occurredAt: text(body.occurredAt),
+    comment: text(body.comment),
+  };
+  try {
+    await c.var.services.applications.update(id, updateId, values);
+    return c.html(ApplicationSection(await applicationProps(c, id)));
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return c.html(
+        ApplicationSection(
+          await applicationProps(c, id, {
+            editing: { id: updateId, values, error: error.message },
+          }),
+        ),
+        400,
+      );
+    }
+    throw error;
+  }
+});
+
+resumesRouter.delete("/resumes/:id/application/:updateId", async (c) => {
+  const id = c.req.param("id");
+  await c.var.services.applications.remove(id, c.req.param("updateId"));
+  return c.html(ApplicationSection(await applicationProps(c, id)));
 });
 
 resumesRouter.post("/resumes/:id/application", async (c) => {
