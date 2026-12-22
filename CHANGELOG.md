@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.13.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.12.0...curriculum-api-v0.13.0) (2026-12-22)
+
+
+### Features
+
+* **admin:** configure timezone and format all admin dates (S4, criteria 22-28) ([2fe4565](https://github.com/leassis/curriculum-api/commit/2fe4565cf12700334f2f6bff1f8d2034f9085bc3))
+* **applications:** edit and delete timeline entries (S2, criteria 11-14) ([757c39b](https://github.com/leassis/curriculum-api/commit/757c39beef6ed6af1f7171816501744f743066ea))
+* **applications:** record updates and show current status (S1, criteria 2-10) ([55c9238](https://github.com/leassis/curriculum-api/commit/55c9238310ea6e9c121483c79650e2cbe6b97f5e))
+* **applications:** render timeline events before the add-update form ([de6ec67](https://github.com/leassis/curriculum-api/commit/de6ec675e71d352161245b40a9ca83b5a0e9d190))
+* **db:** add application statuses and updates tables (criterion 1) ([acd3c0a](https://github.com/leassis/curriculum-api/commit/acd3c0a525f98d601c3283d2e0dc7bcb9f0b87f9))
+* **resumes:** move Application section into a tab after Job details ([822a2bd](https://github.com/leassis/curriculum-api/commit/822a2bd65d3f18aebc2b359afa725732410d0333))
+* **settings:** manage application statuses (S3, criteria 15-21) ([40d260c](https://github.com/leassis/curriculum-api/commit/40d260cec42246a39e9c7013c9a4b1c8a29fc1c9))
+
+
+### Bug Fixes
+
+* **admin:** wrap long badge and tag text inside cards ([372490f](https://github.com/leassis/curriculum-api/commit/372490fe559fb53bc698c18b0e466a1c9f34b0fd))
+
 ## [0.12.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.11.1...curriculum-api-v0.12.0) (2026-12-21)
 
 
