@@ -299,4 +299,18 @@ describe("SettingsService", () => {
     }
     expect(repo.rows["resume.olderRoleBullets"]).toBe("2");
   });
+
+  it("resolves admin.timezone with UTC fallback and validates via Intl (criteria 22-24)", async () => {
+    const repo = new FakeSettingsRepo();
+    const service = new SettingsService(repo, resolvedConfig());
+    expect(await service.timezone()).toBe("UTC");
+    await service.set("admin.timezone", "Asia/Kolkata");
+    expect(await service.timezone()).toBe("Asia/Kolkata");
+    await expect(service.set("admin.timezone", "Mars/Olympus")).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    expect(repo.rows["admin.timezone"]).toBe("Asia/Kolkata");
+    repo.rows["admin.timezone"] = "Mars/Olympus";
+    expect(await service.timezone()).toBe("UTC");
+  });
 });

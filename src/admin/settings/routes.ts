@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from "../../env.js";
+import { DEFAULT_TIMEZONE, isValidTimeZone, timeZoneOptions } from "../../lib/timezone.js";
 import { REASONING_EFFORTS } from "../../llm/reasoning.js";
 import { ValidationError } from "../../services/errors.js";
 import {
@@ -14,6 +15,7 @@ import {
   PAGE_SIZES,
   reasoningKey,
   SETTINGS_KEYS,
+  TIMEZONE_KEY,
   temperatureKey,
 } from "../../services/settings-keys.js";
 import { type ApplicationStatusesProps, ApplicationStatusesSection } from "./statuses-view.js";
@@ -92,6 +94,14 @@ async function rowsFor(c: { var: Env["Variables"] }, submitted?: Record<string, 
       override: pick(OLDER_ROLE_BULLETS_KEY),
       fallback: "No limit",
     },
+    timezone: (() => {
+      const selected = pick(TIMEZONE_KEY) || DEFAULT_TIMEZONE;
+      return {
+        key: TIMEZONE_KEY,
+        selected,
+        options: timeZoneOptions(selected),
+      };
+    })(),
   };
 }
 
@@ -229,6 +239,9 @@ settingsRouter.post("/settings", async (c) => {
     }
     if (key === PAGE_SIZE_KEY && value !== "" && !PAGE_SIZES.some((p) => p === value)) {
       return reject(`${key} must be A4 or Letter`);
+    }
+    if (key === TIMEZONE_KEY && value !== "" && !isValidTimeZone(value)) {
+      return reject(`${key} must be a valid IANA timezone`);
     }
   }
   try {

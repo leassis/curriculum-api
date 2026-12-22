@@ -1,3 +1,4 @@
+import { matchesStoredMinute, wallClockToInstant } from "../lib/timezone.js";
 import { dataBlock, wrapUserMessages } from "../llm/data-block.js";
 import { redactPii } from "../llm/pii-guard.js";
 import type {
@@ -77,6 +78,25 @@ export const MAX_JOB_DESCRIPTION_CHARS = SHORT_JD_MAX_CHARS;
 const MAX_QUESTIONS_LIMIT = 100;
 const EMPTY_CV = "The Master CV is empty: tell the recruiter there is no career information yet.";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const WALL_CLOCK_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+function parseIsoInstant(raw: string): Date | null {
+  if (!ISO_INSTANT_RE.test(raw)) return null;
+  const year = Number(raw.slice(0, 4));
+  const month = Number(raw.slice(5, 7));
+  const day = Number(raw.slice(8, 10));
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
 
 function invalid(field: string, reason: string): never {
   throw new ValidationError(`${field}: ${reason}`, { [field]: reason });
@@ -166,13 +186,24 @@ export class RecruiterChatService {
     }
     let expiresAt: Date | null = null;
     if (input.expiresAt !== undefined && input.expiresAt.trim() !== "") {
-      expiresAt = new Date(input.expiresAt);
-      if (Number.isNaN(expiresAt.getTime())) invalid("expiresAt", "must be a valid date");
-      // The edit form carries the stored expiry back at minute precision; sending it unchanged is
-      // not a new past date, so an expired chat can be saved without touching its expiry.
-      const unchanged =
-        storedExpiry !== null &&
-        expiresAt.getTime() === Math.floor(storedExpiry.getTime() / 60_000) * 60_000;
+      const rawExpiry = input.expiresAt.trim();
+      let unchanged = false;
+      if (WALL_CLOCK_RE.test(rawExpiry)) {
+        const timezone = await this.settings.timezone();
+        if (matchesStoredMinute(rawExpiry, storedExpiry, timezone) && storedExpiry !== null) {
+          expiresAt = storedExpiry;
+          unchanged = true;
+        } else {
+          expiresAt = wallClockToInstant(rawExpiry, timezone);
+        }
+      } else {
+        expiresAt = parseIsoInstant(rawExpiry);
+        unchanged =
+          expiresAt !== null &&
+          storedExpiry !== null &&
+          expiresAt.getTime() === Math.floor(storedExpiry.getTime() / 60_000) * 60_000;
+      }
+      if (expiresAt === null) invalid("expiresAt", "must be a valid date");
       if (expiresAt.getTime() <= Date.now() && !unchanged) {
         invalid("expiresAt", "must be in the future");
       }

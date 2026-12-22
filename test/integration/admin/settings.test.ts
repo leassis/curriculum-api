@@ -49,4 +49,27 @@ describe("admin settings with database", () => {
     expect((await save("")).status).toBe(303);
     expect(await ask()).toBe("cfg/public");
   });
+
+  it("persists admin.timezone and rejects an invalid zone without storing other keys (criteria 23, 24)", async () => {
+    const config = resolvedConfig({ models: { public: "cfg/public" } });
+    const { app, services } = createTestApp({ config: { models: { public: "cfg/public" } } });
+    const token = await signSession({ scope: "admin" }, config.sessionSecret, 60);
+    const save = (fields: Record<string, string>) =>
+      app.request("/admin/settings", {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `curr_admin=${token}`,
+        },
+        body: new URLSearchParams(fields).toString(),
+      });
+
+    expect((await save({ "admin.timezone": "Europe/Madrid" })).status).toBe(303);
+    expect(await services.settings.timezone()).toBe("Europe/Madrid");
+
+    const bad = await save({ "model.public": "never/saved", "admin.timezone": "Mars/Olympus" });
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).toContain("admin.timezone");
+    expect(await services.settings.overrides()).toEqual({ "admin.timezone": "Europe/Madrid" });
+  });
 });

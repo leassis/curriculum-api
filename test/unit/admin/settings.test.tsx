@@ -34,6 +34,7 @@ const KEYS = [
   "print.pageSize",
   "resume.earlyCareerYear",
   "resume.olderRoleBullets",
+  "admin.timezone",
 ];
 
 function setup(rows: Record<string, string> = {}) {
@@ -374,5 +375,45 @@ describe("admin settings application statuses (S3)", () => {
     ).text();
     expect(archivedHtml).toContain("offer");
     expect((await send("DELETE", `/admin/settings/statuses/${offer.id}`)).status).toBe(404);
+  });
+});
+
+describe("admin settings timezone (S4)", () => {
+  it("lists UTC first, includes Intl zones, preserves stored alias and keeps it on model save (criterion 22)", async () => {
+    const { get, post, repo } = setup({ "admin.timezone": "Asia/Kolkata" });
+    const html = await (await get()).text();
+    const start = html.indexOf('id="admin.timezone"');
+    const select = html.slice(start, html.indexOf("</select>", start));
+    const options = [...select.matchAll(/<option value="([^"]+)"([^>]*)>/g)].map((m) => ({
+      value: m[1] ?? "",
+      selected: /\bselected\b/.test(m[2] ?? ""),
+    }));
+    expect(options[0]?.value).toBe("UTC");
+    expect(options.some((o) => o.value === "Europe/Madrid")).toBe(true);
+    expect(options.find((o) => o.value === "Asia/Kolkata")?.selected).toBe(true);
+
+    const res = await post({
+      "model.public": "vendor/new",
+      "admin.timezone": "Asia/Kolkata",
+    });
+    expect(res.status).toBe(303);
+    expect(repo.rows).toEqual({
+      "model.public": "vendor/new",
+      "admin.timezone": "Asia/Kolkata",
+    });
+  });
+
+  it("saves a valid zone and rejects an invalid one without saving other keys (criterion 23)", async () => {
+    const { post, repo } = setup();
+    expect((await post({ "admin.timezone": "Europe/Madrid" })).status).toBe(303);
+    expect(repo.rows["admin.timezone"]).toBe("Europe/Madrid");
+
+    const bad = await post({
+      "model.public": "should/not-save",
+      "admin.timezone": "Mars/Olympus",
+    });
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).toContain("admin.timezone");
+    expect(repo.rows).toEqual({ "admin.timezone": "Europe/Madrid" });
   });
 });

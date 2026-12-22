@@ -36,6 +36,7 @@ chatsRouter.get("/chats", async (c) => {
       resumes: await services.recruiterChat.resumeOptions(),
       defaultMax: await services.settings.limit("recruiterQuestionsDefault"),
       counts: await services.adminAuth.dashboardCounts(),
+      timezone: await services.settings.timezone(),
     }),
   );
 });
@@ -126,6 +127,7 @@ chatsRouter.get("/chats/rows", async (c) =>
       basePath: c.var.config.basePath,
       origin: new URL(c.req.url).origin,
       chats: await c.var.services.recruiterChat.list(),
+      timezone: await c.var.services.settings.timezone(),
     }),
   ),
 );
@@ -151,6 +153,7 @@ async function chatForm(c: Context<Env>, chat?: RecruiterChat) {
     basePath: config.basePath,
     resumes: await services.recruiterChat.resumeOptions(),
     defaultMax: await services.settings.limit("recruiterQuestionsDefault"),
+    timezone: await services.settings.timezone(),
     chat,
   });
 }
@@ -179,14 +182,24 @@ chatsRouter.put("/chats/:id", async (c) => {
 chatsRouter.patch("/chats/:id/revoke", async (c) => {
   const chat = await c.var.services.recruiterChat.revoke(c.req.param("id"));
   return c.html(
-    ChatRow({ basePath: c.var.config.basePath, origin: new URL(c.req.url).origin, chat }),
+    ChatRow({
+      basePath: c.var.config.basePath,
+      origin: new URL(c.req.url).origin,
+      chat,
+      timezone: await c.var.services.settings.timezone(),
+    }),
   );
 });
 
 chatsRouter.patch("/chats/:id/reset", async (c) => {
   const chat = await c.var.services.recruiterChat.reset(c.req.param("id"));
   return c.html(
-    ChatRow({ basePath: c.var.config.basePath, origin: new URL(c.req.url).origin, chat }),
+    ChatRow({
+      basePath: c.var.config.basePath,
+      origin: new URL(c.req.url).origin,
+      chat,
+      timezone: await c.var.services.settings.timezone(),
+    }),
   );
 });
 

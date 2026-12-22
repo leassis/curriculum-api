@@ -28,6 +28,12 @@ const TextInput = ({ row }: { row: Row }) => (
   />
 );
 
+export interface TimezoneField {
+  key: string;
+  selected: string;
+  options: readonly string[];
+}
+
 export const SettingsForm = ({
   basePath,
   models,
@@ -37,6 +43,7 @@ export const SettingsForm = ({
   earlyCareerYear,
   olderRoleBullets,
   reasoningEfforts,
+  timezone,
   error,
   saved,
 }: {
@@ -48,6 +55,7 @@ export const SettingsForm = ({
   earlyCareerYear: Row;
   olderRoleBullets: Row;
   reasoningEfforts: readonly string[];
+  timezone?: TimezoneField;
   error?: string;
   saved?: boolean;
 }) => (
@@ -171,6 +179,24 @@ export const SettingsForm = ({
         </div>
       </div>
     </section>
+    {timezone ? (
+      <section class="mt-8 flex flex-col gap-4">
+        <h2 class="section-title">Timezone</h2>
+        <div class="field max-w-xs">
+          <label class="field-label" for={timezone.key}>
+            Timezone
+          </label>
+          <p class="field-help">Used to display and enter all dates and times in the admin.</p>
+          <select class="input" id={timezone.key} name={timezone.key}>
+            {timezone.options.map((zone) => (
+              <option value={zone} selected={zone === timezone.selected}>
+                {zone}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+    ) : null}
     <div class="actions mt-8">
       <button type="submit" class="btn">
         Save
@@ -189,6 +215,7 @@ export const SettingsPage = ({
   earlyCareerYear,
   olderRoleBullets,
   reasoningEfforts,
+  timezone,
   error,
   saved,
   statuses,
@@ -202,6 +229,7 @@ export const SettingsPage = ({
   earlyCareerYear: Row;
   olderRoleBullets: Row;
   reasoningEfforts: readonly string[];
+  timezone?: TimezoneField;
   error?: string;
   saved?: boolean;
   statuses?: ApplicationStatusesProps;
@@ -221,6 +249,7 @@ export const SettingsPage = ({
       earlyCareerYear={earlyCareerYear}
       olderRoleBullets={olderRoleBullets}
       reasoningEfforts={reasoningEfforts}
+      timezone={timezone}
       error={error}
       saved={saved}
     />

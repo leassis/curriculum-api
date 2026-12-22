@@ -602,4 +602,28 @@ describe("recruiter chat update", () => {
     expect(saved).toMatchObject({ maxQuestions: 1, used: 1 });
     await expect(recruiterChat.ask(saved, messages)).rejects.toBeInstanceOf(LimitReachedError);
   });
+
+  it("parses datetime-local expiry in the configured timezone and preserves unchanged DST instant (criteria 26, 28)", async () => {
+    const { recruiterChat, settings, repo, newChat } = await recruiterSetup();
+    await settings.set("admin.timezone", "America/Sao_Paulo");
+    const created = await newChat({ expiresAt: "2027-01-15T18:00" });
+    expect(created.expiresAt?.toISOString()).toBe("2027-01-15T21:00:00.000Z");
+
+    await settings.set("admin.timezone", "Europe/Madrid");
+    const row = repo.rows.find((r) => r.id === created.id);
+    if (!row) throw new Error("missing chat row");
+    row.expiresAt = new Date("2026-10-25T01:30:00.000Z");
+
+    // Repeated DST hour (02:30 CET, second pass) and now in the past relative to 2026-12-22:
+    const saved = await recruiterChat.update(created.id, {
+      ...edit,
+      expiresAt: "2026-10-25T02:30",
+    });
+    expect(saved.expiresAt?.toISOString()).toBe("2026-10-25T01:30:00.000Z");
+
+    // Invalid calendar date in bare wall-clock format is rejected.
+    await expect(newChat({ expiresAt: "2027-02-30T10:00" })).rejects.toThrow(
+      "expiresAt: must be a valid date",
+    );
+  });
 });

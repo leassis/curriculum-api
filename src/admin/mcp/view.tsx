@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../lib/timezone.js";
 import { Layout, PageHeader } from "../layout.js";
 
 export interface McpStatusView {
@@ -29,7 +30,7 @@ const Snippets = ({ snippets }: { snippets: SnippetsView }) => (
   </>
 );
 
-const stamp = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ");
+const stamp = (d: Date, timezone = "UTC") => formatDateTime(d, timezone);
 
 const ActionForm = ({
   action,
@@ -65,12 +66,14 @@ export const McpPanel = ({
   status,
   issued,
   snippets,
+  timezone = "UTC",
 }: {
   basePath: string;
   status: McpStatusView | null;
   issued?: IssuedTokenView;
   /** Present while a token exists. */
   snippets?: SnippetsView;
+  timezone?: string;
 }) => {
   const tokenUrl = `${basePath}/admin/mcp/token`;
   return (
@@ -102,9 +105,11 @@ export const McpPanel = ({
           <>
             <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
               <dt class="field-label">Created</dt>
-              <dd class="m-0 mono">{stamp(status.createdAt)}</dd>
+              <dd class="m-0 mono">{stamp(status.createdAt, timezone)}</dd>
               <dt class="field-label">Last used</dt>
-              <dd class="m-0 mono">{status.lastUsedAt ? stamp(status.lastUsedAt) : "Never"}</dd>
+              <dd class="m-0 mono">
+                {status.lastUsedAt ? stamp(status.lastUsedAt, timezone) : "Never"}
+              </dd>
             </dl>
             <div class="actions">
               <ActionForm
@@ -144,6 +149,7 @@ export const McpPage = (props: {
   status: McpStatusView | null;
   issued?: IssuedTokenView;
   snippets?: SnippetsView;
+  timezone?: string;
 }) => (
   <Layout title="MCP access" basePath={props.basePath} faviconUrl={props.faviconUrl} section="mcp">
     <PageHeader
@@ -156,6 +162,7 @@ export const McpPage = (props: {
       status={props.status}
       issued={props.issued}
       snippets={props.snippets}
+      timezone={props.timezone}
     />
   </Layout>
 );

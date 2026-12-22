@@ -28,7 +28,13 @@ async function render(c: Ctx, issued?: { token: string }) {
       ),
     };
   }
-  const props = { basePath: config.basePath, status, issued, snippets };
+  const props = {
+    basePath: config.basePath,
+    status,
+    issued,
+    snippets,
+    timezone: await services.settings.timezone(),
+  };
   return c.req.header("HX-Request") === "true"
     ? McpPanel(props)
     : McpPage({ ...props, faviconUrl: config.faviconUrl });

@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { signSession } from "../../../src/security/session";
+import { ApplicationService } from "../../../src/services/application.service";
 import { SettingsService } from "../../../src/services/settings.service";
+import { FakeApplicationRepo } from "../../support/application.fake";
 import { resolvedConfig } from "../../support/config";
 import { FakeSettingsRepo } from "../../support/fakes/settings.fake";
 import { createTestApp } from "../../support/test-app";
 
 const config = resolvedConfig();
+const settings = new SettingsService(new FakeSettingsRepo({}), config);
 const { app } = createTestApp({
-  services: { settings: new SettingsService(new FakeSettingsRepo({}), config) },
+  services: {
+    settings,
+    applications: new ApplicationService(new FakeApplicationRepo(() => false), settings),
+  },
 });
 const cookie = async () =>
   `curr_admin=${await signSession({ scope: "admin" }, config.sessionSecret, 60)}`;

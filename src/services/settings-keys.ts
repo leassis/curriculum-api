@@ -45,4 +45,5 @@ export const SETTINGS_KEYS: readonly string[] = [
   PAGE_SIZE_KEY,
   EARLY_CAREER_YEAR_KEY,
   OLDER_ROLE_BULLETS_KEY,
+  TIMEZONE_KEY,
 ];

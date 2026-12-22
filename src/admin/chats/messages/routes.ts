@@ -11,6 +11,7 @@ messagesRouter.get("/chats/:id/messages", async (c) =>
       basePath: c.var.config.basePath,
       faviconUrl: c.var.config.faviconUrl,
       transcript: await c.var.services.recruiterChat.transcript(c.req.param("id")),
+      timezone: await c.var.services.settings.timezone(),
     }),
   ),
 );

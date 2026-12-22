@@ -236,7 +236,7 @@ const resumeChoices = [
 ];
 
 describe("chat form view", () => {
-  const edit = (expiresAt: Date | null = new Date(2031, 4, 6, 14, 30)) =>
+  const edit = (expiresAt: Date | null = new Date("2031-05-06T14:30:00.000Z")) =>
     String(
       <ChatForm
         basePath=""
@@ -265,10 +265,7 @@ describe("chat form view", () => {
     expect(value("recruiterName")).toBe("Jane <Roe>");
     expect(value("company")).toBe("Acme");
     expect(value("maxQuestions")).toBe("7");
-    expect(value("expiresAt")).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-    expect(new Date(value("expiresAt") ?? "").getTime()).toBe(
-      new Date(2031, 4, 6, 14, 30).getTime(),
-    );
+    expect(value("expiresAt")).toBe("2031-05-06T14:30");
     expect(tags(html, "textarea")[0]?.text).toBe("Senior Postgres");
     const selected = tags(html, "option").filter((o) => "selected" in o.attrs);
     expect(selected.map((o) => o.attrs.value)).toEqual([R2]);
@@ -347,7 +344,7 @@ describe("GET /admin/chats/:id/edit", () => {
     expect(value("recruiterName")).toBe("Jane <Roe>");
     expect(value("company")).toBe("Acme");
     expect(value("maxQuestions")).toBe("7");
-    expect(new Date(value("expiresAt") ?? "").getTime()).toBeGreaterThan(Date.now());
+    expect(new Date(`${value("expiresAt") ?? ""}:00Z`).getTime()).toBeGreaterThan(Date.now());
     expect(tags(html, "textarea")[0]?.text).toBe("Senior Postgres");
     expect(
       tags(html, "option")
@@ -524,5 +521,20 @@ describe("POST /admin/chats/autofill", () => {
     const company = await post({ replace: "company" });
     expect(inputValue(company, "company")).toBe("Globex");
     expect(tags(company, "textarea")[0]?.text).toBe("My own text");
+  });
+
+  it("prefills and parses chat expiry in the configured timezone (criterion 26)", async () => {
+    const s = await adminChats();
+    await s.settings.set("admin.timezone", "America/Sao_Paulo");
+    const res = await s.send("POST", "/admin/chats", {
+      ...s.form,
+      expiresAt: "2027-01-15T18:00",
+    });
+    expect(res.status).toBe(200);
+    const chat = s.repo.rows[0];
+    expect(chat?.expiresAt?.toISOString()).toBe("2027-01-15T21:00:00.000Z");
+
+    const editHtml = await (await s.get(`/admin/chats/${chat?.id}/edit`)).text();
+    expect(inputValue(editHtml, "expiresAt")).toBe("2027-01-15T18:00");
   });
 });

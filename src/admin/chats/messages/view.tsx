@@ -1,6 +1,7 @@
+import { formatDateTime } from "../../../lib/timezone.js";
 import { Layout, PageHeader } from "../../layout.js";
 
-const stamp = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ");
+const stamp = (d: Date, timezone = "UTC") => formatDateTime(d, timezone);
 
 const BLOCK = "white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.25rem 0 0;";
 
@@ -9,6 +10,7 @@ export const MessagesPage = ({
   basePath,
   faviconUrl,
   transcript: { chat, messages },
+  timezone = "UTC",
 }: {
   basePath: string;
   faviconUrl?: string;
@@ -16,6 +18,7 @@ export const MessagesPage = ({
     chat: { recruiterName: string };
     messages: { role: string; content: string; createdAt: Date }[];
   };
+  timezone?: string;
 }) => (
   <Layout title="Chat messages" basePath={basePath} faviconUrl={faviconUrl} section="chats">
     <a class="back-link" href={`${basePath}/admin/chats`}>
@@ -33,7 +36,7 @@ export const MessagesPage = ({
         {messages.map((m) => (
           <li data-role={m.role}>
             <strong>{m.role === "user" ? "Recruiter" : "Assistant"}</strong>{" "}
-            <time datetime={m.createdAt.toISOString()}>{stamp(m.createdAt)}</time>
+            <time datetime={m.createdAt.toISOString()}>{stamp(m.createdAt, timezone)}</time>
             <pre style={BLOCK}>{m.content}</pre>
           </li>
         ))}

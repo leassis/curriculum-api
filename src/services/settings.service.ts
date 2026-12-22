@@ -1,5 +1,5 @@
 import type { LimitName, ResolvedConfig } from "../config.js";
-import { resolveTimeZone } from "../lib/timezone.js";
+import { isValidTimeZone, resolveTimeZone } from "../lib/timezone.js";
 import { isReasoningEffort, REASONING_EFFORTS, type ReasoningEffort } from "../llm/reasoning.js";
 import type { SettingsRepo } from "../repositories/settings.repository.js";
 import { MAX_YEAR, MIN_YEAR } from "./career/item.js";
@@ -131,6 +131,11 @@ export class SettingsService {
     }
     if (key === PAGE_SIZE_KEY && !PAGE_SIZES.some((p) => p === value)) {
       throw new ValidationError(`${key} must be A4 or Letter`, { [key]: "A4 or Letter" });
+    }
+    if (key === TIMEZONE_KEY && !isValidTimeZone(value)) {
+      throw new ValidationError(`${key} must be a valid IANA timezone`, {
+        [key]: "valid IANA timezone",
+      });
     }
     if (key === EARLY_CAREER_YEAR_KEY && value !== EARLY_CAREER_OFF) {
       const year = /^\d+$/.test(value) ? Number(value) : Number.NaN;

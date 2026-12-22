@@ -1,3 +1,4 @@
+import { formatDateTime, formatDateTimeInput } from "../../lib/timezone.js";
 import { Icon } from "../icons.js";
 import { Layout, PageHeader } from "../layout.js";
 
@@ -19,7 +20,7 @@ export interface ResumeChoice {
   title: string;
 }
 
-const stamp = (d: Date | null) => (d ? d.toISOString().slice(0, 16).replace("T", " ") : "");
+const stamp = (d: Date | null, timezone = "UTC") => (d ? formatDateTime(d, timezone) : "");
 
 export type FieldNotice = "kept" | "no-source" | "not-found";
 
@@ -37,10 +38,12 @@ export const ChatRow = ({
   basePath,
   origin,
   chat,
+  timezone = "UTC",
 }: {
   basePath: string;
   origin: string;
   chat: ChatView;
+  timezone?: string;
 }) => {
   const url = `${basePath}/admin/chats/${chat.id}`;
   return (
@@ -52,10 +55,10 @@ export const ChatRow = ({
       </td>
       <td data-label="Status">{chat.status}</td>
       <td data-label="Expires" class="mono muted">
-        {stamp(chat.expiresAt)}
+        {stamp(chat.expiresAt, timezone)}
       </td>
       <td data-label="Last used" class="mono muted">
-        {stamp(chat.lastUsedAt)}
+        {stamp(chat.lastUsedAt, timezone)}
       </td>
       <td>
         <div class="actions justify-end">
@@ -150,10 +153,12 @@ export const Rows = ({
   basePath,
   origin,
   chats,
+  timezone = "UTC",
 }: {
   basePath: string;
   origin: string;
   chats: ChatView[];
+  timezone?: string;
 }) =>
   chats.length === 0 ? (
     <tr>
@@ -165,7 +170,7 @@ export const Rows = ({
     // biome-ignore lint/complexity/noUselessFragments: c.html needs a single node, not an array
     <>
       {chats.map((chat) => (
-        <ChatRow basePath={basePath} origin={origin} chat={chat} />
+        <ChatRow basePath={basePath} origin={origin} chat={chat} timezone={timezone} />
       ))}
     </>
   );
@@ -304,13 +309,9 @@ export interface EditableChat {
   expiresAt: Date | null;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** A `datetime-local` value in the server's local time, the way the create route reads it back. */
-const localInput = (d: Date | null) =>
-  d
-    ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-    : "";
+/** A `datetime-local` value in the configured admin timezone, the way the routes read it back. */
+const localInput = (d: Date | null, timezone = "UTC") =>
+  d ? formatDateTimeInput(d, timezone) : "";
 
 /**
  * The New chat form, or the Edit chat form when `chat` is given. Both sit in `#chat-form`, so a
@@ -322,11 +323,13 @@ export const ChatForm = ({
   resumes,
   defaultMax,
   chat,
+  timezone = "UTC",
 }: {
   basePath: string;
   resumes: ResumeChoice[];
   defaultMax: number;
   chat?: EditableChat;
+  timezone?: string;
 }) => (
   <div id="chat-form">
     <form
@@ -422,7 +425,7 @@ export const ChatForm = ({
             id="expiresAt"
             type="datetime-local"
             name="expiresAt"
-            value={localInput(chat?.expiresAt ?? null)}
+            value={localInput(chat?.expiresAt ?? null, timezone)}
           />
         </div>
       </div>
@@ -470,6 +473,7 @@ export const ChatsPage = ({
   resumes,
   defaultMax,
   counts,
+  timezone = "UTC",
 }: {
   basePath: string;
   faviconUrl?: string;
@@ -478,6 +482,7 @@ export const ChatsPage = ({
   resumes: ResumeChoice[];
   defaultMax: number;
   counts: { activeChats: number; publicQuestionsToday: number };
+  timezone?: string;
 }) => (
   <Layout title="Chats" basePath={basePath} faviconUrl={faviconUrl} section="chats">
     <PageHeader
@@ -507,14 +512,19 @@ export const ChatsPage = ({
             hx-trigger="chats-changed from:body"
             hx-swap="innerHTML"
           >
-            <Rows basePath={basePath} origin={origin} chats={chats} />
+            <Rows basePath={basePath} origin={origin} chats={chats} timezone={timezone} />
           </tbody>
         </table>
       </div>
     </div>
     <div class="chats-split">
       <div class="chats-main">
-        <ChatForm basePath={basePath} resumes={resumes} defaultMax={defaultMax} />
+        <ChatForm
+          basePath={basePath}
+          resumes={resumes}
+          defaultMax={defaultMax}
+          timezone={timezone}
+        />
       </div>
       <div class="chats-side">
         <TestPanel basePath={basePath} />
