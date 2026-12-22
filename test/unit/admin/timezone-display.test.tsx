@@ -15,6 +15,7 @@ import { FakeMcpTokenRepo } from "../../support/mcp-token.fake";
 import { recruiterApp } from "../../support/recruiter-chat";
 import { resumeApp } from "../../support/resumes";
 import { createTestApp } from "../../support/test-app";
+import { fakeTransactionRunner } from "../../support/transaction.fake";
 
 const INSTANT = new Date("2026-12-22T23:30:00Z");
 
@@ -167,8 +168,16 @@ describe("admin timezone formatting (S4)", () => {
       config,
     );
     const applications = new ApplicationService(new FakeApplicationRepo(() => false), settings);
+    const mcpTokenRepo = new FakeMcpTokenRepo();
     const { app } = createTestApp({
-      services: { settings, applications, mcpToken: new McpTokenService(new FakeMcpTokenRepo()) },
+      services: {
+        settings,
+        applications,
+        mcpToken: new McpTokenService(
+          mcpTokenRepo,
+          fakeTransactionRunner({ mcpTokens: mcpTokenRepo }),
+        ),
+      },
     });
     const cookie = `curr_admin=${await signSession({ scope: "admin" }, config.sessionSecret, 60)}`;
     expect((await app.request("/admin/settings", { headers: { cookie } })).status).toBe(200);

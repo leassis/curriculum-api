@@ -1,5 +1,6 @@
 import type { ResolvedConfig } from "./config.js";
 import { createDb } from "./db/client.js";
+import { createTransactionRunner } from "./db/transaction.js";
 import { createProvider } from "./llm/openrouter.js";
 import { AdminLoginAttemptRepository } from "./repositories/admin-login-attempt.repository.js";
 import { ApplicationRepository } from "./repositories/application.repository.js";
@@ -86,6 +87,9 @@ export function createContainer(config: ResolvedConfig): Services {
     applications: new ApplicationService(repos.applications, settings),
     tailor: new TailorService(repos.resumes, resumes, profile, settings, personalInfo, llm),
     adminAuth: new AdminAuthService(repos.loginAttempts, config),
-    mcpToken: new McpTokenService(repos.mcpTokens),
+    mcpToken: new McpTokenService(
+      repos.mcpTokens,
+      createTransactionRunner(db, (tx) => ({ mcpTokens: new McpTokenRepository(tx) })),
+    ),
   };
 }
