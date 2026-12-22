@@ -10,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -157,3 +158,41 @@ export const mcpTokens = curriculum.table("mcp_tokens", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   lastUsedAt: timestamp({ withTimezone: true }),
 });
+
+/** Configurable statuses for tracking a Tailored Resume's application history. Admin-only. */
+export const applicationStatuses = curriculum.table(
+  "application_statuses",
+  {
+    id: uuid().primaryKey().default(sql`gen_random_uuid()`),
+    name: text().notNull(),
+    sortOrder: integer().notNull(),
+    archivedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("application_statuses_name_lower_idx").on(sql`lower(${t.name})`)],
+);
+
+/** Dated status entries forming a Tailored Resume's Application Timeline. Admin-only. */
+export const applicationUpdates = curriculum.table(
+  "application_updates",
+  {
+    id: uuid().primaryKey().default(sql`gen_random_uuid()`),
+    resumeId: uuid()
+      .notNull()
+      .references(() => tailoredResumes.id, { onDelete: "cascade" }),
+    statusId: uuid()
+      .notNull()
+      .references(() => applicationStatuses.id, { onDelete: "restrict" }),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+    comment: text().notNull().default(""),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("application_updates_comment_length", sql`char_length(${t.comment}) <= 2000`),
+    index("application_updates_resume_occurred_idx").on(
+      t.resumeId,
+      t.occurredAt.desc(),
+      t.createdAt.desc(),
+    ),
+  ],
+);
