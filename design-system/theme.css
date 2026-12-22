@@ -292,7 +292,7 @@
     @apply rounded-card border border-line bg-surface;
   }
   .card-pad {
-    @apply flex flex-col gap-5 rounded-card border border-line bg-surface p-6;
+    @apply flex min-w-0 flex-col gap-5 rounded-card border border-line bg-surface p-6;
   }
   .empty-state {
     @apply m-0 rounded-card border border-dashed border-line bg-surface px-8 py-12 text-center text-muted;
@@ -476,7 +476,14 @@
   }
   /* Static keyword pills (the design system's .chip is a toggle button) */
   .tags {
-    @apply flex flex-wrap gap-1.5;
+    @apply flex min-w-0 flex-wrap gap-1.5;
+  }
+  .tags > .badge,
+  .tags > .tag {
+    @apply max-w-full rounded-card whitespace-normal wrap-anywhere;
+  }
+  .tags > .badge {
+    @apply items-start py-1 before:mt-[0.3125rem] before:shrink-0;
   }
   .tag {
     @apply inline-flex items-center rounded-pill bg-subtle px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-ink;
