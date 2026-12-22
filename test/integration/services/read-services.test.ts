@@ -93,18 +93,18 @@ describe("createReadServices (integration)", () => {
 
     const resumeRepo = new ResumeRepository(testDb());
     const doc = sampleDocumentV2();
-    const first = await resumeRepo.insertWith(
-      {
-        title: "Backend Staff",
-        company: "Globex",
-        jobDescription: "PRIVATE FULL JD",
-        customInstructions: "PRIVATE STEERING",
-        headerFields: ["email"],
-        jobLink: "https://globex.example/jobs/42",
-        recruiterName: "Jane Recruiter",
-        notes: "Internal notes",
-      },
-      {
+    const firstCreated = await resumeRepo.insert({
+      title: "Backend Staff",
+      company: "Globex",
+      jobDescription: "PRIVATE FULL JD",
+      customInstructions: "PRIVATE STEERING",
+      headerFields: ["email"],
+      jobLink: "https://globex.example/jobs/42",
+      recruiterName: "Jane Recruiter",
+      notes: "Internal notes",
+    });
+    const first =
+      (await resumeRepo.update(firstCreated.id, {
         model: "openai/gpt-5",
         structured: doc,
         score: 90,
@@ -113,19 +113,17 @@ describe("createReadServices (integration)", () => {
         omissions: [{ what: "Course", reason: "Space" }],
         jobDescriptionShort: "Backend role at Globex",
         jobAnalysis: { version: 1, requirements: [] },
-      },
-    );
-    const second = await resumeRepo.insertWith(
-      {
-        title: "Corrupt Resume",
-        company: null,
-        jobDescription: "PRIVATE JD 2",
-        customInstructions: "",
-      },
-      {
+      })) ?? firstCreated;
+    const secondCreated = await resumeRepo.insert({
+      title: "Corrupt Resume",
+      company: null,
+      jobDescription: "PRIVATE JD 2",
+      customInstructions: "",
+    });
+    const second =
+      (await resumeRepo.update(secondCreated.id, {
         structured: { version: 99, invalid: true },
-      },
-    );
+      })) ?? secondCreated;
 
     const list = await reader.resumes.list();
     expect(list.map((r) => r.id)).toEqual([second.id, first.id]);

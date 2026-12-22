@@ -73,7 +73,15 @@ export function createContainer(config: ResolvedConfig): Services {
     llm,
     createTransactionRunner(db, (tx) => ({ career: new CareerRepository(tx) })),
   );
-  const resumes = new ResumeService(repos.resumes, profile, settings, personalInfo, llm, career);
+  const resumes = new ResumeService(
+    repos.resumes,
+    profile,
+    settings,
+    personalInfo,
+    llm,
+    career,
+    createTransactionRunner(db, (tx) => ({ resumes: new ResumeRepository(tx) })),
+  );
   return {
     config,
     profile,

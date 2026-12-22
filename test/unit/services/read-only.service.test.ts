@@ -179,18 +179,18 @@ describe("ReadOnlyResumeService", () => {
   it("lists resumes newest-first with exact 10 sanitized keys and no private fields", async () => {
     const repo = new FakeResumeRepo();
     const doc = sampleDocumentV2();
-    const older = await repo.insertWith(
-      {
-        title: "Older Role",
-        company: "Acme",
-        jobDescription: "PRIVATE FULL JD",
-        customInstructions: "PRIVATE INSTRUCTIONS",
-        headerFields: ["email"],
-        jobLink: "https://example.com/private-job",
-        recruiterName: "Secret Recruiter",
-        notes: "Private notes",
-      },
-      {
+    const olderCreated = await repo.insert({
+      title: "Older Role",
+      company: "Acme",
+      jobDescription: "PRIVATE FULL JD",
+      customInstructions: "PRIVATE INSTRUCTIONS",
+      headerFields: ["email"],
+      jobLink: "https://example.com/private-job",
+      recruiterName: "Secret Recruiter",
+      notes: "Private notes",
+    });
+    const older =
+      (await repo.update(olderCreated.id, {
         model: "anthropic/claude-sonnet",
         structured: doc,
         score: 85,
@@ -199,8 +199,7 @@ describe("ReadOnlyResumeService", () => {
         omissions: [{ what: "Old internship", reason: "Not relevant" }],
         jobDescriptionShort: "Short JD",
         jobAnalysis: { version: 1, requirements: [] },
-      },
-    );
+      })) ?? olderCreated;
     const newer = await repo.insert({
       title: "Newer Role",
       company: null,
@@ -285,21 +284,20 @@ describe("ReadOnlyResumeService", () => {
 
   it("tolerates invalid structured jsonb without throwing on list() or get()", async () => {
     const repo = new FakeResumeRepo();
-    const bad = await repo.insertWith(
-      {
-        title: "Corrupt Resume",
-        company: "Broken Co",
-        jobDescription: "JD",
-        customInstructions: "",
-      },
-      {
+    const badCreated = await repo.insert({
+      title: "Corrupt Resume",
+      company: "Broken Co",
+      jobDescription: "JD",
+      customInstructions: "",
+    });
+    const bad =
+      (await repo.update(badCreated.id, {
         structured: { version: 99, broken: true },
         score: 50,
         scoreRationale: "Partial",
         missingSkills: [],
         omissions: "not-an-array",
-      },
-    );
+      })) ?? badCreated;
     const service = createReadOnlyResumeService(repo, () => {});
 
     const [listed] = await service.list();

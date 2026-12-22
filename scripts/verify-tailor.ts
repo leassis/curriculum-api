@@ -59,13 +59,15 @@ const career = new CareerService(
   llm,
   fakeTransactionRunner({ career: careerRepo }),
 );
+const resumeRepo = new FakeResumeRepo();
 const resumes = new ResumeService(
-  new FakeResumeRepo(),
+  resumeRepo,
   profile,
   settings,
   personalInfo,
   llm,
   career,
+  fakeTransactionRunner({ resumes: resumeRepo }),
 );
 
 try {

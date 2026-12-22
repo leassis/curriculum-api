@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { recruiterChats, tailoredResumes } from "../../../src/db/schema";
+import { createTransactionRunner } from "../../../src/db/transaction";
 import { PersonalInfoRepository } from "../../../src/repositories/personal-info.repository";
 import { ProfileRepository } from "../../../src/repositories/profile.repository";
 import { ResumeRepository } from "../../../src/repositories/resume.repository";
@@ -78,6 +79,7 @@ async function setup() {
     personalInfo,
     llm,
     services.career,
+    createTransactionRunner(db, (tx) => ({ resumes: new ResumeRepository(tx) })),
   );
   const tailor = new TailorService(
     resumeRepo,

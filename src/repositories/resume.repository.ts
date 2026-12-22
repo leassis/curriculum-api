@@ -41,15 +41,9 @@ export interface ResumePatch {
 export interface ResumeRepo {
   list(): Promise<ResumeRow[]>;
   find(id: string): Promise<ResumeRow | null>;
+  findForUpdate(id: string): Promise<ResumeRow | null>;
   insert(row: ResumeInsert): Promise<ResumeRow>;
-  /** Inserts the row and applies the patch in one transaction: both are stored or neither. */
-  insertWith(row: ResumeInsert, patch: ResumePatch): Promise<ResumeRow>;
   update(id: string, patch: ResumePatch): Promise<ResumeRow | null>;
-  /** Locks the row, lets `fn` turn it into a patch, and stores that patch in one transaction. */
-  change(
-    id: string,
-    fn: (row: ResumeRow) => ResumePatch | Promise<ResumePatch>,
-  ): Promise<ResumeRow | null>;
   delete(id: string): Promise<boolean>;
 }
 
@@ -68,21 +62,18 @@ export class ResumeRepository implements ResumeRepo {
     return row ?? null;
   }
 
+  async findForUpdate(id: string): Promise<ResumeRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(tailoredResumes)
+      .where(eq(tailoredResumes.id, id))
+      .for("update");
+    return row ?? null;
+  }
+
   async insert(row: ResumeInsert): Promise<ResumeRow> {
     const [created] = await this.db.insert(tailoredResumes).values(row).returning();
     return created as ResumeRow;
-  }
-
-  insertWith(row: ResumeInsert, patch: ResumePatch): Promise<ResumeRow> {
-    return this.db.transaction(async (tx) => {
-      const [created] = await tx.insert(tailoredResumes).values(row).returning();
-      const [patched] = await tx
-        .update(tailoredResumes)
-        .set({ ...patch, updatedAt: sql`now()` })
-        .where(eq(tailoredResumes.id, (created as ResumeRow).id))
-        .returning();
-      return patched as ResumeRow;
-    });
   }
 
   async update(id: string, patch: ResumePatch): Promise<ResumeRow | null> {
@@ -92,27 +83,6 @@ export class ResumeRepository implements ResumeRepo {
       .where(eq(tailoredResumes.id, id))
       .returning();
     return row ?? null;
-  }
-
-  change(
-    id: string,
-    fn: (row: ResumeRow) => ResumePatch | Promise<ResumePatch>,
-  ): Promise<ResumeRow | null> {
-    return this.db.transaction(async (tx) => {
-      const [current] = await tx
-        .select()
-        .from(tailoredResumes)
-        .where(eq(tailoredResumes.id, id))
-        .for("update");
-      if (!current) return null;
-      const patch = await fn(current);
-      const [row] = await tx
-        .update(tailoredResumes)
-        .set({ ...patch, updatedAt: sql`now()` })
-        .where(eq(tailoredResumes.id, id))
-        .returning();
-      return row ?? null;
-    });
   }
 
   async delete(id: string): Promise<boolean> {

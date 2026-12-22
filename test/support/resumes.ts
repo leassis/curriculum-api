@@ -93,6 +93,7 @@ export async function resumeSetup(
     personalInfo,
     llm,
     career,
+    fakeTransactionRunner({ resumes: repo }),
     undefined,
     logger,
   );

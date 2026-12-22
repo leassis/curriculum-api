@@ -20,6 +20,10 @@ export class FakeResumeRepo implements ResumeRepo {
     return this.rows.find((r) => r.id === id) ?? null;
   }
 
+  async findForUpdate(id: string): Promise<ResumeRow | null> {
+    return this.find(id);
+  }
+
   async insert(input: ResumeInsert): Promise<ResumeRow> {
     this.inserts++;
     const at = new Date(Date.UTC(2026, 0, 1) + ++this.tick * 60_000);
@@ -43,11 +47,6 @@ export class FakeResumeRepo implements ResumeRepo {
     };
     this.rows.push(row);
     return row;
-  }
-
-  async insertWith(input: ResumeInsert, patch: ResumePatch): Promise<ResumeRow> {
-    const created = await this.insert(input);
-    return (await this.update(created.id, patch)) as ResumeRow;
   }
 
   async update(id: string, patch: ResumePatch): Promise<ResumeRow | null> {
@@ -75,15 +74,6 @@ export class FakeResumeRepo implements ResumeRepo {
     next.updatedAt = new Date();
     this.rows[index] = next;
     return next;
-  }
-
-  async change(
-    id: string,
-    fn: (row: ResumeRow) => ResumePatch | Promise<ResumePatch>,
-  ): Promise<ResumeRow | null> {
-    const row = this.rows.find((r) => r.id === id);
-    if (!row) return null;
-    return this.update(id, await fn(row));
   }
 
   async delete(id: string): Promise<boolean> {

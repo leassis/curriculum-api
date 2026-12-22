@@ -3,6 +3,7 @@ import { dataBlock, sanitizeMarkers } from "../llm/data-block.js";
 import { findPii, type PiiField } from "../llm/pii-guard.js";
 import type { PrintData, PrintItem } from "../print/template.js";
 import type { ResumeRepo, ResumeRow } from "../repositories/resume.repository.js";
+import type { TransactionRunner } from "../repositories/transaction.js";
 import { appendSections, PROFILE_SECTIONS, renderCareerBody } from "./career/body.js";
 import { itemFromForm } from "./career/form.js";
 import { type CareerItem, type Kind, normalizeItem } from "./career/item.js";
@@ -281,6 +282,10 @@ function earlyCareerMark(kind: Kind, body: Record<string, unknown>): { earlyCare
   return { earlyCareer: typeof value === "string" && value !== "" };
 }
 
+export interface ResumeTxRepos {
+  resumes: ResumeRepo;
+}
+
 export class ResumeService {
   constructor(
     protected readonly resumes: ResumeRepo,
@@ -289,6 +294,7 @@ export class ResumeService {
     protected readonly personalInfo: PersonalInfoService,
     protected readonly llm: LlmService,
     protected readonly career: CareerService,
+    protected readonly tx: TransactionRunner<ResumeTxRepos>,
     private readonly now: () => Date = () => new Date(),
     private readonly logger: ResumeLogger = console,
   ) {}
@@ -370,34 +376,35 @@ export class ResumeService {
       fields,
       profile,
     );
-    return this.toResume(
-      await this.resumes.insertWith(
-        {
-          title,
-          company,
-          jobDescription,
-          customInstructions: "",
-          headerFields: null,
-          jobLink: tracking.jobLink ?? "",
-          recruiterName: tracking.recruiterName ?? "",
-          notes: tracking.notes ?? "",
-        },
-        {
-          structured: doc,
-          model,
-          ...(assessment
-            ? {
-                score: assessment.score,
-                scoreRationale: assessment.rationale,
-                missingSkills: assessment.missingSkills,
-                omissions: assessment.omissions,
-              }
-            : {}),
-          ...(short === undefined ? {} : { jobDescriptionShort: short }),
-          ...(analysis.stored ? { jobAnalysis: analysis.stored } : {}),
-        },
-      ),
-    );
+    const row = await this.tx.run(async ({ resumes }) => {
+      const created = await resumes.insert({
+        title,
+        company,
+        jobDescription,
+        customInstructions: "",
+        headerFields: null,
+        jobLink: tracking.jobLink ?? "",
+        recruiterName: tracking.recruiterName ?? "",
+        notes: tracking.notes ?? "",
+      });
+      const patched = await resumes.update(created.id, {
+        structured: doc,
+        model,
+        ...(assessment
+          ? {
+              score: assessment.score,
+              scoreRationale: assessment.rationale,
+              missingSkills: assessment.missingSkills,
+              omissions: assessment.omissions,
+            }
+          : {}),
+        ...(short === undefined ? {} : { jobDescriptionShort: short }),
+        ...(analysis.stored ? { jobAnalysis: analysis.stored } : {}),
+      });
+      if (!patched) throw new Error("resume patch returned no row");
+      return patched;
+    });
+    return this.toResume(row);
   }
 
   /**
@@ -406,7 +413,7 @@ export class ResumeService {
    * the resume unchanged. A given document sets the model.
    */
   async updateFromAgent(id: string, patch: AgentResumePatch, model: string): Promise<Resume> {
-    const current = await this.get(id);
+    if (!UUID.test(id)) throw new NotFoundError("Resume not found");
     const title = patch.title === undefined ? undefined : required("title", "Title", patch.title);
     const jobDescription =
       patch.jobDescription === undefined
@@ -419,64 +426,73 @@ export class ResumeService {
     const profile = await this.profile.get();
     const needsLibrary = patch.tailored !== undefined || patch.analysis !== undefined;
     const items = needsLibrary || patch.assessment ? (await this.checkedLibrary()).items : [];
+    const earlyCareerYear = patch.tailored ? await this.settings.earlyCareerYear() : undefined;
 
-    let document: Extract<ReturnType<typeof agentDocument>, { ok: true }> | null = null;
-    if (patch.tailored) {
-      const built = agentDocument(items, patch.tailored, {
-        earlyCareer: earlyCareerIds(items, await this.settings.earlyCareerYear()),
-        assessment: patch.assessment,
+    return this.tx.run(async ({ resumes }) => {
+      const locked = await resumes.findForUpdate(id);
+      if (!locked) throw new NotFoundError("Resume not found");
+      const current = this.toResume(locked);
+
+      let document: Extract<ReturnType<typeof agentDocument>, { ok: true }> | null = null;
+      if (patch.tailored) {
+        const built = agentDocument(items, patch.tailored, {
+          earlyCareer: earlyCareerIds(items, earlyCareerYear as number),
+          assessment: patch.assessment,
+        });
+        if (!built.ok) throw new ValidationError(`Tailored document rejected: ${built.reason}`);
+        document = built;
+      }
+      let assessment = document?.assessment ?? null;
+      if (patch.assessment && !document) {
+        const checked = agentAssessment(items, current.document, patch.assessment);
+        if (!checked.ok) throw new ValidationError(`Assessment rejected: ${checked.reason}`);
+        assessment = checked.assessment;
+      }
+      const analysis = agentAnalysis(
+        items,
+        { analysis: patch.analysis, answers: patch.answers, stored: current.jobAnalysis },
+        { fields, fullName: profile.fullName, model },
+      );
+      if (!analysis.ok) throw new ValidationError(`Job analysis rejected: ${analysis.reason}`);
+
+      this.guard(
+        [
+          title ?? "",
+          company ?? "",
+          jobDescription ?? "",
+          short ?? "",
+          ...Object.values(tracking),
+          ...(document
+            ? [
+                document.doc.headline,
+                document.doc.summary,
+                ...document.doc.items.flatMap(itemStrings),
+              ]
+            : []),
+          ...(assessment ? assessmentStrings(assessment) : []),
+        ],
+        fields,
+        profile,
+      );
+      const updated = await resumes.update(id, {
+        ...tracking,
+        ...(title === undefined ? {} : { title }),
+        ...(jobDescription === undefined ? {} : { jobDescription }),
+        ...(company === undefined ? {} : { company }),
+        ...(short === undefined ? {} : { jobDescriptionShort: short }),
+        ...(document ? { structured: document.doc, model } : {}),
+        ...(assessment
+          ? {
+              score: assessment.score,
+              scoreRationale: assessment.rationale,
+              missingSkills: assessment.missingSkills,
+              omissions: assessment.omissions,
+            }
+          : {}),
+        ...(analysis.stored ? { jobAnalysis: analysis.stored } : {}),
       });
-      if (!built.ok) throw new ValidationError(`Tailored document rejected: ${built.reason}`);
-      document = built;
-    }
-    let assessment = document?.assessment ?? null;
-    if (patch.assessment && !document) {
-      const checked = agentAssessment(items, current.document, patch.assessment);
-      if (!checked.ok) throw new ValidationError(`Assessment rejected: ${checked.reason}`);
-      assessment = checked.assessment;
-    }
-    const analysis = agentAnalysis(
-      items,
-      { analysis: patch.analysis, answers: patch.answers, stored: current.jobAnalysis },
-      { fields, fullName: profile.fullName, model },
-    );
-    if (!analysis.ok) throw new ValidationError(`Job analysis rejected: ${analysis.reason}`);
-
-    this.guard(
-      [
-        title ?? "",
-        company ?? "",
-        jobDescription ?? "",
-        short ?? "",
-        ...Object.values(tracking),
-        ...(document
-          ? [
-              document.doc.headline,
-              document.doc.summary,
-              ...document.doc.items.flatMap(itemStrings),
-            ]
-          : []),
-        ...(assessment ? assessmentStrings(assessment) : []),
-      ],
-      fields,
-      profile,
-    );
-    return this.update(id, {
-      ...tracking,
-      ...(title === undefined ? {} : { title }),
-      ...(jobDescription === undefined ? {} : { jobDescription }),
-      ...(company === undefined ? {} : { company }),
-      ...(short === undefined ? {} : { jobDescriptionShort: short }),
-      ...(document ? { structured: document.doc, model } : {}),
-      ...(assessment
-        ? {
-            score: assessment.score,
-            scoreRationale: assessment.rationale,
-            missingSkills: assessment.missingSkills,
-            omissions: assessment.omissions,
-          }
-        : {}),
-      ...(analysis.stored ? { jobAnalysis: analysis.stored } : {}),
+      if (!updated) throw new NotFoundError("Resume not found");
+      return this.toResume(updated);
     });
   }
 
@@ -712,7 +728,9 @@ export class ResumeService {
     if (!UUID.test(id)) throw new NotFoundError("Resume not found");
     const fields = await this.personalInfo.allValues();
     const loaded = await this.loadProfile();
-    const row = await this.resumes.change(id, async (current) => {
+    const row = await this.tx.run(async ({ resumes }) => {
+      const current = await resumes.findForUpdate(id);
+      if (!current) return null;
       const { document } = this.toResume(current);
       if (!document) throw new ValidationError(NOT_GENERATED);
       const checked = ResumeDocumentSchema.safeParse(change(document));
@@ -720,7 +738,7 @@ export class ResumeService {
         throw new ValidationError(checked.error.issues[0]?.message ?? "Invalid resume item");
       }
       this.guard(typeof strings === "function" ? strings() : strings, fields, loaded);
-      return { structured: checked.data };
+      return resumes.update(id, { structured: checked.data });
     });
     if (!row) throw new NotFoundError("Resume not found");
     return this.toResume(row);

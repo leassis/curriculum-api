@@ -1,8 +1,23 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { recruiterChats, tailoredResumes } from "../../../src/db/schema";
+import { createTransactionRunner } from "../../../src/db/transaction";
+import { CareerRepository } from "../../../src/repositories/career.repository";
+import { PersonalInfoRepository } from "../../../src/repositories/personal-info.repository";
+import { ProfileRepository } from "../../../src/repositories/profile.repository";
 import { ResumeRepository } from "../../../src/repositories/resume.repository";
-import { sampleDocumentV2 as sampleDocument } from "../../support/career";
+import { SettingsRepository } from "../../../src/repositories/settings.repository";
+import { CareerService } from "../../../src/services/career.service";
+import { ValidationError } from "../../../src/services/errors";
+import { LlmService } from "../../../src/services/llm.service";
+import { PersonalInfoService } from "../../../src/services/personal-info.service";
+import { ProfileService } from "../../../src/services/profile.service";
+import { ResumeService } from "../../../src/services/resume.service";
+import { SettingsService } from "../../../src/services/settings.service";
+import { sampleDocumentV2 as sampleDocument, sampleLibrary } from "../../support/career";
+import { resolvedConfig, TEST_PII_KEY } from "../../support/config";
 import { resetDb, testDb } from "../../support/db";
+import { profileInput } from "../../support/fakes/profile.fake";
+import { createRecordingModel } from "../../support/mock-llm";
 
 const db = testDb();
 const repo = new ResumeRepository(db);
@@ -30,23 +45,140 @@ describe("resume repository", () => {
     expect(cleared?.jobAnalysis).toBeNull();
   });
 
-  it("insertWith stores the row and its patch in one call", async () => {
-    const row = await repo.insertWith(input("agent"), {
-      structured: sampleDocument(),
-      model: "mcp:claude-code",
-      score: 77,
-      jobAnalysis: { version: 1 },
+  it("createFromAgent rolls back the inserted row when the patch step fails (S3-1)", async () => {
+    const config = resolvedConfig({ models: { tailor: "vendor/tailor" } });
+    const settings = new SettingsService(new SettingsRepository(db), config);
+    const personalInfo = new PersonalInfoService(new PersonalInfoRepository(db), TEST_PII_KEY);
+    const profileRepo = new ProfileRepository(db);
+    await profileRepo.upsert({
+      ...profileInput,
+      fullName: "Ada Lovelace",
+      headline: "Engineer",
+      summary: "",
+      additionalInformation: "",
+      lookingForwardNext: "",
     });
-    expect(await repo.list()).toHaveLength(1);
-    expect(row).toMatchObject({ title: "agent", model: "mcp:claude-code", score: 77 });
-    expect((await repo.find(row.id))?.structured).toEqual(sampleDocument());
+    const profile = new ProfileService(profileRepo);
+    const llm = new LlmService(config, settings, personalInfo, createRecordingModel().factory, {
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+    });
+    const careerRepo = new CareerRepository(db);
+    const lib = sampleLibrary();
+    await careerRepo.ensureRow();
+    await careerRepo.save(lib);
+    const career = new CareerService(
+      careerRepo,
+      personalInfo,
+      profile,
+      settings,
+      llm,
+      createTransactionRunner(db, (tx) => ({ career: new CareerRepository(tx) })),
+    );
+    const failingResumes = new ResumeService(
+      repo,
+      profile,
+      settings,
+      personalInfo,
+      llm,
+      career,
+      createTransactionRunner(db, (tx) => {
+        const inner = new ResumeRepository(tx);
+        return {
+          resumes: {
+            list: () => inner.list(),
+            find: (id) => inner.find(id),
+            findForUpdate: (id) => inner.findForUpdate(id),
+            insert: (row) => inner.insert(row),
+            delete: (id) => inner.delete(id),
+            update: async () => {
+              throw new Error("simulated patch failure");
+            },
+          },
+        };
+      }),
+    );
+
+    const first = lib.items[0];
+    await expect(
+      failingResumes.createFromAgent(
+        {
+          title: "Agent Role",
+          jobDescription: "Senior engineer",
+          tailored: {
+            headline: "Backend Engineer",
+            summary: "Experienced.",
+            items: first
+              ? [{ source_id: first.id, text: first.text, bullets: first.bullets, skills: [] }]
+              : [],
+            skill_groups: [],
+          },
+        },
+        "mcp:test",
+      ),
+    ).rejects.toThrow("simulated patch failure");
+    expect(await repo.list()).toEqual([]);
   });
 
-  it("insertWith stores nothing when the patch fails", async () => {
+  it("serializes concurrent changeDocument and updateFromAgent calls (S3-2, S3-3)", async () => {
+    const config = resolvedConfig({ models: { tailor: "vendor/tailor" } });
+    const settings = new SettingsService(new SettingsRepository(db), config);
+    const personalInfo = new PersonalInfoService(new PersonalInfoRepository(db), TEST_PII_KEY);
+    const profileRepo = new ProfileRepository(db);
+    await profileRepo.upsert({
+      ...profileInput,
+      fullName: "Ada Lovelace",
+      headline: "Engineer",
+      summary: "",
+      additionalInformation: "",
+      lookingForwardNext: "",
+    });
+    const profile = new ProfileService(profileRepo);
+    const llm = new LlmService(config, settings, personalInfo, createRecordingModel().factory, {
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+    });
+    const careerRepo = new CareerRepository(db);
+    const lib = sampleLibrary();
+    await careerRepo.ensureRow();
+    await careerRepo.save(lib);
+    const career = new CareerService(
+      careerRepo,
+      personalInfo,
+      profile,
+      settings,
+      llm,
+      createTransactionRunner(db, (tx) => ({ career: new CareerRepository(tx) })),
+    );
+    const service = new ResumeService(
+      repo,
+      profile,
+      settings,
+      personalInfo,
+      llm,
+      career,
+      createTransactionRunner(db, (tx) => ({ resumes: new ResumeRepository(tx) })),
+    );
+
+    const created = await repo.insert(input("concurrent"));
+    await repo.update(created.id, { structured: sampleDocument() });
+
+    await Promise.all([
+      service.editHeader(created.id, { headline: "Updated Headline", summary: "Updated Summary" }),
+      service.updateFromAgent(created.id, { title: "Updated Title" }, "mcp:test"),
+    ]);
+
+    const after = await service.get(created.id);
+    expect(after.title).toBe("Updated Title");
+    expect(after.document?.headline).toBe("Updated Headline");
+    expect(after.document?.summary).toBe("Updated Summary");
+
     await expect(
-      repo.insertWith(input("broken"), { score: "not a number" as unknown as number }),
-    ).rejects.toThrow();
-    expect(await repo.list()).toEqual([]);
+      service.editHeader(created.id, { headline: "Ada Lovelace", summary: "Bad" }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect((await service.get(created.id)).document?.headline).toBe("Updated Headline");
   });
 
   it("lists newest first", async () => {
