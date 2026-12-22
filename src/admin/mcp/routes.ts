@@ -74,3 +74,8 @@ mcpRouter.post("/mcp/tokens", async (c) => {
     throw err;
   }
 });
+
+mcpRouter.post("/mcp/tokens/:id/revoke", async (c) => {
+  await c.var.services.mcpToken.revoke(c.req.param("id"));
+  return c.html(await render(c));
+});

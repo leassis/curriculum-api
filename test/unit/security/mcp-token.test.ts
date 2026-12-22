@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { McpTokenService } from "../../../src/security/mcp-token";
-import { ValidationError } from "../../../src/services/errors";
+import { NotFoundError, ValidationError } from "../../../src/services/errors";
 import { FakeMcpTokenRepo } from "../../support/mcp-token.fake";
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -121,6 +121,42 @@ describe("mcp token service (S1)", () => {
       expect(summaryA?.lastUsedAt).toBeInstanceOf(Date);
       expect(summaryB?.useCount).toBe(0);
       expect(summaryB?.lastUsedAt).toBeNull();
+    });
+  });
+
+  describe("revoke (S2)", () => {
+    it("soft-revokes without deleting or altering usage, and rejects subsequent verify (criteria 11, 13)", async () => {
+      const a = await service.create("A");
+      const b = await service.create("B");
+      await service.verify(`Bearer ${a.token}`);
+      await service.verify(`Bearer ${a.token}`);
+      const before = (await service.list()).find((t) => t.id === a.record.id);
+      const revoked = await service.revoke(a.record.id);
+
+      expect(revoked.revokedAt).toBeInstanceOf(Date);
+      expect(revoked.useCount).toBe(2);
+      expect(revoked.lastUsedAt).toEqual(before?.lastUsedAt);
+
+      expect(await service.verify(`Bearer ${a.token}`)).toBe(false);
+      const after = (await service.list()).find((t) => t.id === a.record.id);
+      expect(after?.useCount).toBe(2);
+      expect(after?.lastUsedAt).toEqual(before?.lastUsedAt);
+
+      expect(await service.verify(`Bearer ${b.token}`)).toBe(true);
+    });
+
+    it("is idempotent and keeps the original revokedAt (criterion 12)", async () => {
+      const a = await service.create("A");
+      const first = await service.revoke(a.record.id);
+      const second = await service.revoke(a.record.id);
+      expect(second.revokedAt?.getTime()).toBe(first.revokedAt?.getTime());
+    });
+
+    it("throws NotFoundError for unknown or non-UUID ids (criterion 14)", async () => {
+      await expect(service.revoke("not-a-uuid")).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.revoke("00000000-0000-4000-8000-000000000000")).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
     });
   });
 });

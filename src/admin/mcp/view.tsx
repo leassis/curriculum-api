@@ -136,20 +136,40 @@ export const McpPanel = ({
                   <th>Created</th>
                   <th>Last used</th>
                   <th>Requests</th>
+                  <th aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
-                {active.map((token) => (
-                  <tr>
-                    <td>{token.label}</td>
-                    <td class="mono muted">{prefixHint(token.tokenPrefix)}</td>
-                    <td class="mono">{stamp(token.createdAt, timezone)}</td>
-                    <td class="mono">
-                      {token.lastUsedAt ? stamp(token.lastUsedAt, timezone) : "Never"}
-                    </td>
-                    <td class="mono">{token.useCount}</td>
-                  </tr>
-                ))}
+                {active.map((token) => {
+                  const revokeUrl = `${tokensUrl}/${token.id}/revoke`;
+                  return (
+                    <tr>
+                      <td>{token.label}</td>
+                      <td class="mono muted">{prefixHint(token.tokenPrefix)}</td>
+                      <td class="mono">{stamp(token.createdAt, timezone)}</td>
+                      <td class="mono">
+                        {token.lastUsedAt ? stamp(token.lastUsedAt, timezone) : "Never"}
+                      </td>
+                      <td class="mono">{token.useCount}</td>
+                      <td>
+                        <form
+                          method="post"
+                          action={revokeUrl}
+                          hx-post={revokeUrl}
+                          hx-target="#mcp-panel"
+                          hx-swap="outerHTML"
+                          hx-confirm={`Revoke token "${token.label}"? Agents that use it lose access at once.`}
+                          data-confirm-ok="Revoke"
+                          data-confirm-danger=""
+                        >
+                          <button type="submit" class="btn-ghost btn-sm btn-danger">
+                            Revoke
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

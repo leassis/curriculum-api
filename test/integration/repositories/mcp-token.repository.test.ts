@@ -55,4 +55,36 @@ describe("mcp token repository (S1)", () => {
     expect(updatedB?.useCount).toBe(0);
     expect(updatedB?.lastUsedAt).toBeNull();
   });
+
+  it("revoke preserves usage, rejects recordUse, is idempotent, and handles bad ids (S2, criteria 11-14)", async () => {
+    const a = await repo.create({
+      label: "A",
+      tokenHash: "hash-a",
+      tokenPrefix: "cmcp_aaaa",
+    });
+    await repo.create({
+      label: "B",
+      tokenHash: "hash-b",
+      tokenPrefix: "cmcp_bbbb",
+    });
+    expect(await repo.recordUse("hash-a")).toBe(true);
+    const before = (await repo.list()).find((r) => r.id === a.id);
+
+    const revoked = await repo.revoke(a.id);
+    expect(revoked?.revokedAt).toBeInstanceOf(Date);
+    expect(revoked?.useCount).toBe(1);
+    expect(revoked?.lastUsedAt).toEqual(before?.lastUsedAt);
+
+    expect(await repo.recordUse("hash-a")).toBe(false);
+    const afterDenied = (await repo.list()).find((r) => r.id === a.id);
+    expect(afterDenied?.useCount).toBe(1);
+    expect(afterDenied?.lastUsedAt).toEqual(before?.lastUsedAt);
+
+    const revokedAgain = await repo.revoke(a.id);
+    expect(revokedAgain?.revokedAt?.getTime()).toBe(revoked?.revokedAt?.getTime());
+
+    expect(await repo.recordUse("hash-b")).toBe(true);
+    expect(await repo.revoke("not-a-uuid")).toBeNull();
+    expect(await repo.revoke("00000000-0000-4000-8000-000000000000")).toBeNull();
+  });
 });

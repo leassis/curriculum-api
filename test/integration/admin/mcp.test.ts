@@ -132,7 +132,7 @@ describe("admin mcp page (S1)", () => {
     expect(html).toContain(`${second.slice(0, 9)}…`);
 
     const cells = tags(html, "td").map((d) => d.text);
-    // Workstation (1 request), then Laptop (2 requests)
+    // Workstation (1 request + Revoke cell), then Laptop (2 requests + Revoke cell)
     expect(cells.slice(0, 5)).toEqual([
       "Workstation",
       `${second.slice(0, 9)}…`,
@@ -140,7 +140,7 @@ describe("admin mcp page (S1)", () => {
       expect.stringMatching(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/),
       "1",
     ]);
-    expect(cells.slice(5, 10)).toEqual([
+    expect(cells.slice(6, 11)).toEqual([
       "Laptop",
       `${first.slice(0, 9)}…`,
       expect.stringMatching(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/),
@@ -171,5 +171,72 @@ describe("admin mcp page (S1)", () => {
         })
       ).status,
     ).not.toBe(200);
+    expect(
+      (
+        await app.request("/admin/mcp/tokens/00000000-0000-4000-8000-000000000000/revoke", {
+          method: "POST",
+        })
+      ).status,
+    ).not.toBe(200);
+  });
+
+  it("revokes one token with hx-confirm, keeps others active, and moves it to Revoked section (S2, criteria 13, 15, 16)", async () => {
+    const { app, cookie, get, createPost, block, mcp, services } = await setup();
+    const tokenA = block(await (await createPost("Claude Laptop")).text(), "mcp-token");
+    const tokenB = block(await (await createPost("Gemini Desktop")).text(), "mcp-token");
+    await mcp(tokenA);
+    await mcp(tokenA);
+
+    const all = await services.mcpToken.list();
+    const idA = all.find((t) => t.label === "Claude Laptop")?.id as string;
+    const idB = all.find((t) => t.label === "Gemini Desktop")?.id as string;
+
+    const beforeHtml = await (await get()).text();
+    const formA = tags(beforeHtml, "form").find(
+      (f) => f.attrs["hx-post"] === `/admin/mcp/tokens/${idA}/revoke`,
+    );
+    expect(formA).toBeTruthy();
+    expect(formA?.attrs["hx-confirm"]).toContain("Claude Laptop");
+
+    const revokeRes = await app.request(`/admin/mcp/tokens/${idA}/revoke`, {
+      method: "POST",
+      headers: { cookie, "hx-request": "true" },
+    });
+    expect(revokeRes.status).toBe(200);
+    const afterHtml = await revokeRes.text();
+    expect(afterHtml).toContain('id="revoked-tokens-title"');
+    expect(afterHtml.indexOf("revoked-tokens-title")).toBeGreaterThan(
+      afterHtml.indexOf("active-tokens-title"),
+    );
+    // Revoked token A stops working; active token B still works.
+    const denied = await mcp(tokenA);
+    expect(denied.status).toBe(401);
+    expect(denied.headers.get("www-authenticate")).toBe("Bearer");
+    expect((await mcp(tokenB)).status).toBe(200);
+
+    // Revoking B leaves empty active state, hides snippets, keeps Revoked section visible.
+    const revokeB = await app.request(`/admin/mcp/tokens/${idB}/revoke`, {
+      method: "POST",
+      headers: { cookie },
+    });
+    expect(revokeB.status).toBe(200);
+    const finalHtml = await revokeB.text();
+    expect(finalHtml).toContain("<title>MCP access</title>");
+    expect(finalHtml).toContain("No active tokens yet");
+    expect(finalHtml).not.toContain('id="claude-command"');
+    expect(finalHtml).not.toContain('id="gemini-config"');
+    expect(finalHtml).toContain('id="revoked-tokens-title"');
+    expect(finalHtml.indexOf("Gemini Desktop")).toBeLessThan(finalHtml.indexOf("Claude Laptop"));
+  });
+
+  it("returns 404 for unknown UUID or non-UUID on revoke (S2, criterion 14)", async () => {
+    const { app, cookie } = await setup();
+    for (const badId of ["not-a-uuid", "00000000-0000-4000-8000-000000000000"]) {
+      const res = await app.request(`/admin/mcp/tokens/${badId}/revoke`, {
+        method: "POST",
+        headers: { cookie, "hx-request": "true" },
+      });
+      expect(res.status).toBe(404);
+    }
   });
 });

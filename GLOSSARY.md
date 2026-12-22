@@ -203,5 +203,5 @@ The `/mcp` endpoint where the Owner's own agent (Claude Code, Gemini CLI) reads 
 _Avoid_: Agent API, plugin
 
 **MCP Token**:
-The one bearer token that lets an agent call the MCP Server. The Owner generates it on the admin MCP access page, sees it once, and only its SHA-256 hash is stored; generating again or revoking stops the old one at once.
+A labelled bearer token that lets an agent call the MCP Server. The Owner may create multiple tokens on the admin MCP access page, sees each raw token once, and only its SHA-256 hash and a short prefix hint are stored. Each token tracks its last-used timestamp and request count and can be revoked individually without affecting other tokens; revoked tokens stop working at once and remain listed with their usage history.
 _Avoid_: API key, access key, password
