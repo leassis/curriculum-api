@@ -8,6 +8,7 @@ import { FakeCareerRepo } from "../../support/fakes/career.fake";
 import { FakePersonalInfoRepo } from "../../support/fakes/personal-info.fake";
 import { FakeProfileRepo, profileInput } from "../../support/fakes/profile.fake";
 import { createTestApp } from "../../support/test-app";
+import { fakeTransactionRunner } from "../../support/transaction.fake";
 
 const full = {
   ...profileInput,
@@ -30,12 +31,14 @@ function setup(seed: boolean) {
   const personalInfo = new PersonalInfoService(new FakePersonalInfoRepo(), config.piiEncryptionKey);
   const profile = new ProfileService(repo);
   const { services } = createTestApp();
+  const careerRepo = new FakeCareerRepo();
   const career = new CareerService(
-    new FakeCareerRepo(),
+    careerRepo,
     personalInfo,
     profile,
     services.settings,
     services.llm,
+    fakeTransactionRunner({ career: careerRepo }),
   );
   const { app } = createTestApp({ services: { profile, personalInfo, career } });
   const cookie = signSession({ scope: "admin" }, config.sessionSecret, 60).then(

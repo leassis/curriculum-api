@@ -9,10 +9,14 @@ export class FakeCareerRepo implements CareerRepo {
     return this.document;
   }
 
-  async update(fn: (current: unknown) => unknown | Promise<unknown>): Promise<unknown> {
-    const next = await fn(this.document);
-    this.document = next;
+  async ensureRow(): Promise<void> {}
+
+  async getForUpdate(): Promise<unknown> {
+    return this.document;
+  }
+
+  async save(document: unknown): Promise<void> {
+    this.document = document;
     this.writes += 1;
-    return next;
   }
 }

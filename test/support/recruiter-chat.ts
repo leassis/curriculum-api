@@ -18,6 +18,7 @@ import { FakeSettingsRepo } from "./fakes/settings.fake";
 import { createRecordingModel, type RecordingModelOptions } from "./mock-llm";
 import { FakeRecruiterChatRepo } from "./recruiter-chat.fake";
 import { createTestApp } from "./test-app";
+import { fakeTransactionRunner } from "./transaction.fake";
 
 export const LIBRARY = [
   item("experience", { title: "Backend Engineer", organisation: "Globex", startYear: 2020 }),
@@ -55,12 +56,14 @@ export async function recruiterSetup(
     warn: () => {},
     error: () => {},
   });
+  const careerRepo = new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY });
   const career = new CareerService(
-    new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY }),
+    careerRepo,
     personalInfo,
     profile,
     settings,
     llm,
+    fakeTransactionRunner({ career: careerRepo }),
   );
   const recruiterChat = new RecruiterChatService(
     repo,

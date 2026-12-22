@@ -65,7 +65,14 @@ export function createContainer(config: ResolvedConfig): Services {
     personalInfo,
     createProvider(config.openrouterApiKey),
   );
-  const career = new CareerService(repos.career, personalInfo, profile, settings, llm);
+  const career = new CareerService(
+    repos.career,
+    personalInfo,
+    profile,
+    settings,
+    llm,
+    createTransactionRunner(db, (tx) => ({ career: new CareerRepository(tx) })),
+  );
   const resumes = new ResumeService(repos.resumes, profile, settings, personalInfo, llm, career);
   return {
     config,

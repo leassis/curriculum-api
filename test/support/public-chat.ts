@@ -13,6 +13,7 @@ import { FakeProfileRepo, profileInput } from "./fakes/profile.fake";
 import { FakeSettingsRepo } from "./fakes/settings.fake";
 import { createRecordingModel, type RecordingModelOptions } from "./mock-llm";
 import { FakePublicUsageRepo } from "./public-usage.fake";
+import { fakeTransactionRunner } from "./transaction.fake";
 
 export const LIBRARY = [
   item("experience", { title: "Backend Engineer", organisation: "Globex", startYear: 2020 }),
@@ -50,7 +51,14 @@ export async function publicChatSetup(
     error: () => {},
   });
   const careerRepo = new FakeCareerRepo({ version: 1, items: opts.items ?? LIBRARY });
-  const career = new CareerService(careerRepo, personalInfo, profile, settings, llm);
+  const career = new CareerService(
+    careerRepo,
+    personalInfo,
+    profile,
+    settings,
+    llm,
+    fakeTransactionRunner({ career: careerRepo }),
+  );
   const publicChat = new PublicChatService(usage, profile, settings, llm, career);
   return {
     config,

@@ -6,7 +6,9 @@ const EMPTY = { version: 1, items: [] };
 
 export interface CareerRepo {
   get(): Promise<unknown>;
-  update(fn: (current: unknown) => unknown | Promise<unknown>): Promise<unknown>;
+  ensureRow(): Promise<void>;
+  getForUpdate(): Promise<unknown>;
+  save(document: unknown): Promise<void>;
 }
 
 export class CareerRepository implements CareerRepo {
@@ -17,20 +19,23 @@ export class CareerRepository implements CareerRepo {
     return row?.document ?? EMPTY;
   }
 
-  update(fn: (current: unknown) => unknown | Promise<unknown>): Promise<unknown> {
-    return this.db.transaction(async (tx) => {
-      await tx.insert(careerLibrary).values({ id: 1 }).onConflictDoNothing();
-      const [row] = await tx
-        .select()
-        .from(careerLibrary)
-        .where(eq(careerLibrary.id, 1))
-        .for("update");
-      const next = await fn(row?.document);
-      await tx
-        .update(careerLibrary)
-        .set({ document: next, updatedAt: sql`now()` })
-        .where(eq(careerLibrary.id, 1));
-      return next;
-    });
+  async ensureRow(): Promise<void> {
+    await this.db.insert(careerLibrary).values({ id: 1 }).onConflictDoNothing();
+  }
+
+  async getForUpdate(): Promise<unknown> {
+    const [row] = await this.db
+      .select()
+      .from(careerLibrary)
+      .where(eq(careerLibrary.id, 1))
+      .for("update");
+    return row?.document ?? EMPTY;
+  }
+
+  async save(document: unknown): Promise<void> {
+    await this.db
+      .update(careerLibrary)
+      .set({ document, updatedAt: sql`now()` })
+      .where(eq(careerLibrary.id, 1));
   }
 }

@@ -629,7 +629,7 @@ describe("admin resumes create flow", () => {
     const created = await post("/admin/resumes", newResume);
     const location = created.headers.get("location") ?? "";
     expect(location).toContain("?error=empty-library");
-    await careerRepo.update(async () => sampleLibrary());
+    await careerRepo.save(sampleLibrary());
     expect(await (await get(location)).text()).toContain("Add Career Items to your profile");
     const res = await post(`/admin/resumes/${repo.rows[0]?.id}/generate`);
     expect(res.status).toBe(200);

@@ -14,6 +14,7 @@ import { FakePersonalInfoRepo } from "../test/support/fakes/personal-info.fake.j
 import { FakeProfileRepo } from "../test/support/fakes/profile.fake.js";
 import { FakeSettingsRepo } from "../test/support/fakes/settings.fake.js";
 import { FakeRecruiterChatRepo } from "../test/support/recruiter-chat.fake.js";
+import { fakeTransactionRunner } from "../test/support/transaction.fake.js";
 import {
   type Answers,
   exitCode,
@@ -59,12 +60,14 @@ const settings = new SettingsService(new FakeSettingsRepo(), config);
 const personalInfo = new PersonalInfoService(new FakePersonalInfoRepo(), config.piiEncryptionKey);
 const profile = new ProfileService(profileRepo);
 const llm = new LlmService(config, settings, personalInfo, createProvider(apiKey), console);
+const careerRepo = new FakeCareerRepo({ version: 1, items: fix.library });
 const career = new CareerService(
-  new FakeCareerRepo({ version: 1, items: fix.library }),
+  careerRepo,
   personalInfo,
   profile,
   settings,
   llm,
+  fakeTransactionRunner({ career: careerRepo }),
 );
 const chats = new RecruiterChatService(
   new FakeRecruiterChatRepo(),

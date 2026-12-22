@@ -21,6 +21,7 @@ import { FakeSettingsRepo } from "./fakes/settings.fake";
 import { createRecordingModel, type RecordingModelOptions } from "./mock-llm";
 import { FakeResumeRepo } from "./resume.fake";
 import { createTestApp } from "./test-app";
+import { fakeTransactionRunner } from "./transaction.fake";
 
 export const JD = "We need a senior backend engineer who knows Postgres.";
 export const FULL_NAME = "Ada Lovelace";
@@ -77,7 +78,14 @@ export async function resumeSetup(
     warn: (message: string, data?: unknown) => logs.push({ level: "warn", message, data }),
   };
   const careerRepo = new FakeCareerRepo({ version: 1, items: opts.items ?? sampleLibrary().items });
-  const career = new CareerService(careerRepo, personalInfo, profile, settings, llm);
+  const career = new CareerService(
+    careerRepo,
+    personalInfo,
+    profile,
+    settings,
+    llm,
+    fakeTransactionRunner({ career: careerRepo }),
+  );
   const resumes = new ResumeService(
     repo,
     profile,

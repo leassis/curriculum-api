@@ -72,7 +72,8 @@ describe("createReadServices (integration)", () => {
 
     const lib = sampleLibrary();
     const careerRepo = new CareerRepository(testDb());
-    await careerRepo.update(() => lib);
+    await careerRepo.ensureRow();
+    await careerRepo.save(lib);
 
     expect(await reader.career.library()).toEqual(lib);
     expect((await reader.career.items({ kind: "experience" })).map((i) => i.title)).toEqual([

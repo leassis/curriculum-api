@@ -3,6 +3,7 @@ import { dataBlock } from "../llm/data-block.js";
 import { IMPORT_PROMPT } from "../llm/import-prompt.js";
 import { findPii, type PiiField, redactPii } from "../llm/pii-guard.js";
 import type { CareerRepo } from "../repositories/career.repository.js";
+import type { TransactionRunner } from "../repositories/transaction.js";
 import { itemFromForm } from "./career/form.js";
 import {
   type CareerItem,
@@ -40,6 +41,10 @@ function parseLibrary(value: unknown): CareerLibrary {
   return CareerLibrarySchema.parse(value);
 }
 
+export interface CareerTxRepos {
+  career: CareerRepo;
+}
+
 export class CareerService {
   constructor(
     private readonly repo: CareerRepo,
@@ -47,6 +52,7 @@ export class CareerService {
     private readonly profile: ProfileService,
     private readonly settings: SettingsService,
     private readonly llm: LlmService,
+    private readonly tx: TransactionRunner<CareerTxRepos>,
   ) {}
 
   async library(): Promise<CareerLibrary> {
@@ -115,23 +121,28 @@ export class CareerService {
   }
 
   private async write(change: (items: CareerItem[]) => CareerItem[]): Promise<void> {
-    await this.repo.update(async (current) => {
-      const before = parseLibrary(current).items;
+    const fields = await this.personalInfo.allValues();
+    const fullName = await this.fullName();
+    await this.tx.run(async ({ career }) => {
+      await career.ensureRow();
+      const before = parseLibrary(await career.getForUpdate()).items;
       const candidate = { version: 1, items: change(before) };
       const checked = CareerLibrarySchema.safeParse(candidate);
       if (!checked.success) {
         throw new ValidationError(checked.error.issues[0]?.message ?? "Invalid career item");
       }
       const known = new Set(before);
-      await this.guard(candidate.items.filter((i) => !known.has(i)));
-      return checked.data;
+      this.guardItems(
+        candidate.items.filter((i) => !known.has(i)),
+        fields,
+        fullName,
+      );
+      await career.save(checked.data);
     });
   }
 
-  private async guard(items: CareerItem[]): Promise<void> {
+  private guardItems(items: CareerItem[], fields: PiiField[], fullName: string): void {
     if (items.length === 0) return;
-    const fields = await this.personalInfo.allValues();
-    const fullName = await this.fullName();
     for (const item of items) {
       const strings = itemStrings(item).join("\n");
       const found = findPii(strings, fields)[0];

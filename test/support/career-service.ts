@@ -11,6 +11,7 @@ import { FakeProfileRepo, profileInput } from "./fakes/profile.fake";
 import { FakeSettingsRepo } from "./fakes/settings.fake";
 import { createRecordingModel, type RecordingModelOptions } from "./mock-llm";
 import { failingFactory } from "./resumes";
+import { fakeTransactionRunner } from "./transaction.fake";
 
 export const FULL_NAME = "Ada Lovelace";
 
@@ -50,7 +51,14 @@ export function careerSetup(
       error: () => {},
     },
   );
-  const career = new CareerService(repo, personalInfo, profile, settings, llm);
+  const career = new CareerService(
+    repo,
+    personalInfo,
+    profile,
+    settings,
+    llm,
+    fakeTransactionRunner({ career: repo }),
+  );
   const addField = (key: string, label: string, value: string) =>
     personalInfo.create({ key, label, value, visibility: "print", sortOrder: 0 });
   return {
