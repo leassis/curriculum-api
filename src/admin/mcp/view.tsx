@@ -1,4 +1,5 @@
 import { formatDateTime } from "../../lib/timezone.js";
+import { Icon } from "../icons.js";
 import { Layout, PageHeader } from "../layout.js";
 
 export interface McpTokenView {
@@ -63,14 +64,34 @@ export const McpPanel = ({
   return (
     <div id="mcp-panel" class="flex flex-col gap-6" data-swap-errors>
       {issued && snippets ? (
-        <section class="card-pad flex flex-col gap-4">
+        <section
+          id="mcp-issued"
+          class="card-pad flex flex-col gap-4"
+          data-scroll-into-view=""
+          tabindex={-1}
+        >
           <h2 class="section-title">Your token for {issued.label}</h2>
           <p class="field-help">
             Copy it now: it is shown only once and the app keeps only its hash.
           </p>
-          <pre id="mcp-token" class="code-block">
-            {issued.token}
-          </pre>
+          <div class="flex items-center gap-2">
+            <pre
+              id="mcp-token"
+              class="code-block"
+              style="flex: 1 1 0%; min-width: 0; display: flex; align-items: center; min-height: 2.25rem; padding: 0 0.75rem; white-space: nowrap;"
+            >
+              {issued.token}
+            </pre>
+            <button
+              type="button"
+              class="icon-btn"
+              data-copy={issued.token}
+              aria-label="Copy token"
+              title="Copy token"
+            >
+              <Icon name="copy" />
+            </button>
+          </div>
           <Snippets snippets={snippets} />
         </section>
       ) : snippets ? (
@@ -83,44 +104,6 @@ export const McpPanel = ({
           <Snippets snippets={snippets} />
         </section>
       ) : null}
-
-      <section class="card-pad flex flex-col gap-4">
-        <h2 class="section-title">Create token</h2>
-        <form
-          method="post"
-          action={tokensUrl}
-          hx-post={tokensUrl}
-          hx-target="#mcp-panel"
-          hx-swap="outerHTML"
-          class="flex flex-col gap-4"
-        >
-          {error ? (
-            <p class="error m-0" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div class="field">
-            <label for="token-label" class="field-label">
-              Label
-            </label>
-            <input
-              id="token-label"
-              name="label"
-              type="text"
-              required
-              maxlength={80}
-              placeholder="e.g. Claude Code (laptop)"
-              value={labelInput}
-              class="input"
-            />
-          </div>
-          <div class="actions">
-            <button type="submit" class="btn">
-              Create token
-            </button>
-          </div>
-        </form>
-      </section>
 
       <section class="card-pad flex flex-col gap-4" aria-labelledby="active-tokens-title">
         <h2 id="active-tokens-title" class="section-title">
@@ -162,8 +145,13 @@ export const McpPanel = ({
                           data-confirm-ok="Revoke"
                           data-confirm-danger=""
                         >
-                          <button type="submit" class="btn-ghost btn-sm btn-danger">
-                            Revoke
+                          <button
+                            type="submit"
+                            class="icon-btn"
+                            aria-label={`Revoke token ${token.label}`}
+                            title="Revoke"
+                          >
+                            <Icon name="revoke" />
                           </button>
                         </form>
                       </td>
@@ -179,6 +167,42 @@ export const McpPanel = ({
             Library and write Tailored Resumes.
           </p>
         )}
+
+        <form
+          method="post"
+          action={tokensUrl}
+          hx-post={tokensUrl}
+          hx-target="#mcp-panel"
+          hx-swap="outerHTML"
+          class="flex flex-col gap-3"
+          style="border-top: 1px solid var(--color-line); padding-top: 1rem;"
+        >
+          {error ? (
+            <p class="error m-0" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div class="actions" style="align-items: flex-end;">
+            <div class="field" style="flex: 1 1 220px; max-width: 24rem;">
+              <label for="token-label" class="field-label">
+                Label
+              </label>
+              <input
+                id="token-label"
+                name="label"
+                type="text"
+                required
+                maxlength={80}
+                placeholder="e.g. Claude Code (laptop)"
+                value={labelInput}
+                class="input"
+              />
+            </div>
+            <button type="submit" class="btn">
+              Create token
+            </button>
+          </div>
+        </form>
       </section>
 
       {revoked.length > 0 ? (

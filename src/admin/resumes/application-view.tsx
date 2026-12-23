@@ -1,5 +1,6 @@
 import { formatDateTime, formatDateTimeInput } from "../../lib/timezone.js";
 import { ErrorFragment } from "../error-fragment.js";
+import { Icon } from "../icons.js";
 
 export interface ApplicationStatusOption {
   id: string;
@@ -182,19 +183,23 @@ export const ApplicationSection = ({
                       {formatDateTime(entry.occurredAt, timezone)}
                     </time>
                   </div>
-                  <div class="actions">
+                  <div class="career-row-controls">
                     <button
                       type="button"
-                      class="btn-ghost btn-sm"
+                      class="career-icon"
+                      aria-label={`Edit ${entry.statusName} update`}
+                      title="Edit"
                       hx-get={`${url}/application/${entry.id}/edit`}
                       hx-target={`#application-update-${entry.id}`}
                       hx-swap="outerHTML"
                     >
-                      Edit
+                      <Icon name="edit" />
                     </button>
                     <button
                       type="button"
-                      class="btn-ghost btn-sm btn-danger"
+                      class="career-icon career-danger"
+                      aria-label={`Delete ${entry.statusName} update`}
+                      title="Delete"
                       hx-delete={`${url}/application/${entry.id}`}
                       hx-confirm="Delete this update?"
                       data-confirm-ok="Delete"
@@ -202,7 +207,7 @@ export const ApplicationSection = ({
                       hx-target="#application-section"
                       hx-swap="outerHTML"
                     >
-                      Delete
+                      <Icon name="remove" />
                     </button>
                   </div>
                 </div>

@@ -42,7 +42,27 @@ function scan(root: ParentNode): void {
     el.dataset.toasted = "true";
     show(el.dataset.toast === "error" ? "error" : "success", el.textContent ?? "");
   }
+  const target = root.querySelector<HTMLElement>("[data-scroll-into-view]:not([data-scrolled])");
+  if (target) {
+    target.dataset.scrolled = "true";
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
+
+document.addEventListener("click", (e) => {
+  const button = (e.target as Element).closest<HTMLElement>("[data-copy]");
+  if (button && navigator.clipboard) {
+    navigator.clipboard.writeText(button.dataset.copy as string).then(() => {
+      if (button.classList.contains("icon-btn")) {
+        button.classList.add("is-copied");
+        button.title = "Copied";
+        button.setAttribute("aria-label", "Copied");
+      } else {
+        button.textContent = "Copied";
+      }
+    });
+  }
+});
 
 installConfirm();
 document.documentElement.classList.add("toast-ready");

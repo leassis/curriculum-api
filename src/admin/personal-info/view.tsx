@@ -1,3 +1,4 @@
+import { Icon } from "../icons.js";
 import { Layout, PageHeader } from "../layout.js";
 
 /** The slice of a Personal Info Field the page shows; the value never reaches a view. */
@@ -71,26 +72,30 @@ export const Row = ({
         />
       </td>
       <td>
-        <div class="actions justify-end">
+        <div class="career-row-controls justify-end">
           <button
             type="button"
-            class="btn-ghost btn-sm"
+            class="career-icon"
+            aria-label={`Save ${field.label}`}
+            title="Save"
             hx-put={url}
             hx-include="closest tr"
             hx-target="closest tr"
             hx-swap="outerHTML"
           >
-            Save
-          </button>{" "}
+            <Icon name="save" />
+          </button>
           <button
             type="button"
-            class="btn-ghost btn-sm btn-danger"
+            class="career-icon career-danger"
+            aria-label={`Delete ${field.label}`}
+            title="Delete"
             hx-delete={url}
             hx-confirm={`Delete ${field.label}?`}
             hx-target="closest tr"
             hx-swap="outerHTML"
           >
-            Delete
+            <Icon name="remove" />
           </button>
         </div>
       </td>
