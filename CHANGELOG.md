@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.13.0...curriculum-api-v0.14.0) (2026-12-23)
+
+
+### Features
+
+* **admin:** confirm logout with htmx dialog ([61b422b](https://github.com/leassis/curriculum-api/commit/61b422befe12ec6853eb5e4fc8d61cf4f21970ac))
+* **admin:** stack status date and use score ring in resumes list ([e4f47ac](https://github.com/leassis/curriculum-api/commit/e4f47ac47f096c711808ad2b8cf34d12864cb994))
+* **admin:** use icon actions and share copy/scroll handlers ([0ebb5ff](https://github.com/leassis/curriculum-api/commit/0ebb5ff4f11693b69c310ad4243eda3558df847b))
+* **mcp:** multiple labelled tokens with usage (S1, criteria 1-10) ([6849cc6](https://github.com/leassis/curriculum-api/commit/6849cc663383dc6a3d53713fe9fd8cae1fade48c))
+* **mcp:** per-token revoke and history (S2, criteria 11-18) ([1437e41](https://github.com/leassis/curriculum-api/commit/1437e41781e7533677af0b5cecbc56c24fcba914))
+* **tx:** add service-layer TransactionRunner foundation (S1) ([9c4fa47](https://github.com/leassis/curriculum-api/commit/9c4fa4748ea45a0365795ca45375640c8e3c990c))
+* **tx:** move ApplicationService tx to service layer (S4, criteria 1-6) ([20c6012](https://github.com/leassis/curriculum-api/commit/20c6012dcc195820c5ba00f192b5744c842e7d50))
+* **tx:** move CareerService tx to service layer (S2, criteria 1-3) ([62d3b8c](https://github.com/leassis/curriculum-api/commit/62d3b8ccabe7efb0640d7d9c55b964622d84346e))
+* **tx:** move ResumeService tx to service layer (S3, criteria 1-4) ([fe961ec](https://github.com/leassis/curriculum-api/commit/fe961ec3bacd7b1af6f171c7a50f9055e6e37796))
+
 ## [0.13.0](https://github.com/leassis/curriculum-api/compare/curriculum-api-v0.12.0...curriculum-api-v0.13.0) (2026-12-22)
 
 
