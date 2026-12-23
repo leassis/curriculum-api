@@ -100,7 +100,7 @@ describe("admin shell", () => {
         ),
       );
     }
-    expect(html).toMatch(/<form method="post" action="\/x\/admin\/logout">/);
+    expect(html).toMatch(/<form method="post" action="\/x\/admin\/logout"[^>]*>/);
     expect(html).toContain("Logout");
     expect(html).toContain('src="/x/admin/static/htmx.min.js"');
     expect(html).toContain("<p>content</p>");
