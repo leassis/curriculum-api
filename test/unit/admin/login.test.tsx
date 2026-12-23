@@ -108,4 +108,17 @@ describe("admin login", () => {
     expect(res.headers.get("location")).toBe("/x/admin/login");
     expect(res.headers.get("set-cookie")).toMatch(/curr_admin=;|Max-Age=0/);
   });
+
+  it("clears the cookie and answers with HX-Redirect for htmx logout", async () => {
+    const { app, config } = setup("/x");
+    const token = await signSession({ scope: "admin" }, config.sessionSecret, 60);
+    const res = await app.request("/x/admin/logout", {
+      method: "POST",
+      headers: { cookie: `curr_admin=${token}`, "HX-Request": "true" },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("hx-redirect")).toBe("/x/admin/login");
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("set-cookie")).toMatch(/curr_admin=;|Max-Age=0/);
+  });
 });

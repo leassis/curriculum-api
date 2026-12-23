@@ -53,5 +53,10 @@ loginRouter.post("/login", async (c) => {
 loginRouter.post("/logout", (c) => {
   const config = c.var.config;
   clearAdminCookie(c, config);
-  return c.redirect(`${config.basePath}/admin/login`, 303);
+  const login = `${config.basePath}/admin/login`;
+  if (c.req.header("HX-Request") === "true") {
+    c.header("HX-Redirect", login);
+    return c.body(null, 200);
+  }
+  return c.redirect(login, 303);
 });

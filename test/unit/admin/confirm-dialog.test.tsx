@@ -30,4 +30,20 @@ describe("confirm dialog", () => {
       expect(html.match(/id="confirm-dialog"/g)).toHaveLength(1);
     }
   });
+
+  it("asks for confirmation on the logout form", () => {
+    const html = String(
+      <Layout title="Profile" basePath="/x">
+        <p>content</p>
+      </Layout>,
+    );
+    const logout = tags(html, "form").find((f) => f.attrs.action === "/x/admin/logout");
+    expect(logout?.attrs).toMatchObject({
+      method: "post",
+      action: "/x/admin/logout",
+      "hx-post": "/x/admin/logout",
+      "hx-confirm": "Log out?",
+      "data-confirm-ok": "Logout",
+    });
+  });
 });

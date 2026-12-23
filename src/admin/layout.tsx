@@ -138,7 +138,13 @@ export const Layout: FC<PropsWithChildren<LayoutProps>> = ({
                   Settings
                 </a>
               </nav>
-              <form method="post" action={`${admin}/logout`}>
+              <form
+                method="post"
+                action={`${admin}/logout`}
+                hx-post={`${admin}/logout`}
+                hx-confirm="Log out?"
+                data-confirm-ok="Logout"
+              >
                 <button type="submit" class="btn-ghost btn-sm">
                   Logout
                 </button>
